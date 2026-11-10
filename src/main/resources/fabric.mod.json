@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "christmas_leaves",
+  "version": "${version}",
+  "name": "Christmas Leaves",
+  "description": "Adds craftable Christmas spruce leaves with seven randomized textures and emissive details.",
+  "authors": ["DEN919191"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.den919191.christmasleaves.ChristmasLeaves"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

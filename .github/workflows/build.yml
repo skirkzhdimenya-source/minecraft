@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +27,16 @@ jobs:
           gradle-version: '9.8.2'
       - name: Build mod
         run: gradle --no-daemon build
-      - name: Upload mod jar
+      - name: Copy jar to repository root
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cp build/libs/christmas-leaves-1.0.0.jar ./christmas-leaves-1.0.0.jar
+      - name: Commit jar to repository
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          commit_message: "Add compiled Christmas Leaves 1.0.0 jar"
+          file_pattern: christmas-leaves-1.0.0.jar
+      - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: christmas-leaves-1.0.0

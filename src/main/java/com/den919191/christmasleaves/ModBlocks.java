@@ -14,13 +14,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 public final class ModBlocks {
     public static final Block CHRISTMAS_SPRUCE_LEAVES = register(
         ModBlockItemIds.CHRISTMAS_SPRUCE_LEAVES,
-        LeavesBlock::new,
+        properties -> new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties),
         BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LEAVES)
     );
 

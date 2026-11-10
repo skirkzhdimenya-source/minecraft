@@ -3,6 +3,7 @@ package com.den919191.christmasleaves;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.references.BlockItemId;
@@ -48,6 +49,7 @@ public final class ModBlocks {
     }
 
     public static void initialize() {
+        FlammableBlockRegistry.getDefaultInstance().add(CHRISTMAS_SPRUCE_LEAVES, 30, 60);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries ->
             entries.accept(CHRISTMAS_SPRUCE_LEAVES.asItem())
         );

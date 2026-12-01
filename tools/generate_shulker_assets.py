@@ -62,7 +62,7 @@ def main():
             texture_path.write_bytes(archive.read(source))
 
             particle_texture_path = (
-                output / "assets" / MOD_ID / "textures" / "block" / f"{item_id}.png"
+                output / "assets" / MOD_ID / "textures" / "block" / f"christmas_{vanilla_id}.png"
             )
             particle_texture_path.parent.mkdir(parents=True, exist_ok=True)
             particle_texture_path.write_bytes(archive.read(source))

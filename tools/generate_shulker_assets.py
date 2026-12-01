@@ -145,25 +145,49 @@ def main():
         names = set(archive.namelist())
         for vanilla_id, texture_id, display_name in SHULKERS:
             source = f"assets/minecraft/textures/entity/shulker/{texture_id}.png"
+            alternate_source = f"assets/minecraft/optifine/random/entity/shulker/{texture_id}2.png"
+            properties_source = f"assets/minecraft/optifine/random/entity/shulker/{texture_id}.properties"
             if source not in names:
                 raise SystemExit(f"Required shulker texture is missing: {source}")
+            if alternate_source not in names:
+                raise SystemExit(f"Required Random Entities texture is missing: {alternate_source}")
+            if properties_source not in names:
+                raise SystemExit(f"Required Random Entities rule is missing: {properties_source}")
+            properties = archive.read(properties_source).decode("utf-8").strip()
+            if properties != "textures.1=2":
+                raise SystemExit(
+                    f"Unexpected Random Entities rule in {properties_source}: {properties!r}"
+                )
 
             texture_path = output / "assets" / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
             texture_path.parent.mkdir(parents=True, exist_ok=True)
             texture_path.write_bytes(archive.read(source))
 
+            alternate_texture_path = (
+                output / "assets" / MOD_ID / "textures/entity/shulker" / f"{texture_id}2.png"
+            )
+            alternate_texture_path.write_bytes(archive.read(alternate_source))
+
             particle_texture_path = (
                 output / "assets" / MOD_ID / "textures" / "block" / f"christmas_{vanilla_id}.png"
             )
             particle_texture_path.parent.mkdir(parents=True, exist_ok=True)
-            particle_texture_path.write_bytes(archive.read(source))
+            particle_texture_path.write_bytes(archive.read(alternate_source))
 
             sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}"
-            atlas_sources.append({
-                "type": "minecraft:single",
-                "resource": sprite_id,
-                "sprite": sprite_id,
-            })
+            alternate_sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}2"
+            atlas_sources.extend([
+                {
+                    "type": "minecraft:single",
+                    "resource": sprite_id,
+                    "sprite": sprite_id,
+                },
+                {
+                    "type": "minecraft:single",
+                    "resource": alternate_sprite_id,
+                    "sprite": alternate_sprite_id,
+                },
+            ])
 
             item_id = f"christmas_{vanilla_id}"
             item_texture = output / "assets" / MOD_ID / "textures/item" / f"{item_id}.png"

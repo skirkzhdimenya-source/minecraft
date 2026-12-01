@@ -149,9 +149,3 @@ jobs:
           name: christmas-collection-2.0.0
           path: build/libs/christmas-leaves-2.0.0.jar
           if-no-files-found: error
-      - name: Upload exact source resource pack for diagnostics
-        uses: actions/upload-artifact@v7
-        with:
-          name: christmas-resource-pack-26.3
-          path: ChristmasPack_26.3_v3.3.zip
-          if-no-files-found: error

@@ -114,18 +114,19 @@ public final class ModBlocks {
     }
 
     private static void registerBlockEntityCompatibility() {
-        addValidBlock(BlockEntityType.CHEST, "chest");
-        addValidBlock(BlockEntityType.CHEST, "trapped_chest");
-        addValidBlock(BlockEntityType.ENDER_CHEST, "ender_chest");
-        addValidBlock(BlockEntityType.BEACON, "beacon");
-        addValidBlock(BlockEntityType.FLOWER_POT, "flower_pot");
-        addValidBlock(BlockEntityType.LECTERN, "lectern");
-        for (String id : SHULKER_BOXES) addValidBlock(BlockEntityType.SHULKER_BOX, id);
+        addValidBlock("chest", "chest");
+        addValidBlock("chest", "trapped_chest");
+        addValidBlock("ender_chest", "ender_chest");
+        addValidBlock("beacon", "beacon");
+        addValidBlock("flower_pot", "flower_pot");
+        addValidBlock("lectern", "lectern");
+        for (String id : SHULKER_BOXES) addValidBlock("shulker_box", id);
     }
 
-    private static void addValidBlock(BlockEntityType<?> type, String vanillaId) {
-        Block block = BLOCKS.get(vanillaId);
-        if (block != null) ((FabricBlockEntityType) (Object) type).addValidBlock(block);
+    private static void addValidBlock(String blockEntityTypeId, String vanillaBlockId) {
+        Block block = BLOCKS.get(vanillaBlockId);
+        BlockEntityType<?> type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", blockEntityTypeId));
+        if (block != null && type != null) ((FabricBlockEntityType) (Object) type).addValidBlock(block);
     }
 
     private static void registerFlammability() {

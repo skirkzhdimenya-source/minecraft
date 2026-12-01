@@ -66,7 +66,25 @@ def validate(assets):
             f"Incorrect blockstate for {custom_id}",
         )
         loot = load_json(assets.parent / "data" / MOD_ID / "loot_table/blocks" / f"{custom_id}.json")
-        require(loot.get("type") == "minecraft:block" and bool(loot.get("pools")), f"Missing block loot table: {custom_id}")
+        pools = loot.get("pools", [])
+        require(loot.get("type") == "minecraft:block" and bool(pools), f"Missing block loot table: {custom_id}")
+        if block_id == "ender_chest":
+            ender_entry = pools[0].get("entries", [{}])[0]
+            require(
+                ender_entry.get("type") == "minecraft:alternatives"
+                and ender_entry.get("children", [{}])[0].get("condition") == "minecraft:tool/can_silk_touch",
+                "Ender chest must use the Minecraft 26.3 can_silk_touch condition",
+            )
+        else:
+            ordinary_entry = pools[0].get("entries", [{}])[0]
+            modifier = ordinary_entry.get("modifier", {})
+            require(
+                pools[0].get("condition") == {"type": "minecraft:survives_explosion"}
+                and modifier.get("type") == "minecraft:copy_components"
+                and modifier.get("source") == "block_entity"
+                and "minecraft:custom_name" in modifier.get("include", []),
+                f"Chest loot table does not match the Minecraft 26.3 component-copy structure: {custom_id}",
+            )
 
         translation_key = f"block.{MOD_ID}.{custom_id}"
         for language in ("en_us", "ru_ru"):
@@ -83,9 +101,11 @@ def validate(assets):
     require(
         entry.get("type") == "minecraft:alternatives"
         and names == {f"{MOD_ID}:christmas_ender_chest", "minecraft:obsidian"}
+        and entry["children"][0].get("condition") == "minecraft:tool/can_silk_touch"
         and [modifier.get("type") for modifier in modifiers] == [
             "minecraft:set_count", "minecraft:explosion_decay"
-        ],
+        ]
+        and modifiers[0].get("count") == 8,
         "Ender chest must drop the custom block with Silk Touch and 8 obsidian otherwise",
     )
     print("Validated 3 chest copies, 7 textures, chest atlas, item definitions, blockstates, loot tables and translations")

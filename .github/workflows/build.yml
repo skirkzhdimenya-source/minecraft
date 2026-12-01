@@ -68,6 +68,12 @@ jobs:
             --pack ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
+      - name: Generate special shulker assets
+        run: |
+          python3 tools/generate_shulker_assets.py \
+            --pack ChristmasPack_26.3_v3.3.zip \
+            --output src/generated/resources
+
       - name: Build mod
         run: gradle --no-daemon build
 

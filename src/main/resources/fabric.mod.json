@@ -4,10 +4,17 @@
   "version": "${version}",
   "name": "Christmas Collection",
   "description": "Adds craftable Christmas-themed copies of blocks and items from the supplied 26.3 resource pack.",
-  "authors": ["DEN919191"],
+  "authors": [
+    "DEN919191"
+  ],
   "environment": "*",
   "entrypoints": {
-    "main": ["com.den919191.christmasleaves.ChristmasLeaves"]
+    "main": [
+      "com.den919191.christmasleaves.ChristmasLeaves"
+    ],
+    "client": [
+      "com.den919191.christmasleaves.ChristmasLeavesClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.20.1",

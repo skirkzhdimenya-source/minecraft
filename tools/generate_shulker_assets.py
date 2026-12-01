@@ -111,6 +111,25 @@ def main():
                 loot_table,
             )
 
+            blockstate = {
+                "variants": {
+                    f"facing={direction}": {"model": f"{MOD_ID}:block/{item_id}"}
+                    for direction in ("down", "up", "north", "south", "west", "east")
+                }
+            }
+            write_json(
+                output / "assets" / MOD_ID / "blockstates" / f"{item_id}.json",
+                blockstate,
+            )
+            block_model = {
+                "parent": "minecraft:block/block",
+                "textures": {"particle": sprite_id},
+            }
+            write_json(
+                output / "assets" / MOD_ID / "models" / "block" / f"{item_id}.json",
+                block_model,
+            )
+
             english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
             copied += 1
 

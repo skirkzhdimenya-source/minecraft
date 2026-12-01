@@ -80,6 +80,37 @@ def main():
                 }
             }
             write_json(output / "assets" / MOD_ID / "items" / f"{item_id}.json", item_definition)
+
+            loot_table = {
+                "type": "minecraft:block",
+                "pools": [
+                    {
+                        "entries": [
+                            {
+                                "type": "minecraft:item",
+                                "modifier": {
+                                    "type": "minecraft:copy_components",
+                                    "include": [
+                                        "minecraft:custom_name",
+                                        "minecraft:container",
+                                        "minecraft:lock",
+                                        "minecraft:container_loot",
+                                    ],
+                                    "source": "block_entity",
+                                },
+                                "name": f"{MOD_ID}:{item_id}",
+                            }
+                        ],
+                        "rolls": 1.0,
+                    }
+                ],
+                "random_sequence": f"{MOD_ID}:blocks/{item_id}",
+            }
+            write_json(
+                output / "data" / MOD_ID / "loot_table" / "blocks" / f"{item_id}.json",
+                loot_table,
+            )
+
             english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
             copied += 1
 
@@ -114,7 +145,7 @@ def main():
     language.update(english_names)
     write_json(lang_path, language)
 
-    print(f"Generated {copied} special shulker item definitions and atlas sprites")
+    print(f"Generated {copied} special shulker item definitions, loot tables and atlas sprites")
 
 
 if __name__ == "__main__":

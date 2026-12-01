@@ -47,12 +47,18 @@ public final class ModItems {
             LOGGER.warn("Skipping missing vanilla item {}", vanillaId);
             return;
         }
-        Identifier id = ChristmasLeaves.id("christmas_" + vanillaId);
-        ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
-        Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
-        Item copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
-        Registry.register(BuiltInRegistries.ITEM, itemKey, copy);
-        ITEMS.put(vanillaId, copy);
+
+        try {
+            Identifier id = ChristmasLeaves.id("christmas_" + vanillaId);
+            ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
+            Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
+            Item copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
+            Registry.register(BuiltInRegistries.ITEM, itemKey, copy);
+            ITEMS.put(vanillaId, copy);
+            LOGGER.info("Registered Christmas copy of item {}", vanillaId);
+        } catch (RuntimeException exception) {
+            LOGGER.error("Could not register Christmas copy of item {}; leaving it out instead of crashing the game", vanillaId, exception);
+        }
     }
 
     private static void registerStandaloneItem(String idPath) {

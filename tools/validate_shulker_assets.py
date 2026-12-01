@@ -32,20 +32,29 @@ def require(condition, message):
 def validate(assets):
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
-        f"{MOD_ID}:entity/shulker/{texture_id}"
+        sprite
         for _, texture_id, _ in SHULKERS
+        for sprite in (
+            f"{MOD_ID}:entity/shulker/{texture_id}",
+            f"{MOD_ID}:entity/shulker/{texture_id}2",
+        )
     }
 
     for vanilla_id, texture_id, _ in SHULKERS:
         item_id = f"christmas_{vanilla_id}"
         entity_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
+        alternate_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}2.png"
         particle_texture = assets / MOD_ID / "textures/block" / f"{item_id}.png"
-        for texture in (entity_texture, particle_texture):
+        for texture in (entity_texture, alternate_texture, particle_texture):
             require(
                 texture.is_file() and texture.stat().st_size > 8
                 and texture.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")),
                 f"Missing or invalid PNG: {texture}",
             )
+        require(
+            particle_texture.read_bytes() == alternate_texture.read_bytes(),
+            f"Block particle texture does not match the selected Random Entities variant: {item_id}",
+        )
 
         item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")
         item_model = item_definition.get("model", {})

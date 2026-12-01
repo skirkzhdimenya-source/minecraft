@@ -29,7 +29,47 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def validate_cem_geometry():
+    model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
+    source = model_path.read_text(encoding="utf-8")
+
+    expected_faces = {
+        "UP": ("DOWN", "v0, v1, v5, v4"),
+        "DOWN": ("UP", "v7, v6, v2, v3"),
+        "WEST": ("WEST", "v0, v4, v7, v3"),
+        "NORTH": ("NORTH", "v1, v0, v3, v2"),
+        "EAST": ("EAST", "v5, v1, v2, v6"),
+        "SOUTH": ("SOUTH", "v4, v5, v6, v7"),
+    }
+
+    face_method = source.split("private static ModelPart.Vertex[] faceVertices(", 1)[1].split(
+        "private static Map<Direction, float[]> uv(", 1
+    )[0]
+    render_method = source.split("private static Direction renderFace(", 1)[1].split(
+        "private static ModelPart.Vertex[] faceVertices(", 1
+    )[0]
+
+    for cem_face, (render_face, vertices) in expected_faces.items():
+        expected_vertex_case = f"case {cem_face} -> new ModelPart.Vertex[]{{{vertices}}};"
+        require(
+            expected_vertex_case in face_method,
+            f"CEM {cem_face} face does not use the EMF vertex order",
+        )
+        expected_render_case = f"case {cem_face} -> Direction.{render_face};"
+        if cem_face in ("UP", "DOWN"):
+            require(
+                expected_render_case in render_method,
+                f"CEM {cem_face} face is not mapped to the matching vanilla polygon side",
+            )
+        else:
+            require(
+                expected_render_case in render_method or "default -> cemFace;" in render_method,
+                f"CEM {cem_face} face is incorrectly swapped",
+            )
+
+
 def validate(assets):
+    validate_cem_geometry()
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
         sprite

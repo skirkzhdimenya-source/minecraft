@@ -59,6 +59,62 @@ def write_json(path, data):
         file.write("\n")
 
 
+
+def make_gift_item_model(item_id):
+    display = {
+        "gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
+        "head": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+        "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
+        "thirdperson_righthand": {"rotation": [75, 315, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
+        "firstperson_righthand": {"rotation": [0, 315, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]},
+    }
+    faces = lambda mapping: {
+        face: {"uv": uv, "texture": "#all"}
+        for face, uv in mapping.items()
+    }
+    elements = [
+        {
+            "from": [1, 0, 1], "to": [15, 11, 15],
+            "faces": faces({
+                "north": [17, 41, 31, 52], "east": [1, 41, 15, 52],
+                "south": [49, 41, 63, 52], "west": [33, 41, 47, 52],
+                "up": [31, 43, 17, 29], "down": [47, 29, 33, 43],
+            }),
+        },
+        {
+            "from": [0, 11, 0], "to": [16, 16, 16],
+            "faces": faces({
+                "north": [16, 16, 32, 21], "east": [0, 16, 16, 21],
+                "south": [48, 16, 64, 21], "west": [32, 16, 48, 21],
+                "up": [32, 16, 16, 0], "down": [32, 28, 16, 44],
+            }),
+        },
+    ]
+    ribbon_faces = faces({
+        "down": [51, 56, 55, 61], "up": [55, 61, 59, 56],
+        "west": [46, 61, 51, 64], "north": [51, 61, 55, 64],
+        "east": [55, 61, 60, 64], "south": [60, 61, 64, 64],
+    })
+    ribbons = [
+        ([5, 15, 2], [9, 17, 7], "x", -22.5),
+        ([2, 15, 5], [7, 17, 9], "z", 22.5),
+        ([7, 15, 9], [11, 17, 14], "x", 22.5),
+        ([9, 15, 7], [14, 17, 11], "z", -22.5),
+    ]
+    for start, end, axis, angle in ribbons:
+        elements.append({
+            "from": start,
+            "to": end,
+            "rotation": {"origin": [8, 15, 8], "axis": axis, "angle": angle, "rescale": True},
+            "faces": ribbon_faces,
+        })
+    return {
+        "textures": {"all": f"{MOD_ID}:item/{item_id}"},
+        "display": display,
+        "elements": elements,
+    }
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pack", required=True)
@@ -95,17 +151,18 @@ def main():
             })
 
             item_id = f"christmas_{vanilla_id}"
+            item_texture = output / "assets" / MOD_ID / "textures/item" / f"{item_id}.png"
+            item_texture.parent.mkdir(parents=True, exist_ok=True)
+            item_texture.write_bytes(archive.read(source))
+
             item_definition = {
                 "model": {
-                    "type": "minecraft:special",
-                    "base": "minecraft:item/shulker_box",
-                    "model": {
-                        "type": "minecraft:shulker_box",
-                        "texture": f"{MOD_ID}:{texture_id}",
-                    },
+                    "type": "minecraft:model",
+                    "model": f"{MOD_ID}:item/{item_id}",
                 }
             }
             write_json(output / "assets" / MOD_ID / "items" / f"{item_id}.json", item_definition)
+            write_json(output / "assets" / MOD_ID / "models/item" / f"{item_id}.json", make_gift_item_model(item_id))
 
             loot_table = {
                 "type": "minecraft:block",

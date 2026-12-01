@@ -7,13 +7,19 @@ on:
       - 'docs/**'
       - 'README.md'
       - 'tools/audit_pack.py'
+      - 'christmas-leaves-2.0.0.jar'
   pull_request:
     branches: [main]
     paths-ignore:
       - 'docs/**'
       - 'README.md'
       - 'tools/audit_pack.py'
+      - 'christmas-leaves-2.0.0.jar'
   workflow_dispatch:
+
+concurrency:
+  group: christmas-collection-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

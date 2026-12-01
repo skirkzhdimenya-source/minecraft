@@ -31,17 +31,6 @@ def make_blockstate(block_id):
 
 
 def make_ender_loot_table():
-    silk_touch = {
-        "condition": "minecraft:match_tool",
-        "predicate": {
-            "predicates": {
-                "minecraft:enchantments": [{
-                    "enchantments": "minecraft:silk_touch",
-                    "levels": {"min": 1},
-                }]
-            }
-        },
-    }
     return {
         "type": "minecraft:block",
         "pools": [{
@@ -51,14 +40,14 @@ def make_ender_loot_table():
                 "children": [
                     {
                         "type": "minecraft:item",
-                        "condition": silk_touch,
+                        "condition": "minecraft:tool/can_silk_touch",
                         "name": f"{MOD_ID}:christmas_ender_chest",
                     },
                     {
                         "type": "minecraft:item",
                         "name": "minecraft:obsidian",
                         "modifier": [
-                            {"type": "minecraft:set_count", "count": 8.0},
+                            {"type": "minecraft:set_count", "count": 8},
                             {"type": "minecraft:explosion_decay"},
                         ],
                     },
@@ -140,8 +129,17 @@ def main():
             loot = {
                 "type": "minecraft:block",
                 "pools": [{
+                    "condition": {"type": "minecraft:survives_explosion"},
                     "rolls": 1.0,
-                    "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:{custom_id}"}],
+                    "entries": [{
+                        "type": "minecraft:item",
+                        "modifier": {
+                            "type": "minecraft:copy_components",
+                            "include": ["minecraft:custom_name"],
+                            "source": "block_entity",
+                        },
+                        "name": f"{MOD_ID}:{custom_id}",
+                    }],
                 }],
                 "random_sequence": f"{MOD_ID}:blocks/{custom_id}",
             }

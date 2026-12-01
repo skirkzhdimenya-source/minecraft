@@ -4,3 +4,5 @@ run/
 .idea/
 *.iml
 .DS_Store
+src/generated/resources/
+ChristmasPack_26.3_v3.3.zip

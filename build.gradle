@@ -19,6 +19,14 @@ loom {
     }
 }
 
+sourceSets {
+    main {
+        resources {
+            srcDir "src/generated/resources"
+        }
+    }
+}
+
 processResources {
     def version = project.version
     inputs.property "version", version

@@ -44,9 +44,9 @@ public final class ModBlocks {
     public static final String[] OTHER_BLOCKS = {
         "dirt", "coarse_dirt", "rooted_dirt", "mycelium", "podzol", "dirt_path", "grass_block",
         "fern", "short_grass", "tall_grass", "large_fern", "bush", "vine", "lily_pad", "sugar_cane",
-        "cocoa", "leaf_litter", "pink_petals", "wildflowers", "flower_pot", "bookshelf", "iron_bars",
-        "beacon", "lectern", "lever", "sticky_piston", "slime_block", "peony", "lilac", "rose_bush",
-        "sunflower"
+        "cocoa", "leaf_litter", "pink_petals", "wildflowers", "flower_pot", "potted_spruce_sapling",
+        "bookshelf", "iron_bars", "beacon", "lectern", "lever", "sticky_piston", "slime_block",
+        "peony", "lilac", "rose_bush", "sunflower"
     };
 
     public static void initialize() {
@@ -90,35 +90,35 @@ public final class ModBlocks {
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
             Block copy = (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
             Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
+            BLOCKS.put(vanillaId, copy);
 
             Item originalItem = original.asItem();
-            Item.Properties itemProperties = originalItem == Items.AIR
-                ? new Item.Properties().useBlockDescriptionPrefix().setId(pair.item())
-                : ItemCloner.copyProperties(originalItem, pair.item());
-            Item blockItem;
             if (originalItem == Items.AIR) {
+                LOGGER.info("Registered block-only Christmas copy of {}; vanilla has no standalone item for it", vanillaId);
+                return;
+            }
+
+            Item.Properties itemProperties = ItemCloner.copyProperties(originalItem, pair.item()).useBlockDescriptionPrefix();
+            Item blockItem;
+            try {
+                Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
+                blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+            } catch (RuntimeException cloneFailure) {
+                LOGGER.warn("Using standard BlockItem for Christmas copy of {}", vanillaId, cloneFailure);
                 blockItem = new BlockItem(copy, itemProperties);
-            } else {
-                try {
-                    Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
-                    blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
-                } catch (RuntimeException cloneFailure) {
-                    LOGGER.warn("Using standard BlockItem for Christmas copy of {}", vanillaId, cloneFailure);
-                    blockItem = new BlockItem(copy, itemProperties);
-                }
             }
             Registry.register(BuiltInRegistries.ITEM, pair.item(), blockItem);
-            BLOCKS.put(vanillaId, copy);
             BLOCK_ITEMS.put(vanillaId, blockItem);
             LOGGER.info("Registered Christmas copy of block {}", vanillaId);
         } catch (RuntimeException exception) {
-            LOGGER.error("Could not register Christmas copy of block {}; leaving it out instead of crashing the game", vanillaId, exception);
+            LOGGER.error("Could not register Christmas copy of block {}", vanillaId, exception);
         }
     }
 
     private static void registerBlockEntityCompatibility() {
         addValidBlock("beacon", "beacon");
         addValidBlock("lectern", "lectern");
+        addValidBlock("flower_pot", "potted_spruce_sapling");
     }
 
     private static void addValidBlock(String blockEntityTypeId, String vanillaBlockId) {

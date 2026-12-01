@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "christmas_leaves",
   "version": "${version}",
-  "name": "Christmas Leaves",
-  "description": "Adds craftable Christmas spruce leaves with seven randomized textures and emissive details.",
+  "name": "Christmas Collection",
+  "description": "Adds craftable Christmas-themed copies of blocks and items from the supplied 26.3 resource pack.",
   "authors": ["DEN919191"],
   "environment": "*",
   "entrypoints": {

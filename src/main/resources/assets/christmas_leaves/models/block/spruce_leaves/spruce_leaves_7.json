@@ -1,7 +1,0 @@
-{
-  "parent": "christmas_leaves:block/emissive_leaves",
-  "textures": {
-    "all": "christmas_leaves:block/spruce_leaves/spruce_leaves_7",
-    "emissive": "christmas_leaves:block/spruce_leaves/spruce_leaves_7_e"
-  }
-}

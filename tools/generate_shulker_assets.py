@@ -69,10 +69,16 @@ def make_gift_item_model(item_id):
         "thirdperson_righthand": {"rotation": [75, 315, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
         "firstperson_righthand": {"rotation": [0, 315, 0], "translation": [0, 0, 0], "scale": [0.4, 0.4, 0.4]},
     }
-    faces = lambda mapping: {
-        face: {"uv": uv, "texture": "#all"}
-        for face, uv in mapping.items()
-    }
+
+    def uv16(values):
+        return [round(value / 4.0, 4) for value in values]
+
+    def faces(mapping):
+        return {
+            face: {"uv": uv16(uv), "texture": "#all"}
+            for face, uv in mapping.items()
+        }
+
     elements = [
         {
             "from": [1, 0, 1], "to": [15, 11, 15],
@@ -91,24 +97,33 @@ def make_gift_item_model(item_id):
             }),
         },
     ]
-    ribbon_faces = faces({
+
+    ribbon_uvs = faces({
         "down": [51, 56, 55, 61], "up": [55, 61, 59, 56],
         "west": [46, 61, 51, 64], "north": [51, 61, 55, 64],
         "east": [55, 61, 60, 64], "south": [60, 61, 64, 64],
     })
+
     ribbons = [
-        ([5, 15, 2], [9, 17, 7], "x", -22.5),
-        ([2, 15, 5], [7, 17, 9], "z", 22.5),
-        ([7, 15, 9], [11, 17, 14], "x", 22.5),
-        ([9, 15, 7], [14, 17, 11], "z", -22.5),
+        ([6, 16, 9], [10, 19, 14], [8, 17, 11], "x", 22.5),
+        ([3, 15.75, 5], [7, 18.75, 10], [5, 17, 8], "z", -22.5),
+        ([6, 16, 3], [10, 19, 8], [8, 17, 5], "x", -22.5),
+        ([9, 15.75, 5], [13, 18.75, 10], [11, 17, 8], "z", 22.5),
     ]
-    for start, end, axis, angle in ribbons:
+
+    for start, end, origin, axis, angle in ribbons:
         elements.append({
             "from": start,
             "to": end,
-            "rotation": {"origin": [8, 15, 8], "axis": axis, "angle": angle, "rescale": True},
-            "faces": ribbon_faces,
+            "rotation": {
+                "origin": origin,
+                "axis": axis,
+                "angle": angle,
+                "rescale": True,
+            },
+            "faces": ribbon_uvs,
         })
+
     return {
         "textures": {"all": f"{MOD_ID}:item/{item_id}"},
         "display": display,

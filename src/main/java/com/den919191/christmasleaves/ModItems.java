@@ -1,0 +1,68 @@
+package com.den919191.christmasleaves;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class ModItems {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasLeaves.MOD_ID);
+    private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+
+    public static final String[] CLONED_ITEMS = {
+        "bundle", "white_bundle", "orange_bundle", "magenta_bundle", "light_blue_bundle", "yellow_bundle",
+        "lime_bundle", "pink_bundle", "gray_bundle", "light_gray_bundle", "cyan_bundle", "purple_bundle",
+        "blue_bundle", "brown_bundle", "green_bundle", "red_bundle", "black_bundle",
+        "oak_chest_boat", "spruce_chest_boat", "birch_chest_boat", "jungle_chest_boat", "acacia_chest_boat",
+        "dark_oak_chest_boat", "mangrove_chest_boat", "cherry_chest_boat", "pale_oak_chest_boat", "bamboo_chest_raft",
+        "elytra", "chest_minecart", "cocoa_beans", "cookie", "magma_cream", "slime_ball", "slime_spawn_egg"
+    };
+
+    public static void initialize() {
+        for (String id : CLONED_ITEMS) registerVanillaItem(id);
+        registerStandaloneItem("snowman");
+        registerStandaloneItem("string_lights");
+    }
+
+    public static Map<String, Item> allItems() {
+        return Collections.unmodifiableMap(ITEMS);
+    }
+
+    public static Item getChristmasItem(String vanillaId) {
+        return ITEMS.get(vanillaId);
+    }
+
+    private static void registerVanillaItem(String vanillaId) {
+        if (ITEMS.containsKey(vanillaId)) return;
+        Item original = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", vanillaId));
+        if (original == null || original == Items.AIR) {
+            LOGGER.warn("Skipping missing vanilla item {}", vanillaId);
+            return;
+        }
+        Identifier id = ChristmasLeaves.id("christmas_" + vanillaId);
+        ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
+        Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
+        Item copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
+        Registry.register(BuiltInRegistries.ITEM, itemKey, copy);
+        ITEMS.put(vanillaId, copy);
+    }
+
+    private static void registerStandaloneItem(String idPath) {
+        Identifier id = ChristmasLeaves.id("christmas_" + idPath);
+        ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
+        Item item = new Item(new Item.Properties().setId(itemKey));
+        Registry.register(BuiltInRegistries.ITEM, itemKey, item);
+        ITEMS.put(idPath, item);
+    }
+
+    private ModItems() {
+    }
+}

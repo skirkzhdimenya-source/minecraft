@@ -1,59 +1,145 @@
 package com.den919191.christmasleaves;
 
-import java.util.function.Function;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityType;
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.references.BlockItemId;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class ModBlocks {
-    public static final Block CHRISTMAS_SPRUCE_LEAVES = register(
-        ModBlockItemIds.CHRISTMAS_SPRUCE_LEAVES,
-        properties -> new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties),
-        BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LEAVES)
-    );
+    private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasLeaves.MOD_ID);
+    private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
+    private static final Map<String, Item> BLOCK_ITEMS = new LinkedHashMap<>();
 
-    private static Block register(
-        BlockItemId id,
-        Function<BlockBehaviour.Properties, Block> blockFactory,
-        BlockBehaviour.Properties properties
-    ) {
-        Block block = register(id.block(), blockFactory, properties);
-        Item.Properties itemProperties = new Item.Properties()
-            .useBlockDescriptionPrefix()
-            .compostable(ContextIntProviders.COMPOSTABLE_LOW)
-            .setId(id.item());
-        BlockItem blockItem = new BlockItem(block, itemProperties);
-        Registry.register(BuiltInRegistries.ITEM, id.item(), blockItem);
-        return block;
-    }
-
-    private static Block register(
-        ResourceKey<Block> id,
-        Function<BlockBehaviour.Properties, Block> blockFactory,
-        BlockBehaviour.Properties properties
-    ) {
-        Block block = blockFactory.apply(properties.setId(id));
-        return Registry.register(BuiltInRegistries.BLOCK, id, block);
-    }
+    public static final String[] LEAVES = {
+        "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves",
+        "dark_oak_leaves", "mangrove_leaves", "cherry_leaves", "pale_oak_leaves"
+    };
+    public static final String[] SAPLINGS = {
+        "oak_sapling", "spruce_sapling", "birch_sapling", "jungle_sapling", "acacia_sapling",
+        "dark_oak_sapling", "cherry_sapling", "pale_oak_sapling"
+    };
+    public static final String[] DOORS = {
+        "oak_door", "spruce_door", "birch_door", "jungle_door", "acacia_door",
+        "dark_oak_door", "mangrove_door", "cherry_door", "bamboo_door", "iron_door"
+    };
+    public static final String[] SHULKER_BOXES = {
+        "shulker_box", "white_shulker_box", "orange_shulker_box", "magenta_shulker_box",
+        "light_blue_shulker_box", "yellow_shulker_box", "lime_shulker_box", "pink_shulker_box",
+        "gray_shulker_box", "light_gray_shulker_box", "cyan_shulker_box", "purple_shulker_box",
+        "blue_shulker_box", "brown_shulker_box", "green_shulker_box", "red_shulker_box", "black_shulker_box"
+    };
+    public static final String[] FLOWERS = {
+        "allium", "azure_bluet", "blue_orchid", "cornflower", "dandelion", "lily_of_the_valley",
+        "oxeye_daisy", "poppy", "orange_tulip", "pink_tulip", "red_tulip", "white_tulip"
+    };
+    public static final String[] OTHER_BLOCKS = {
+        "dirt", "coarse_dirt", "rooted_dirt", "mycelium", "podzol", "dirt_path", "grass_block",
+        "fern", "short_grass", "tall_grass", "large_fern", "bush", "vine", "lily_pad", "sugar_cane",
+        "cocoa", "leaf_litter", "pink_petals", "wildflowers", "flower_pot", "bookshelf", "iron_bars",
+        "beacon", "lectern", "lever", "sticky_piston", "slime_block", "peony", "lilac", "rose_bush",
+        "sunflower", "chest", "trapped_chest", "ender_chest"
+    };
 
     public static void initialize() {
-        FlammableBlockRegistry.getDefaultInstance().add(CHRISTMAS_SPRUCE_LEAVES, 30, 60);
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries ->
-            entries.accept(CHRISTMAS_SPRUCE_LEAVES.asItem())
-        );
+        for (String id : LEAVES) registerVanillaBlock(id);
+        for (String id : SAPLINGS) registerVanillaBlock(id);
+        for (String id : DOORS) registerVanillaBlock(id);
+        for (String id : FLOWERS) registerVanillaBlock(id);
+        for (String id : OTHER_BLOCKS) registerVanillaBlock(id);
+        for (String id : SHULKER_BOXES) registerVanillaBlock(id);
+        registerBlockEntityCompatibility();
+        registerFlammability();
+    }
+
+    public static Map<String, Block> allBlocks() {
+        return Collections.unmodifiableMap(BLOCKS);
+    }
+
+    public static Map<String, Item> allBlockItems() {
+        return Collections.unmodifiableMap(BLOCK_ITEMS);
+    }
+
+    public static Block getChristmasBlock(String vanillaId) {
+        return BLOCKS.get(vanillaId);
+    }
+
+    public static Item getChristmasBlockItem(String vanillaId) {
+        return BLOCK_ITEMS.get(vanillaId);
+    }
+
+    private static void registerVanillaBlock(String vanillaId) {
+        if (BLOCKS.containsKey(vanillaId)) return;
+        Identifier vanillaIdentifier = Identifier.fromNamespaceAndPath("minecraft", vanillaId);
+        Block original = BuiltInRegistries.BLOCK.getValue(vanillaIdentifier);
+        if (original == null || original == Blocks.AIR) {
+            LOGGER.warn("Skipping missing vanilla block {}", vanillaId);
+            return;
+        }
+
+        Identifier customIdentifier = ChristmasLeaves.id("christmas_" + vanillaId);
+        BlockItemId pair = BlockItemId.create(customIdentifier, customIdentifier);
+        BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
+        Block copy = (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
+        Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
+
+        Item originalItem = original.asItem();
+        Item.Properties itemProperties = originalItem == Items.AIR
+            ? new Item.Properties().setId(pair.item())
+            : ItemCloner.copyProperties(originalItem, pair.item());
+        Item blockItem;
+        if (originalItem == Items.AIR) {
+            blockItem = new BlockItem(copy, itemProperties);
+        } else {
+            Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
+            blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+        }
+        Registry.register(BuiltInRegistries.ITEM, pair.item(), blockItem);
+        BLOCKS.put(vanillaId, copy);
+        BLOCK_ITEMS.put(vanillaId, blockItem);
+    }
+
+    private static void registerBlockEntityCompatibility() {
+        addValidBlock(BlockEntityType.CHEST, "chest");
+        addValidBlock(BlockEntityType.CHEST, "trapped_chest");
+        addValidBlock(BlockEntityType.ENDER_CHEST, "ender_chest");
+        addValidBlock(BlockEntityType.BEACON, "beacon");
+        addValidBlock(BlockEntityType.FLOWER_POT, "flower_pot");
+        addValidBlock(BlockEntityType.LECTERN, "lectern");
+        for (String id : SHULKER_BOXES) addValidBlock(BlockEntityType.SHULKER_BOX, id);
+    }
+
+    private static void addValidBlock(BlockEntityType<?> type, String vanillaId) {
+        Block block = BLOCKS.get(vanillaId);
+        if (block != null) ((FabricBlockEntityType) (Object) type).addValidBlock(block);
+    }
+
+    private static void registerFlammability() {
+        FlammableBlockRegistry registry = FlammableBlockRegistry.getDefaultInstance();
+        for (String id : LEAVES) addFlammable(registry, id, 30, 60);
+        for (String id : SAPLINGS) addFlammable(registry, id, 60, 100);
+        for (String id : new String[]{"oak_door", "spruce_door", "birch_door", "jungle_door", "acacia_door", "dark_oak_door", "mangrove_door", "cherry_door", "bamboo_door"}) addFlammable(registry, id, 5, 20);
+        for (String id : new String[]{"bookshelf", "lectern"}) addFlammable(registry, id, 5, 20);
+        for (String id : new String[]{"fern", "short_grass", "tall_grass", "large_fern", "bush", "vine", "sugar_cane", "leaf_litter", "pink_petals", "wildflowers"}) addFlammable(registry, id, 60, 100);
+    }
+
+    private static void addFlammable(FlammableBlockRegistry registry, String vanillaId, int burn, int spread) {
+        Block block = BLOCKS.get(vanillaId);
+        if (block != null) registry.add(block, burn, spread);
     }
 
     private ModBlocks() {

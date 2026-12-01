@@ -80,6 +80,11 @@ jobs:
             --pack ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
+      - name: Validate generated shulker assets
+        run: |
+          python3 tools/validate_shulker_assets.py \
+            --assets src/generated/resources/assets
+
       - name: Build mod
         run: gradle --no-daemon build
 

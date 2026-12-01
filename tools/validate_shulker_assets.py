@@ -1,0 +1,146 @@
+import argparse
+import json
+from pathlib import Path
+
+from generate_shulker_assets import MOD_ID, SHULKERS
+
+
+DIRECTIONS = ("down", "up", "north", "south", "west", "east")
+REQUIRED_COMPONENTS = {
+    "minecraft:custom_name",
+    "minecraft:container",
+    "minecraft:lock",
+    "minecraft:container_loot",
+}
+
+
+def load_json(path):
+    if not path.is_file():
+        raise SystemExit(f"Missing generated JSON file: {path}")
+    try:
+        with path.open(encoding="utf-8") as file:
+            return json.load(file)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"Invalid JSON in {path}: {error}") from error
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def validate(assets):
+    custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
+    expected_sprites = {
+        f"{MOD_ID}:entity/shulker/{texture_id}"
+        for _, texture_id, _ in SHULKERS
+    }
+
+    for vanilla_id, texture_id, _ in SHULKERS:
+        item_id = f"christmas_{vanilla_id}"
+        entity_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
+        particle_texture = assets / MOD_ID / "textures/block" / f"{item_id}.png"
+        for texture in (entity_texture, particle_texture):
+            require(
+                texture.is_file() and texture.stat().st_size > 8
+                and texture.read_bytes().startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                f"Missing or invalid PNG: {texture}",
+            )
+
+        item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")
+        item_model = item_definition.get("model", {})
+        special_model = item_model.get("model", {})
+        require(
+            item_model.get("type") == "minecraft:special"
+            and item_model.get("base") == "minecraft:item/shulker_box"
+            and special_model.get("type") == "minecraft:shulker_box"
+            and special_model.get("texture") == f"{MOD_ID}:{texture_id}",
+            f"Incorrect special item definition for {item_id}",
+        )
+
+        blockstate = load_json(assets / MOD_ID / "blockstates" / f"{item_id}.json")
+        variants = blockstate.get("variants", {})
+        require(
+            set(variants) == {f"facing={direction}" for direction in DIRECTIONS}
+            and all(value.get("model") == f"{MOD_ID}:block/{item_id}" for value in variants.values()),
+            f"Incorrect facing variants for {item_id}",
+        )
+
+        block_model = load_json(assets / MOD_ID / "models/block" / f"{item_id}.json")
+        require(
+            block_model.get("parent") == "minecraft:block/block"
+            and block_model.get("textures", {}).get("particle") == f"{MOD_ID}:block/{item_id}",
+            f"Incorrect block model for {item_id}",
+        )
+
+        loot_table = load_json(assets.parent / "data" / MOD_ID / "loot_table/blocks" / f"{item_id}.json")
+        entries = [
+            entry
+            for pool in loot_table.get("pools", [])
+            for entry in pool.get("entries", [])
+        ]
+        matching_entries = [
+            entry for entry in entries
+            if entry.get("name") == f"{MOD_ID}:{item_id}"
+        ]
+        require(bool(matching_entries), f"Missing custom loot entry for {item_id}")
+        modifier = matching_entries[0].get("modifier", {})
+        require(
+            modifier.get("type") == "minecraft:copy_components"
+            and modifier.get("source") == "block_entity"
+            and REQUIRED_COMPONENTS.issubset(set(modifier.get("include", []))),
+            f"Loot table does not preserve all required shulker components: {item_id}",
+        )
+
+    atlas_path = assets / "minecraft/atlases/shulker_boxes.json"
+    atlas = load_json(atlas_path)
+    sources = atlas.get("sources", [])
+    has_vanilla_directory = any(
+        source.get("type") == "minecraft:directory"
+        and source.get("source") == "entity/shulker"
+        and source.get("prefix") == "entity/shulker/"
+        for source in sources
+        if isinstance(source, dict)
+    )
+    actual_sprites = {
+        source.get("sprite") or source.get("resource")
+        for source in sources
+        if isinstance(source, dict)
+    }
+    require(has_vanilla_directory, "Vanilla shulker texture directory source is missing from the atlas")
+    require(expected_sprites.issubset(actual_sprites), "One or more custom shulker sprites are missing from the atlas")
+
+    for tag_type in ("block", "item"):
+        tag = load_json(assets.parent / "data/minecraft/tags" / tag_type / "shulker_boxes.json")
+        values = set(tag.get("values", []))
+        require(
+            tag.get("replace") is False and set(custom_ids).issubset(values),
+            f"Custom shulker IDs are missing from the minecraft:{tag_type}/shulker_boxes tag",
+        )
+
+    for language in ("en_us", "ru_ru"):
+        translations = load_json(assets / MOD_ID / "lang" / f"{language}.json")
+        missing = [
+            f"block.{MOD_ID}.christmas_{vanilla_id}"
+            for vanilla_id, _, _ in SHULKERS
+            if not isinstance(translations.get(f"block.{MOD_ID}.christmas_{vanilla_id}"), str)
+            or not translations.get(f"block.{MOD_ID}.christmas_{vanilla_id}").strip()
+        ]
+        require(not missing, f"Missing {language} translations: {', '.join(missing)}")
+
+    require(len(custom_ids) == len(set(custom_ids)), "Duplicate custom shulker IDs in generator configuration")
+    print(
+        f"Validated {len(SHULKERS)} shulker copies: textures, item definitions, "
+        "blockstates, models, loot tables, atlas, tags and translations"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--assets", required=True, help="Path to generated resources/assets")
+    args = parser.parse_args()
+    validate(Path(args.assets))
+
+
+if __name__ == "__main__":
+    main()

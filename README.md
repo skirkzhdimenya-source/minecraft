@@ -14,14 +14,16 @@ Fabric mod for Minecraft Java Edition 26.3. It turns the block and item appearan
 
 ## Resource generation
 
-The source resource pack is not stored in the repository. The build downloads the exact CurseForge file `ChristmasPack_26.3_v3.3.zip` (file ID 9505866) and generates the mod's model, texture, state, tag and loot resources into `src/generated/resources`.
+The source resource pack is committed in the repository as `ChristmasPack_26.3_v3.3.zip`. CI uses that exact file directly and does not replace it with a network download. The generators create the mod's model, texture, state, tag and loot resources in `src/generated/resources`.
 
-To build locally, download that ZIP and run:
+To build locally, use the committed ZIP and run:
 
 ```bash
 python3 tools/generate_pack_resources.py --pack /path/to/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 gradle build
 ```
+
+The build also validates every generated JSON/PNG and resource reference, verifies that the transmutation recipe is packaged, and starts a dedicated server to smoke-test mod registration and datapack loading.
 
 ## Target
 

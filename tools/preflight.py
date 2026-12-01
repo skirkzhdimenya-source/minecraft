@@ -1,0 +1,253 @@
+import argparse
+import json
+import queue
+import re
+import subprocess
+import threading
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MOD_ID = "christmas_leaves"
+BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
+SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
+CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def json_file(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Invalid JSON {path}: {error}") from error
+
+
+def java_array(source, name):
+    match = re.search(rf"public static final String\[\] {re.escape(name)}\s*=\s*\{{(.*?)\}};", source, re.S)
+    require(match is not None, f"Java registration array not found: {name}")
+    return re.findall(r'"([a-z0-9_]+)"', match.group(1))
+
+
+def nested(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from nested(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from nested(child)
+
+
+def validate(args):
+    assets = (ROOT / args.assets).resolve()
+    data = (ROOT / args.data).resolve()
+    java = ROOT / "src/main/java/com/den919191/christmasleaves"
+    resources = ROOT / "src/main/resources"
+    blocks_source = (java / "ModBlocks.java").read_text(encoding="utf-8")
+    items_source = (java / "ModItems.java").read_text(encoding="utf-8")
+    block_ids = [value for group in BLOCK_ARRAYS for value in java_array(blocks_source, group)]
+    item_ids = java_array(items_source, "CLONED_ITEMS")
+    require(len(block_ids) == len(set(block_ids)), "Duplicate block IDs in Java registration")
+    require(len(item_ids) == len(set(item_ids)), "Duplicate item IDs in Java registration")
+
+    json_paths = list(assets.rglob("*.json")) + list(data.rglob("*.json"))
+    for path in json_paths:
+        json_file(path)
+    png_paths = list(assets.rglob("*.png"))
+    for path in png_paths:
+        require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
+
+    item_defs = assets / MOD_ID / "items"
+    blockstates = assets / MOD_ID / "blockstates"
+    block_models = assets / MOD_ID / "models/block"
+    item_models = assets / MOD_ID / "models/item"
+    loot_tables = data / MOD_ID / "loot_table/blocks"
+
+    for vanilla_id in block_ids:
+        custom_id = f"christmas_{vanilla_id}"
+        require((blockstates / f"{custom_id}.json").is_file(), f"Missing blockstate: {custom_id}")
+        require((block_models / f"{custom_id}.json").is_file(), f"Missing block model: {custom_id}")
+        require((loot_tables / f"{custom_id}.json").is_file(), f"Missing loot table: {custom_id}")
+        require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
+                f"Missing registered block item model: {custom_id}")
+        state = json_file(blockstates / f"{custom_id}.json")
+        models = [node["model"] for node in nested(state) if isinstance(node.get("model"), str)]
+        require(bool(models), f"Blockstate has no model: {custom_id}")
+        for identifier in models:
+            namespace, path = identifier.split(":", 1) if ":" in identifier else ("minecraft", identifier)
+            if namespace == MOD_ID:
+                require((assets / namespace / "models" / f"{path}.json").is_file(),
+                        f"Blockstate refers to missing model {identifier}: {custom_id}")
+
+    for vanilla_id in item_ids:
+        custom_id = f"christmas_{vanilla_id}"
+        require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
+                f"Missing item model definition: {custom_id}")
+
+    model_count = 0
+    for path in (assets / MOD_ID / "models").rglob("*.json"):
+        model_count += 1
+        doc = json_file(path)
+        for node in nested(doc):
+            parent = node.get("parent")
+            if isinstance(parent, str) and parent.startswith(MOD_ID + ":"):
+                model_path = assets / MOD_ID / "models" / (parent.split(":", 1)[1] + ".json")
+                require(model_path.is_file(), f"Missing custom model parent {parent}: {path}")
+            textures = node.get("textures")
+            if isinstance(textures, dict):
+                for texture in textures.values():
+                    if not isinstance(texture, str) or texture.startswith("#"):
+                        continue
+                    namespace, texture_path = texture.split(":", 1) if ":" in texture else ("minecraft", texture)
+                    if namespace == MOD_ID:
+                        image_path = assets / namespace / "textures" / (texture_path + ".png")
+                        require(image_path.is_file(), f"Missing custom texture {texture}: {path}")
+
+    chest_atlas = json_file(assets / "minecraft/atlases/chest.json")
+    shulker_atlas = json_file(assets / "minecraft/atlases/shulker_boxes.json")
+    chest_sources = chest_atlas.get("sources", [])
+    shulker_sources = shulker_atlas.get("sources", [])
+    require(any(isinstance(x, dict) and x.get("type") == "minecraft:directory" and x.get("source") == "entity/chest" for x in chest_sources),
+            "Chest atlas lost vanilla entity/chest source")
+    require(any(isinstance(x, dict) and x.get("type") == "minecraft:directory" and x.get("source") == "entity/shulker" for x in shulker_sources),
+            "Shulker atlas lost vanilla entity/shulker source")
+
+    for texture in CHEST_TEXTURES:
+        require((assets / MOD_ID / "textures/entity/chest" / f"{texture}.png").is_file(),
+                f"Missing chest entity texture: {texture}")
+    for color in SHULKER_COLORS:
+        texture = "shulker" if not color else f"shulker_{color}"
+        require((assets / MOD_ID / "textures/entity/shulker" / f"{texture}.png").is_file(),
+                f"Missing shulker entity texture: {texture}")
+
+    for block_id in block_ids:
+        key = f"block.{MOD_ID}.christmas_{block_id}"
+        for language in ("en_us", "ru_ru"):
+            lang = json_file(assets / MOD_ID / f"lang/{language}.json")
+            require(isinstance(lang.get(key), str) and lang[key].strip(), f"Missing {language} translation: {key}")
+    for item_id in item_ids:
+        key = f"item.{MOD_ID}.christmas_{item_id}"
+        for language in ("en_us", "ru_ru"):
+            lang = json_file(assets / MOD_ID / f"lang/{language}.json")
+            require(isinstance(lang.get(key), str) and lang[key].strip(), f"Missing {language} translation: {key}")
+
+    recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
+    recipe = json_file(recipe_path)
+    require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
+    print(f"Validated {len(block_ids)} block copies, {len(item_ids)} item copies, {model_count} custom models, "
+          f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, plus tags/loot/atlas/translation links and recipe data")
+
+
+def check_jar(args):
+    jar = (ROOT / args.jar).resolve()
+    require(jar.is_file(), f"Built JAR not found: {jar}")
+    with zipfile.ZipFile(jar) as archive:
+        bad = archive.testzip()
+        require(bad is None, f"Corrupt JAR entry: {bad}")
+        names = set(archive.namelist())
+        for required in ("fabric.mod.json", f"data/{MOD_ID}/recipe/transmute.json",
+                         f"assets/{MOD_ID}/lang/en_us.json", f"assets/{MOD_ID}/lang/ru_ru.json"):
+            require(required in names, f"Built JAR is missing {required}")
+        meta = json.loads(archive.read("fabric.mod.json"))
+        require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
+    print(f"Validated packaged JAR: {jar.name}, {jar.stat().st_size} bytes, including transmute recipe")
+
+
+def smoke_server():
+    run_dir = ROOT / "run"
+    run_dir.mkdir(exist_ok=True)
+    (run_dir / "eula.txt").write_text("eula=true\n", encoding="utf-8")
+    properties = run_dir / "server.properties"
+    properties.write_text("online-mode=false\nserver-port=0\n", encoding="utf-8")
+    process = subprocess.Popen(
+        ["gradle", "--no-daemon", "runServer", "--args=--nogui"],
+        cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, bufsize=1
+    )
+    lines = queue.Queue()
+
+    def collect():
+        for line in process.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    threading.Thread(target=collect, daemon=True).start()
+    deadline = time.monotonic() + 300
+    output = []
+    ready = False
+    errors = ("failed to parse", "couldn't parse data file", "failed to load data pack",
+              "errors in currently selected data packs", "failed to parse recipe")
+    while time.monotonic() < deadline:
+        try:
+            line = lines.get(timeout=1)
+        except queue.Empty:
+            if process.poll() is not None:
+                break
+            continue
+        if line is None:
+            break
+        print(line, end="", flush=True)
+        output.append(line.rstrip())
+        output = output[-300:]
+        lower = line.lower()
+        if any(value in lower for value in errors):
+            process.terminate()
+            process.wait(timeout=15)
+            raise SystemExit("Datapack/recipe loading error detected in dedicated-server log")
+        if "Done (" in line and "For help" in line:
+            ready = True
+            break
+
+    if ready:
+        process.stdin.write("stop\n")
+        process.stdin.flush()
+        try:
+            code = process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            try:
+                code = process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                raise SystemExit("Dedicated server did not stop after reaching ready state")
+        require(code == 0, f"Dedicated server exited with status {code}")
+        print("Dedicated server smoke test passed: mod registered and datapack loading reached Done")
+        return
+
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    print("\nLast server output:\n" + "\n".join(output))
+    raise SystemExit("Dedicated server failed to reach Done within 300 seconds")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="command", required=True)
+    validation = sub.add_parser("validate")
+    validation.add_argument("--assets", required=True)
+    validation.add_argument("--data", required=True)
+    jar = sub.add_parser("jar")
+    jar.add_argument("--jar", required=True)
+    sub.add_parser("server")
+    args = parser.parse_args()
+    if args.command == "validate":
+        validate(args)
+    elif args.command == "jar":
+        check_jar(args)
+    elif args.command == "server":
+        smoke_server()
+
+
+if __name__ == "__main__":
+    main()

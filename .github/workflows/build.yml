@@ -47,22 +47,31 @@ jobs:
         with:
           gradle-version: '9.8.2'
 
-      - name: Download the exact Minecraft 26.3 resource pack
+      - name: Validate committed Minecraft 26.3 resource pack
         run: |
-          curl --fail --location --retry 5 --retry-delay 2 \
-            --user-agent "Mozilla/5.0" \
-            --output ChristmasPack_26.3_v3.3.zip \
-            "https://www.curseforge.com/api/v1/mods/353232/files/9505866/download"
           python3 - <<'PY'
+          import hashlib
           import zipfile
-          path = "ChristmasPack_26.3_v3.3.zip"
+          from pathlib import Path
+          path = Path("ChristmasPack_26.3_v3.3.zip")
+          if not path.is_file():
+              raise SystemExit("Committed resource pack ZIP is missing from the repository")
+          digest = hashlib.sha256(path.read_bytes()).hexdigest()
           with zipfile.ZipFile(path) as archive:
               bad = archive.testzip()
               if bad:
                   raise SystemExit(f"Corrupt resource pack entry: {bad}")
-              if not any(name.startswith("assets/minecraft/") for name in archive.namelist()):
-                  raise SystemExit("Downloaded file is not the expected Minecraft resource pack")
-          print("Verified ChristmasPack_26.3_v3.3.zip")
+              names = set(archive.namelist())
+              required = {
+                  "pack.mcmeta",
+                  "assets/minecraft/lang/en_us.json",
+                  "assets/minecraft/textures/entity/chest/normal.png",
+                  "assets/minecraft/textures/entity/shulker/shulker.png",
+              }
+              missing = sorted(required - names)
+              if missing:
+                  raise SystemExit("Wrong resource pack archive; missing: " + ", ".join(missing))
+          print(f"Using committed ChristmasPack_26.3_v3.3.zip (SHA-256: {digest})")
           PY
 
       - name: Unpack the resource generator
@@ -96,8 +105,20 @@ jobs:
           python3 tools/validate_shulker_assets.py \
             --assets src/generated/resources/assets
 
+      - name: Validate all generated resources
+        run: |
+          python3 tools/preflight.py validate \
+            --assets src/generated/resources/assets \
+            --data src/generated/resources/data
+
       - name: Build mod
         run: gradle --no-daemon build
+
+      - name: Validate packaged JAR
+        run: python3 tools/preflight.py jar --jar build/libs/christmas-leaves-2.0.0.jar
+
+      - name: Smoke-test dedicated server and datapack loading
+        run: python3 tools/preflight.py server
 
       - name: Copy JAR to repository root
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

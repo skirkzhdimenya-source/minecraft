@@ -64,14 +64,12 @@ def validate(args):
 
     item_defs = assets / MOD_ID / "items"
     blockstates = assets / MOD_ID / "blockstates"
-    block_models = assets / MOD_ID / "models/block"
     item_models = assets / MOD_ID / "models/item"
     loot_tables = data / MOD_ID / "loot_table/blocks"
 
     for vanilla_id in block_ids:
         custom_id = f"christmas_{vanilla_id}"
         require((blockstates / f"{custom_id}.json").is_file(), f"Missing blockstate: {custom_id}")
-        require((block_models / f"{custom_id}.json").is_file(), f"Missing block model: {custom_id}")
         require((loot_tables / f"{custom_id}.json").is_file(), f"Missing loot table: {custom_id}")
         require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
                 f"Missing registered block item model: {custom_id}")

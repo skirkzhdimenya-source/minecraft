@@ -74,6 +74,13 @@ jobs:
           print(f"Using committed ChristmasPack_26.3_v3.3.zip (SHA-256: {digest})")
           PY
 
+      - name: Upload exact source resource pack for diagnostics
+        uses: actions/upload-artifact@v7
+        with:
+          name: christmas-resource-pack-26.3
+          path: ChristmasPack_26.3_v3.3.zip
+          if-no-files-found: error
+
       - name: Unpack the resource generator
         run: gzip --decompress --keep tools/generate_pack_resources.py.gz
 

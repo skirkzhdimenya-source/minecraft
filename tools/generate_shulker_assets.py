@@ -61,6 +61,12 @@ def main():
             texture_path.parent.mkdir(parents=True, exist_ok=True)
             texture_path.write_bytes(archive.read(source))
 
+            particle_texture_path = (
+                output / "assets" / MOD_ID / "textures" / "block" / f"{item_id}.png"
+            )
+            particle_texture_path.parent.mkdir(parents=True, exist_ok=True)
+            particle_texture_path.write_bytes(archive.read(source))
+
             sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}"
             atlas_sources.append({
                 "type": "minecraft:single",
@@ -123,7 +129,7 @@ def main():
             )
             block_model = {
                 "parent": "minecraft:block/block",
-                "textures": {"particle": sprite_id},
+                "textures": {"particle": f"{MOD_ID}:block/{item_id}"},
             }
             write_json(
                 output / "assets" / MOD_ID / "models" / "block" / f"{item_id}.json",

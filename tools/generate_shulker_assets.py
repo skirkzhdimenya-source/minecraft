@@ -86,6 +86,19 @@ def main():
     atlas_path = output / "assets" / "minecraft" / "atlases" / "shulker_boxes.json"
     atlas = read_json(atlas_path)
     sources = atlas.setdefault("sources", [])
+    vanilla_directory_source = {
+        "type": "minecraft:directory",
+        "source": "entity/shulker",
+        "prefix": "entity/shulker/",
+    }
+    if not any(
+        source.get("type") == "minecraft:directory"
+        and source.get("source") == "entity/shulker"
+        and source.get("prefix") == "entity/shulker/"
+        for source in sources
+        if isinstance(source, dict)
+    ):
+        sources.insert(0, vanilla_directory_source)
     existing = {
         source.get("sprite") or source.get("resource")
         for source in sources

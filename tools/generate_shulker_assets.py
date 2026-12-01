@@ -57,7 +57,7 @@ def main():
             if source not in names:
                 raise SystemExit(f"Required shulker texture is missing: {source}")
 
-            texture_path = output / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
+            texture_path = output / "assets" / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
             texture_path.parent.mkdir(parents=True, exist_ok=True)
             texture_path.write_bytes(archive.read(source))
 
@@ -79,11 +79,11 @@ def main():
                     },
                 }
             }
-            write_json(output / MOD_ID / "items" / f"{item_id}.json", item_definition)
+            write_json(output / "assets" / MOD_ID / "items" / f"{item_id}.json", item_definition)
             english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
             copied += 1
 
-    atlas_path = output / "minecraft" / "atlases" / "shulker_boxes.json"
+    atlas_path = output / "assets" / "minecraft" / "atlases" / "shulker_boxes.json"
     atlas = read_json(atlas_path)
     sources = atlas.setdefault("sources", [])
     existing = {
@@ -96,7 +96,7 @@ def main():
             sources.append(source)
     write_json(atlas_path, atlas)
 
-    lang_path = output / MOD_ID / "lang" / "en_us.json"
+    lang_path = output / "assets" / MOD_ID / "lang" / "en_us.json"
     language = read_json(lang_path)
     language.update(english_names)
     write_json(lang_path, language)

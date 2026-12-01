@@ -83,6 +83,11 @@ jobs:
             --pack ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
+      - name: Generate block item aliases for vanilla shared item forms
+        run: |
+          python3 tools/generate_special_block_item_aliases.py \
+            --assets src/generated/resources/assets
+
       - name: Generate special shulker assets
         run: |
           python3 tools/generate_shulker_assets.py \

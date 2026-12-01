@@ -38,6 +38,7 @@ public final class ModBlocks {
         "dark_oak_door", "mangrove_door", "cherry_door", "bamboo_door", "iron_door"
     };
 
+    public static final String[] CHESTS = {"chest", "trapped_chest", "ender_chest"};
     public static final String[] SHULKER_BOXES = {
         "shulker_box", "white_shulker_box", "orange_shulker_box", "magenta_shulker_box",
         "light_blue_shulker_box", "yellow_shulker_box", "lime_shulker_box", "pink_shulker_box",
@@ -61,11 +62,19 @@ public final class ModBlocks {
         for (String id : LEAVES) registerVanillaBlock(id);
         for (String id : SAPLINGS) registerVanillaBlock(id);
         for (String id : DOORS) registerVanillaBlock(id);
+        for (String id : CHESTS) registerVanillaBlock(id);
         for (String id : SHULKER_BOXES) registerVanillaBlock(id);
         for (String id : FLOWERS) registerVanillaBlock(id);
         for (String id : OTHER_BLOCKS) registerVanillaBlock(id);
         registerBlockEntityCompatibility();
         registerFlammability();
+    }
+
+    public static Identifier getChristmasChestTexture(Block block) {
+        if (BLOCKS.get("chest") == block) return ChristmasLeaves.id("normal");
+        if (BLOCKS.get("trapped_chest") == block) return ChristmasLeaves.id("trapped");
+        if (BLOCKS.get("ender_chest") == block) return ChristmasLeaves.id("ender");
+        return null;
     }
 
     public static Identifier getChristmasShulkerTexture(Block block) {
@@ -138,6 +147,9 @@ public final class ModBlocks {
     private static void registerBlockEntityCompatibility() {
         addValidBlock("beacon", "beacon");
         addValidBlock("lectern", "lectern");
+        addValidBlock("chest", "chest");
+        addValidBlock("trapped_chest", "trapped_chest");
+        addValidBlock("ender_chest", "ender_chest");
         addValidBlock("flower_pot", "potted_spruce_sapling");
         for (String id : SHULKER_BOXES) addValidBlock("shulker_box", id);
     }

@@ -80,6 +80,17 @@ jobs:
             --pack ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
+      - name: Generate special chest assets
+        run: |
+          python3 tools/generate_chest_assets.py \
+            --pack ChristmasPack_26.3_v3.3.zip \
+            --output src/generated/resources
+
+      - name: Validate generated chest assets
+        run: |
+          python3 tools/validate_chest_assets.py \
+            --assets src/generated/resources/assets
+
       - name: Validate generated shulker assets
         run: |
           python3 tools/validate_shulker_assets.py \

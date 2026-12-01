@@ -1,16 +1,23 @@
-# Resource generator
+# Resource generators
 
 The source pack is downloaded by GitHub Actions from the exact CurseForge file:
 - Project ID: 353232
 - File ID: 9505866
 - File: `ChristmasPack_26.3_v3.3.zip`
 
-The generator is stored compressed as `generate_pack_resources.py.gz` to keep the repository diff compact. The build workflow expands it with gzip, then generates blockstates, models, item definitions, textures, tags, loot tables, language entries and the reversible crafting recipe into `src/generated/resources`.
+The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources and reversible crafting recipe.
 
-To run the generator locally, download the exact ZIP from the CurseForge file page, expand the generator, then run:
+Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
+- `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.
+- `generate_chest_assets.py` — chest textures, special item models, blockstates, loot tables, chest atlas sprites and translations.
+
+The CI workflow runs the corresponding validators after generation:
+- `validate_shulker_assets.py`
+- `validate_chest_assets.py`
+
+To run the special chest generator locally:
 
 ```bash
-gzip -dk tools/generate_pack_resources.py.gz
-python3 tools/generate_pack_resources.py --pack /path/to/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
-gradle build
+python3 tools/generate_chest_assets.py --pack /path/to/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
+python3 tools/validate_chest_assets.py --assets src/generated/resources/assets
 ```

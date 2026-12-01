@@ -20,51 +20,29 @@ The archive has 955 entries. Under `assets/minecraft/` it contains 736 files, in
 | `optifine/cem/**` | 7 |
 | `optifine/random/**` | 108 |
 
-The eight explicit blockstate targets are:
+The eight explicit blockstate targets are grass_block, short_grass, bookshelf, peony, flower_pot, spruce_leaves, lily_pad and cocoa.
 
-- `grass_block`
-- `short_grass`
-- `bookshelf`
-- `peony`
-- `flower_pot`
-- `spruce_leaves`
-- `lily_pad`
-- `cocoa`
-
-The six explicit item-definition targets are:
-
-- `grass_block`
-- `tall_grass`
-- `short_grass`
-- `fern`
-- `bush`
-- `large_fern`
-
-These files are not the whole pack: many more objects are represented by texture files and model dependencies.
+The six explicit item-definition targets are grass_block, tall_grass, short_grass, fern, bush and large_fern.
 
 ## Current mod registration
 
-The current Java registration lists contain:
+The current Java registration arrays contain:
 
-- 71 block IDs in `ModBlocks`.
-- 34 standalone item IDs in `ModItems`.
+- **91 copied block IDs:** 71 ordinary copies, 17 shulker boxes and 3 chest variants.
+- **34 standalone item IDs.**
 
-The latest successful GitHub Actions build reported the same generated totals: 71 block IDs and 34 standalone item IDs. This confirms resource generation and compilation, not in-game behavior.
+The ordinary resource generator reports only its 71-block base group. Shulker and chest resources are produced by dedicated generators.
 
-## Important targets that still need investigation
+## Special-renderer implementation
 
-These are not in the current 71-block / 34-item registration lists:
-
-1. **Chest family.** The pack replaces seven textures under `textures/entity/chest/`: normal, trapped and ender chest textures, including left/right halves. The mod currently has no separate chest, trapped-chest or ender-chest copies. These are block-entity-rendered blocks, so a normal block-model copy is not enough; the renderer and its texture selection need to be handled.
-2. **Shulker boxes.** The pack contains 17 shulker entity textures and overrides `models/item/shulker_box.json` using the built-in entity model. There are no shulker-box copies in the current registration lists. This needs dedicated block-entity/item-renderer investigation.
-3. **Elytra while worn.** The standalone `elytra` item is registered, and the pack has both an item texture and `textures/entity/elytra.png`. The item icon and the worn wing layer are separate render paths; the worn appearance still needs verification.
-4. **Chest boats while placed.** The standalone chest-boat items are registered and their item textures are present. The pack also has separate `textures/entity/chest_boat/*.png` files. Verify whether a copied item can create an entity that uses the copied texture, rather than the vanilla entity texture.
-5. **Beacon beam.** The beacon block is registered and its block-entity type is made to accept the copied block. The pack also changes `textures/entity/beacon_beam.png`; verify whether the copied beacon can use a separate beam texture.
+1. **Chest family:** normal, trapped and ender chest copies are registered. A client renderer selects the seven custom chest textures while preserving vanilla rendering for original blocks. Special item models and chest atlas sources are generated.
+2. **Shulker boxes:** all 17 colors/base copies are registered. A client renderer selects custom sprites while delegating original blocks to vanilla rendering. Special item models, atlas sources, blockstates and loot tables are generated.
+3. **Chest boats:** item copies exist; the placed entity texture path still needs support.
+4. **Elytra while worn:** the standalone item is copied; the worn wing layer still needs support.
+5. **Beacon beam:** the beacon block is copied; the separate beam texture path still needs support.
 
 ## Scope distinction
 
-The archive also contains OptiFine CEM, Random and CTM resources. CEM/Random entries for ordinary mobs are entity changes, not separate vanilla block/item registry entries. CTM is a connected-texture feature and should be tracked separately from ordinary block/item model and texture copying. These resources must not be silently counted as completed merely because the JAR compiles.
+The archive also contains OptiFine CEM, Random and CTM resources. CEM/Random entries for ordinary mobs are entity changes, not separate vanilla block/item registry entries. CTM is a connected-texture feature and should be tracked separately from ordinary block/item model and texture copying.
 
-## Next implementation step
-
-Investigate the chest family first. It is a clear missing group of placeable blocks and its dedicated block-entity renderer requirement can establish a repeatable pattern for the other special-renderer cases. Keep ordinary block/item coverage unchanged while doing this.
+Source registration and JSON validation are not runtime verification. Chest and shulker item rendering, placed rendering, interactions, drops, persistence and conversions must be tested in Minecraft before these groups can be called complete.

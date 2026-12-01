@@ -84,7 +84,7 @@ def main():
         item_source = Path(args.mod_items).read_text(encoding="utf-8")
         block_ids = set().union(*(
             registered_ids(block_source, array)
-            for array in ("LEAVES", "SAPLINGS", "DOORS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
+            for array in ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
         ))
         item_ids = registered_ids(item_source, "CLONED_ITEMS")
         block_translations = translated_ids(archive, "block.minecraft.")

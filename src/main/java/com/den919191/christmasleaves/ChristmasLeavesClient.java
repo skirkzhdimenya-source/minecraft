@@ -5,6 +5,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public final class ChristmasLeavesClient implements ClientModInitializer {
@@ -16,5 +18,16 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("minecraft", "shulker_box")
             );
         BlockEntityRenderers.register(type, ChristmasShulkerBoxRenderer::new);
+        registerChestRenderer("chest");
+        registerChestRenderer("trapped_chest");
+        registerChestRenderer("ender_chest");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity & LidBlockEntity> void registerChestRenderer(String id) {
+        BlockEntityType<T> type = (BlockEntityType<T>) (Object) BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(
+            Identifier.fromNamespaceAndPath("minecraft", id)
+        );
+        BlockEntityRenderers.register(type, ChristmasChestRenderer::new);
     }
 }

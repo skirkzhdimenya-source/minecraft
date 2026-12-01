@@ -1,0 +1,108 @@
+import argparse
+import json
+import zipfile
+from pathlib import Path
+
+MOD_ID = "christmas_leaves"
+SHULKERS = [
+    ("shulker_box", "shulker", "Shulker Box"),
+    ("black_shulker_box", "shulker_black", "Black Shulker Box"),
+    ("blue_shulker_box", "shulker_blue", "Blue Shulker Box"),
+    ("brown_shulker_box", "shulker_brown", "Brown Shulker Box"),
+    ("cyan_shulker_box", "shulker_cyan", "Cyan Shulker Box"),
+    ("gray_shulker_box", "shulker_gray", "Gray Shulker Box"),
+    ("green_shulker_box", "shulker_green", "Green Shulker Box"),
+    ("light_blue_shulker_box", "shulker_light_blue", "Light Blue Shulker Box"),
+    ("light_gray_shulker_box", "shulker_light_gray", "Light Gray Shulker Box"),
+    ("lime_shulker_box", "shulker_lime", "Lime Shulker Box"),
+    ("magenta_shulker_box", "shulker_magenta", "Magenta Shulker Box"),
+    ("orange_shulker_box", "shulker_orange", "Orange Shulker Box"),
+    ("pink_shulker_box", "shulker_pink", "Pink Shulker Box"),
+    ("purple_shulker_box", "shulker_purple", "Purple Shulker Box"),
+    ("red_shulker_box", "shulker_red", "Red Shulker Box"),
+    ("white_shulker_box", "shulker_white", "White Shulker Box"),
+    ("yellow_shulker_box", "shulker_yellow", "Yellow Shulker Box"),
+]
+
+
+def read_json(path):
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as file:
+        return json.load(file)
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        json.dump(data, file, ensure_ascii=False, indent=2)
+        file.write("\n")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pack", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+
+    output = Path(args.output)
+    atlas_sources = []
+    english_names = {}
+    copied = 0
+
+    with zipfile.ZipFile(args.pack) as archive:
+        names = set(archive.namelist())
+        for vanilla_id, texture_id, display_name in SHULKERS:
+            source = f"assets/minecraft/textures/entity/shulker/{texture_id}.png"
+            if source not in names:
+                raise SystemExit(f"Required shulker texture is missing: {source}")
+
+            texture_path = output / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
+            texture_path.parent.mkdir(parents=True, exist_ok=True)
+            texture_path.write_bytes(archive.read(source))
+
+            sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}"
+            atlas_sources.append({
+                "type": "minecraft:single",
+                "resource": sprite_id,
+                "sprite": sprite_id,
+            })
+
+            item_id = f"christmas_{vanilla_id}"
+            item_definition = {
+                "model": {
+                    "type": "minecraft:special",
+                    "base": "minecraft:item/shulker_box",
+                    "model": {
+                        "type": "minecraft:shulker_box",
+                        "texture": f"{MOD_ID}:{texture_id}",
+                    },
+                }
+            }
+            write_json(output / MOD_ID / "items" / f"{item_id}.json", item_definition)
+            english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
+            copied += 1
+
+    atlas_path = output / "minecraft" / "atlases" / "shulker_boxes.json"
+    atlas = read_json(atlas_path)
+    sources = atlas.setdefault("sources", [])
+    existing = {
+        source.get("sprite") or source.get("resource")
+        for source in sources
+        if isinstance(source, dict)
+    }
+    for source in atlas_sources:
+        if source["sprite"] not in existing:
+            sources.append(source)
+    write_json(atlas_path, atlas)
+
+    lang_path = output / MOD_ID / "lang" / "en_us.json"
+    language = read_json(lang_path)
+    language.update(english_names)
+    write_json(lang_path, language)
+
+    print(f"Generated {copied} special shulker item definitions and atlas sprites")
+
+
+if __name__ == "__main__":
+    main()

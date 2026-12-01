@@ -3,22 +3,16 @@ name: build
 on:
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "build.gradle"
-      - "settings.gradle"
-      - "gradle.properties"
-      - "tools/generate_pack_resources.py.gz"
-      - ".github/workflows/build.yml"
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'tools/audit_pack.py'
   pull_request:
     branches: [main]
-    paths:
-      - "src/**"
-      - "build.gradle"
-      - "settings.gradle"
-      - "gradle.properties"
-      - "tools/generate_pack_resources.py.gz"
-      - ".github/workflows/build.yml"
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'tools/audit_pack.py'
   workflow_dispatch:
 
 permissions:
@@ -35,17 +29,17 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: microsoft
-          java-version: "25"
+          java-version: '25'
 
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: '3.13'
 
       - name: Set up Gradle 9.8.2
         uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: "9.8.2"
+          gradle-version: '9.8.2'
 
       - name: Download the exact Minecraft 26.3 resource pack
         run: |
@@ -78,11 +72,11 @@ jobs:
         run: gradle --no-daemon build
 
       - name: Copy JAR to repository root
-        if: github.event_name == "push" && github.ref == "refs/heads/main"
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: cp build/libs/christmas-leaves-2.0.0.jar ./christmas-leaves-2.0.0.jar
 
       - name: Commit JAR to repository
-        if: github.event_name == "push" && github.ref == "refs/heads/main"
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "Add compiled Christmas Collection 2.0.0 jar"

@@ -1,37 +1,23 @@
-# Christmas Leaves
+# Christmas Collection
 
-A Fabric mod for Minecraft Java Edition 26.3. Adds a separate **Christmas Spruce Leaves** block using the seven randomized spruce-leaf textures and emissive overlays from the supplied `ChristmasPack_26.3_v3.3` resource pack.
+Fabric mod for Minecraft Java Edition 26.3. Creates separate Christmas-themed copies of blocks and items changed by the supplied Christmas resource pack.
 
-## Features
+## Behavior
 
-- Adds `christmas_leaves:christmas_spruce_leaves` without changing vanilla spruce leaves.
-- Uses the vanilla `LeavesBlock` implementation and copies the settings of `Blocks.SPRUCE_LEAVES`.
-- Keeps the seven equally weighted visual variants and their emissive sparkle layers.
-- Keeps vanilla spruce-leaf drops, Fortune behavior, shears/Silk Touch behavior, composting chance, and fire behavior.
-- Adds a shapeless 1:1 recipe: one vanilla Spruce Leaves produces one Christmas Spruce Leaves. It works in the player 2x2 crafting grid and a crafting table.
-- Does not add world generation, trees, biomes, or automatic replacement of vanilla leaves.
+- Vanilla blocks and items remain unchanged.
+- Each copy uses a separate registry ID with the `christmas_` prefix.
+- One vanilla item in any crafting slot converts to one Christmas copy; the reverse recipe is also available.
+- Crafting copies the full ItemStack components so names, damage, enchantments, bundle contents and other stack data are retained.
+- No world generation is added.
+- The custom creative tab uses Christmas Spruce Leaves as its icon.
 
-## Requirements
+## Target game
 
 - Minecraft Java Edition 26.3
-- Fabric Loader 0.20.1 or newer
-- Fabric API for 26.3
-- Java 25 or newer
+- Fabric Loader 0.20.1+
+- Fabric API 0.166.0+26.3
+- Java 25+
 
 ## Build
 
-Use Gradle 9.8.2 and JDK 25, then run:
-
-```bash
-gradle build
-```
-
-The mod jar is created in `build/libs/`.
-
-## In-game ID
-
-```text
-christmas_leaves:christmas_spruce_leaves
-```
-
-Display name: **Christmas Spruce Leaves** (English) / **Christmas Хвоя** (Russian).
+The resource generator consumes the exact resource pack ZIP and the Minecraft 26.3 vanilla asset definitions. See `tools/README.md`.

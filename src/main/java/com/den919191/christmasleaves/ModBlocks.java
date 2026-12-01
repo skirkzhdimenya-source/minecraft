@@ -37,12 +37,6 @@ public final class ModBlocks {
         "oak_door", "spruce_door", "birch_door", "jungle_door", "acacia_door",
         "dark_oak_door", "mangrove_door", "cherry_door", "bamboo_door", "iron_door"
     };
-    public static final String[] SHULKER_BOXES = {
-        "shulker_box", "white_shulker_box", "orange_shulker_box", "magenta_shulker_box",
-        "light_blue_shulker_box", "yellow_shulker_box", "lime_shulker_box", "pink_shulker_box",
-        "gray_shulker_box", "light_gray_shulker_box", "cyan_shulker_box", "purple_shulker_box",
-        "blue_shulker_box", "brown_shulker_box", "green_shulker_box", "red_shulker_box", "black_shulker_box"
-    };
     public static final String[] FLOWERS = {
         "allium", "azure_bluet", "blue_orchid", "cornflower", "dandelion", "lily_of_the_valley",
         "oxeye_daisy", "poppy", "orange_tulip", "pink_tulip", "red_tulip", "white_tulip"
@@ -52,7 +46,7 @@ public final class ModBlocks {
         "fern", "short_grass", "tall_grass", "large_fern", "bush", "vine", "lily_pad", "sugar_cane",
         "cocoa", "leaf_litter", "pink_petals", "wildflowers", "flower_pot", "bookshelf", "iron_bars",
         "beacon", "lectern", "lever", "sticky_piston", "slime_block", "peony", "lilac", "rose_bush",
-        "sunflower", "chest", "trapped_chest", "ender_chest"
+        "sunflower"
     };
 
     public static void initialize() {
@@ -61,7 +55,6 @@ public final class ModBlocks {
         for (String id : DOORS) registerVanillaBlock(id);
         for (String id : FLOWERS) registerVanillaBlock(id);
         for (String id : OTHER_BLOCKS) registerVanillaBlock(id);
-        for (String id : SHULKER_BOXES) registerVanillaBlock(id);
         registerBlockEntityCompatibility();
         registerFlammability();
     }
@@ -124,13 +117,8 @@ public final class ModBlocks {
     }
 
     private static void registerBlockEntityCompatibility() {
-        addValidBlock("chest", "chest");
-        addValidBlock("chest", "trapped_chest");
-        addValidBlock("ender_chest", "ender_chest");
         addValidBlock("beacon", "beacon");
-        addValidBlock("flower_pot", "flower_pot");
         addValidBlock("lectern", "lectern");
-        for (String id : SHULKER_BOXES) addValidBlock("shulker_box", id);
     }
 
     private static void addValidBlock(String blockEntityTypeId, String vanillaBlockId) {

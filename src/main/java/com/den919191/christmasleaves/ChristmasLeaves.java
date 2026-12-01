@@ -9,6 +9,10 @@ public final class ChristmasLeaves implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.initialize();
+        ModItems.initialize();
+        ModTransmute.initialize();
+        ModRecipes.initialize();
+        ModCreativeTab.initialize();
     }
 
     public static Identifier id(String path) {

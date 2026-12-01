@@ -28,8 +28,6 @@ public final class ModItems {
 
     public static void initialize() {
         for (String id : CLONED_ITEMS) registerVanillaItem(id);
-        registerStandaloneItem("snowman");
-        registerStandaloneItem("string_lights");
     }
 
     public static Map<String, Item> allItems() {
@@ -59,14 +57,6 @@ public final class ModItems {
         } catch (RuntimeException exception) {
             LOGGER.error("Could not register Christmas copy of item {}; leaving it out instead of crashing the game", vanillaId, exception);
         }
-    }
-
-    private static void registerStandaloneItem(String idPath) {
-        Identifier id = ChristmasLeaves.id("christmas_" + idPath);
-        ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
-        Item item = new Item(new Item.Properties().setId(itemKey));
-        Registry.register(BuiltInRegistries.ITEM, itemKey, item);
-        ITEMS.put(idPath, item);
     }
 
     private ModItems() {

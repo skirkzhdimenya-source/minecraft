@@ -83,7 +83,7 @@ public final class ModBlocks {
             String textureId = vanillaId.equals("shulker_box")
                 ? "shulker"
                 : "shulker_" + vanillaId.substring(0, vanillaId.length() - "_shulker_box".length());
-            return ChristmasLeaves.id(textureId);
+            return ChristmasLeaves.id(textureId + "2");
         }
         return null;
     }

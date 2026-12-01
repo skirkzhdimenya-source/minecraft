@@ -43,7 +43,7 @@ def validate(assets):
         for texture in (entity_texture, particle_texture):
             require(
                 texture.is_file() and texture.stat().st_size > 8
-                and texture.read_bytes().startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                and texture.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")),
                 f"Missing or invalid PNG: {texture}",
             )
 

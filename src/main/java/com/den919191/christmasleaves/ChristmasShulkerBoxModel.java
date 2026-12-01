@@ -65,10 +65,10 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         );
         base.setPos(0.0F, 24.0F, 0.0F);
 
-        ModelPart bow1 = ribbonPart(0.0F, -17.0F, 3.0F, -20.0F, 0.0F, 0.0F, -2.0F, -2.0F, -2.0F, 4.0F, 3.0F, 5.0F);
-        ModelPart bow2 = ribbonPart(-3.0F, -17.0F, 0.0F, -20.0F, 90.0F, 0.0F, -2.0F, -1.75F, -3.0F, 4.0F, 3.0F, 5.0F);
-        ModelPart bow3 = ribbonPart(0.0F, -17.0F, -3.0F, 160.0F, 0.0F, 180.0F, -2.0F, -2.0F, -2.0F, 4.0F, 3.0F, 5.0F);
-        ModelPart bow4 = ribbonPart(3.0F, -17.0F, 0.0F, 0.0F, -90.0F, -20.0F, -2.0F, -1.75F, -3.0F, 4.0F, 3.0F, 5.0F);
+        ModelPart bow1 = ribbonPart(0.0F, -17.0F, 3.0F, 20.0F, 0.0F, 0.0F, -2.0F, -1.0F, -2.0F, 4.0F, 3.0F, 5.0F);
+        ModelPart bow2 = ribbonPart(-3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F, -2.0F, -1.25F, -3.0F, 4.0F, 3.0F, 5.0F);
+        ModelPart bow3 = ribbonPart(0.0F, -17.0F, -3.0F, -160.0F, 0.0F, 180.0F, -2.0F, -1.0F, -2.0F, 4.0F, 3.0F, 5.0F);
+        ModelPart bow4 = ribbonPart(3.0F, -17.0F, 0.0F, 0.0F, 90.0F, -20.0F, -2.0F, -1.25F, -3.0F, 4.0F, 3.0F, 5.0F);
 
         ModelPart lid = new ModelPart(
             customBox(-8.0F, -16.0F, -8.0F, 16.0F, 5.0F, 16.0F, uv(

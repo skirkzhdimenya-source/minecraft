@@ -65,6 +65,14 @@ def validate(assets):
             item_texture.is_file() and item_texture.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")),
             f"Missing custom 3D item texture for {item_id}",
         )
+        for element in baked_item_model.get("elements", []):
+            for face_name, face in element.get("faces", {}).items():
+                uv = face.get("uv")
+                require(
+                    isinstance(uv, list) and len(uv) == 4
+                    and all(isinstance(value, (int, float)) and 0 <= value <= 16 for value in uv),
+                    f"Out-of-range item UV for {item_id} face {face_name}: {uv}",
+                )
 
         blockstate = load_json(assets / MOD_ID / "blockstates" / f"{item_id}.json")
         variants = blockstate.get("variants", {})

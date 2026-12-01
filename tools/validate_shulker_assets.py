@@ -49,13 +49,21 @@ def validate(assets):
 
         item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")
         item_model = item_definition.get("model", {})
-        special_model = item_model.get("model", {})
         require(
-            item_model.get("type") == "minecraft:special"
-            and item_model.get("base") == "minecraft:item/shulker_box"
-            and special_model.get("type") == "minecraft:shulker_box"
-            and special_model.get("texture") == f"{MOD_ID}:{texture_id}",
-            f"Incorrect special item definition for {item_id}",
+            item_model.get("type") == "minecraft:model"
+            and item_model.get("model") == f"{MOD_ID}:item/{item_id}",
+            f"Incorrect 3D item-model definition for {item_id}",
+        )
+        baked_item_model = load_json(assets / MOD_ID / "models/item" / f"{item_id}.json")
+        require(
+            len(baked_item_model.get("elements", [])) >= 6
+            and baked_item_model.get("textures", {}).get("all") == f"{MOD_ID}:item/{item_id}",
+            f"Gift item model is missing the 3D body, lid, bow parts or texture for {item_id}",
+        )
+        item_texture = assets / MOD_ID / "textures/item" / f"{item_id}.png"
+        require(
+            item_texture.is_file() and item_texture.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")),
+            f"Missing custom 3D item texture for {item_id}",
         )
 
         blockstate = load_json(assets / MOD_ID / "blockstates" / f"{item_id}.json")

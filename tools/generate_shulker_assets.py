@@ -4,6 +4,26 @@ import zipfile
 from pathlib import Path
 
 MOD_ID = "christmas_leaves"
+RUSSIAN_NAMES = {
+    "shulker_box": "шалкеровый ящик",
+    "black_shulker_box": "чёрный шалкеровый ящик",
+    "blue_shulker_box": "синий шалкеровый ящик",
+    "brown_shulker_box": "коричневый шалкеровый ящик",
+    "cyan_shulker_box": "бирюзовый шалкеровый ящик",
+    "gray_shulker_box": "серый шалкеровый ящик",
+    "green_shulker_box": "зелёный шалкеровый ящик",
+    "light_blue_shulker_box": "голубой шалкеровый ящик",
+    "light_gray_shulker_box": "светло-серый шалкеровый ящик",
+    "lime_shulker_box": "лаймовый шалкеровый ящик",
+    "magenta_shulker_box": "пурпурный шалкеровый ящик",
+    "orange_shulker_box": "оранжевый шалкеровый ящик",
+    "pink_shulker_box": "розовый шалкеровый ящик",
+    "purple_shulker_box": "фиолетовый шалкеровый ящик",
+    "red_shulker_box": "красный шалкеровый ящик",
+    "white_shulker_box": "белый шалкеровый ящик",
+    "yellow_shulker_box": "жёлтый шалкеровый ящик",
+}
+
 SHULKERS = [
     ("shulker_box", "shulker", "Shulker Box"),
     ("black_shulker_box", "shulker_black", "Black Shulker Box"),
@@ -180,6 +200,13 @@ def main():
     language = read_json(lang_path)
     language.update(english_names)
     write_json(lang_path, language)
+
+    russian_path = output / "assets" / MOD_ID / "lang" / "ru_ru.json"
+    russian_language = read_json(russian_path)
+    for vanilla_id, _, _ in SHULKERS:
+        translation_key = f"block.{MOD_ID}.christmas_{vanilla_id}"
+        russian_language[translation_key] = f"Christmas {RUSSIAN_NAMES[vanilla_id]}"
+    write_json(russian_path, russian_language)
 
     print(f"Generated {copied} special shulker item definitions, loot tables and atlas sprites")
 

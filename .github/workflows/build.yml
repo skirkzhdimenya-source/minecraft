@@ -85,10 +85,33 @@ jobs:
         run: gzip --decompress --keep tools/generate_pack_resources.py.gz
 
       - name: Generate copied block and item resources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 tools/generate_pack_resources.py \
-            --pack ChristmasPack_26.3_v3.3.zip \
-            --output src/generated/resources
+          python3 - <<'PY'
+          import os
+          import runpy
+          import sys
+          import urllib.request
+
+          original_urlopen = urllib.request.urlopen
+
+          def authenticated_urlopen(request, *args, **kwargs):
+              if isinstance(request, str):
+                  request = urllib.request.Request(request)
+              if request.full_url.startswith("https://api.github.com/"):
+                  request.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
+                  request.add_header("X-GitHub-Api-Version", "2022-11-28")
+              return original_urlopen(request, *args, **kwargs)
+
+          urllib.request.urlopen = authenticated_urlopen
+          sys.argv = [
+              "tools/generate_pack_resources.py",
+              "--pack", "ChristmasPack_26.3_v3.3.zip",
+              "--output", "src/generated/resources",
+          ]
+          runpy.run_path("tools/generate_pack_resources.py", run_name="__main__")
+          PY
 
       - name: Generate block item aliases for vanilla shared item forms
         run: |

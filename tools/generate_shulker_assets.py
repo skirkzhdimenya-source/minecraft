@@ -114,6 +114,17 @@ def main():
             english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
             copied += 1
 
+    custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
+    for tag_type in ("block", "item"):
+        tag_path = output / "data" / "minecraft" / "tags" / tag_type / "shulker_boxes.json"
+        tag = read_json(tag_path)
+        tag.setdefault("replace", False)
+        values = tag.setdefault("values", [])
+        for custom_id in custom_ids:
+            if custom_id not in values:
+                values.append(custom_id)
+        write_json(tag_path, tag)
+
     atlas_path = output / "assets" / "minecraft" / "atlases" / "shulker_boxes.json"
     atlas = read_json(atlas_path)
     sources = atlas.setdefault("sources", [])

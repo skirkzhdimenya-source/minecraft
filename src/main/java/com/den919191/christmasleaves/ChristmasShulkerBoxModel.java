@@ -32,10 +32,10 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         this.lid.xRot = 0.0F;
         this.lid.yRot = (float) Math.toRadians(270.0F * open);
         this.lid.zRot = 0.0F;
-        setBowPose("bow1", 0.0F, -17.0F, 3.0F, -20.0F, 0.0F, 0.0F);
-        setBowPose("bow2", -3.0F, -17.0F, 0.0F, -20.0F, 90.0F, 0.0F);
-        setBowPose("bow3", 0.0F, -17.0F, -3.0F, 160.0F, 0.0F, 180.0F);
-        setBowPose("bow4", 3.0F, -17.0F, 0.0F, 0.0F, -90.0F, -20.0F);
+        setBowPose("bow1", 0.0F, -17.0F, 3.0F, 20.0F, 0.0F, 0.0F);
+        setBowPose("bow2", -3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F);
+        setBowPose("bow3", 0.0F, -17.0F, -3.0F, -160.0F, 0.0F, 180.0F);
+        setBowPose("bow4", 3.0F, -17.0F, 0.0F, 0.0F, 90.0F, -20.0F);
     }
 
     private void setBowPose(
@@ -113,22 +113,70 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         float width, float height, float depth,
         Map<Direction, float[]> faceUvs
     ) {
+        float x2 = x + width;
+        float y2 = y + height;
+        float z2 = z + depth;
+
+        ModelPart.Vertex v0 = vertex(x, y, z);
+        ModelPart.Vertex v1 = vertex(x2, y, z);
+        ModelPart.Vertex v2 = vertex(x2, y2, z);
+        ModelPart.Vertex v3 = vertex(x, y2, z);
+        ModelPart.Vertex v4 = vertex(x, y, z2);
+        ModelPart.Vertex v5 = vertex(x2, y, z2);
+        ModelPart.Vertex v6 = vertex(x2, y2, z2);
+        ModelPart.Vertex v7 = vertex(x, y2, z2);
+
         List<ModelPart.Cube> result = new ArrayList<>();
         for (Map.Entry<Direction, float[]> entry : faceUvs.entrySet()) {
-            Direction face = entry.getKey();
+            Direction cemFace = entry.getKey();
+            Direction renderFace = renderFace(cemFace);
+            ModelPart.Vertex[] vertices = faceVertices(
+                cemFace, v0, v1, v2, v3, v4, v5, v6, v7
+            );
+            float[] uv = entry.getValue();
+
             ModelPart.Cube cube = new ModelPart.Cube(
                 0, 0, x, y, z, width, height, depth,
-                0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, Set.of(face)
+                0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, Set.of(renderFace)
             );
-            ModelPart.Polygon original = cube.polygons[0];
-            float[] uv = entry.getValue();
             cube.polygons[0] = new ModelPart.Polygon(
-                original.vertices(), uv[0], uv[1], uv[2], uv[3],
-                64.0F, 64.0F, false, face
+                vertices, uv[0], uv[1], uv[2], uv[3],
+                64.0F, 64.0F, false, renderFace
             );
             result.add(cube);
         }
         return result;
+    }
+
+    private static ModelPart.Vertex vertex(float x, float y, float z) {
+        return new ModelPart.Vertex(x, y, z, 0.0F, 0.0F);
+    }
+
+    private static Direction renderFace(Direction cemFace) {
+        return switch (cemFace) {
+            case UP -> Direction.DOWN;
+            case DOWN -> Direction.UP;
+            case WEST -> Direction.EAST;
+            case EAST -> Direction.WEST;
+            default -> cemFace;
+        };
+    }
+
+    private static ModelPart.Vertex[] faceVertices(
+        Direction cemFace,
+        ModelPart.Vertex v0, ModelPart.Vertex v1,
+        ModelPart.Vertex v2, ModelPart.Vertex v3,
+        ModelPart.Vertex v4, ModelPart.Vertex v5,
+        ModelPart.Vertex v6, ModelPart.Vertex v7
+    ) {
+        return switch (cemFace) {
+            case UP -> new ModelPart.Vertex[]{v0, v1, v5, v4};
+            case DOWN -> new ModelPart.Vertex[]{v7, v6, v2, v3};
+            case WEST -> new ModelPart.Vertex[]{v5, v1, v2, v6};
+            case NORTH -> new ModelPart.Vertex[]{v1, v0, v3, v2};
+            case EAST -> new ModelPart.Vertex[]{v0, v4, v7, v3};
+            case SOUTH -> new ModelPart.Vertex[]{v4, v5, v6, v7};
+        };
     }
 
     private static Map<Direction, float[]> uv(Object... values) {

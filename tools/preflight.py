@@ -116,6 +116,9 @@ def transmute_recipe_specs(block_ids, item_ids):
             add(name, f"minecraft:{vanilla_item}", christmas_item)
         name = f"block_{block_id}_to_vanilla"
         add(name, christmas_item, f"minecraft:{vanilla_item}")
+        if block_id in TRANSMUTE_SHARED_ITEM_BLOCKS:
+            source_item = f"{MOD_ID}:christmas_{TRANSMUTE_SHARED_ITEM_BLOCKS[block_id]}"
+            add(f"block_{block_id}_from_shared_item_copy", source_item, christmas_item)
 
     for item_id in item_ids:
         vanilla_item = f"minecraft:{item_id}"

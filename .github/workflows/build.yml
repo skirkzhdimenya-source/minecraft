@@ -149,9 +149,6 @@ jobs:
             --assets src/generated/resources/assets \
             --data src/generated/resources/data
 
-      - name: Inspect Minecraft 26.3 TreeFeature bytecode
-        run: gradle --no-daemon inspectTreeFeatureBytecode
-
       - name: Build mod
         run: gradle --no-daemon build
 

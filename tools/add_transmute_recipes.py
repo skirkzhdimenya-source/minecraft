@@ -9,9 +9,9 @@ JAVA_DIR = ROOT / "src/main/java/com/den919191/christmasleaves"
 
 VANILLA_ITEM_OVERRIDES = {
     "cocoa": "cocoa_beans",
-    "potted_spruce_sapling": "flower_pot",
 }
 BLOCKS_WITH_SHARED_ITEM = set(VANILLA_ITEM_OVERRIDES)
+BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
 
 
 def java_array(source, name):
@@ -64,6 +64,9 @@ def main():
 
     written = 0
     for block_id in block_ids:
+        if block_id in BLOCKS_WITHOUT_STANDALONE_ITEM:
+            continue
+
         vanilla_item = VANILLA_ITEM_OVERRIDES.get(block_id, block_id)
         christmas_item = f"{MOD_ID}:christmas_{block_id}"
 
@@ -109,12 +112,12 @@ def main():
         )
         written += 2
 
-    expected = len(block_ids) * 2 + len(item_ids) * 2
+    expected = (len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM)) * 2 + len(item_ids) * 2
     if written != expected:
         raise SystemExit(f"Generated {written} recipes; expected {expected}")
     print(
         f"Generated {written} one-to-one shapeless transmutation recipes "
-        f"for {len(block_ids) + len(item_ids)} unchecked copies and their shared-item variants"
+        f"for {len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM) + len(item_ids)} unchecked copies with standalone items"
     )
 
 

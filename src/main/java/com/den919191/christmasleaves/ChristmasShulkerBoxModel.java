@@ -228,8 +228,8 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         ModelPart.Vertex v6, ModelPart.Vertex v7
     ) {
         return switch (cemFace) {
-            case UP -> new ModelPart.Vertex[]{v0, v1, v5, v4};
-            case DOWN -> new ModelPart.Vertex[]{v7, v6, v2, v3};
+            case UP -> new ModelPart.Vertex[]{v7, v6, v2, v3};
+            case DOWN -> new ModelPart.Vertex[]{v0, v1, v5, v4};
             case WEST -> new ModelPart.Vertex[]{v0, v4, v7, v3};
             case NORTH -> new ModelPart.Vertex[]{v1, v0, v3, v2};
             case EAST -> new ModelPart.Vertex[]{v5, v1, v2, v6};

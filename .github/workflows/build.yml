@@ -7,16 +7,16 @@ on:
       - 'docs/**'
       - 'README.md'
       - 'tools/audit_pack.py'
-      - 'christmas-collection-2.0.0.jar'
-      - 'christmas-collection-2.0.1.jar'
+      - 'christmas-collection-*.jar'
+      - 'archive/**'
   pull_request:
     branches: [main]
     paths-ignore:
       - 'docs/**'
       - 'README.md'
       - 'tools/audit_pack.py'
-      - 'christmas-collection-2.0.0.jar'
-      - 'christmas-collection-2.0.1.jar'
+      - 'christmas-collection-*.jar'
+      - 'archive/**'
   workflow_dispatch:
 
 concurrency:
@@ -158,6 +158,17 @@ jobs:
       - name: Smoke-test dedicated server and datapack loading
         run: python3 tools/preflight.py server
 
+      - name: Archive previous root JARs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p archive
+          built_jar="$(basename build/libs/christmas-collection-2.0.1.jar)"
+          for existing_jar in christmas-collection-*.jar; do
+            [ -f "$existing_jar" ] || continue
+            [ "$existing_jar" = "$built_jar" ] && continue
+            mv "$existing_jar" "archive/$existing_jar"
+          done
+
       - name: Copy JAR to repository root
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: cp build/libs/christmas-collection-2.0.1.jar ./christmas-collection-2.0.1.jar
@@ -167,7 +178,7 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "Add compiled Christmas Collection 2.0.1 jar"
-          file_pattern: christmas-collection-2.0.1.jar
+          file_pattern: "christmas-collection-*.jar archive/*.jar"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7

@@ -77,6 +77,10 @@ public final class ModBlocks {
         return null;
     }
 
+    public static boolean isChristmasEnderChest(Block block) {
+        return BLOCKS.get("ender_chest") == block;
+    }
+
     public static Identifier getChristmasShulkerTexture(Block block) {
         for (String vanillaId : SHULKER_BOXES) {
             if (BLOCKS.get(vanillaId) != block) continue;

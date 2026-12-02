@@ -210,6 +210,17 @@ def validate(args):
         require(ru_language.get(translation_key) == expected_name,
                 f"Incorrect Russian door name: {translation_key}")
 
+    axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
+    pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
+    axe_tag = json_file(axe_tag_path)
+    pickaxe_tag = json_file(pickaxe_tag_path)
+    require(axe_tag.get("replace") is False, "Axe mining tag must merge with the vanilla tag")
+    require(pickaxe_tag.get("replace") is False, "Pickaxe mining tag must merge with the vanilla tag")
+    require({"christmas_leaves:christmas_chest", "christmas_leaves:christmas_trapped_chest"}.issubset(set(axe_tag.get("values", []))),
+            "Christmas normal/trapped chests are missing from the axe mining tag")
+    require("christmas_leaves:christmas_ender_chest" in pickaxe_tag.get("values", []),
+            "Christmas ender chest is missing from the pickaxe mining tag")
+
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
@@ -233,6 +244,9 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
+            "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
+            "data/minecraft/tags/block/mineable/axe.json",
+            "data/minecraft/tags/block/mineable/pickaxe.json",
             "com/den919191/christmasleaves/TreeFoliageReplacement.class",
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
@@ -243,11 +257,11 @@ def check_jar(args):
         require("christmas-collection.mixins.json" in meta.get("mixins", []),
                 "Built JAR does not register the mixin configuration")
         mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
-        required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin"}
+        required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin", "EnderChestBlockEntityMixin"}
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.6.jar",
-                "Built JAR does not use the christmas-collection 2.0.6 release artifact name")
+        require(jar.name == "christmas-collection-2.0.7.jar",
+                "Built JAR does not use the christmas-collection 2.0.7 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

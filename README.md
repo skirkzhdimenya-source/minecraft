@@ -15,7 +15,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The latest built JAR is [`christmas-collection-2.0.7.jar`](christmas-collection-2.0.7.jar). The 2.0.8 source changes are merged; run the `build` workflow manually from the `main` branch to produce the 2.0.8 JAR. Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.8.jar`](christmas-collection-2.0.8.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
 
 ## Testing status
 

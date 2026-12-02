@@ -98,10 +98,7 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         float width, float height, float depth
     ) {
         ModelPart part = new ModelPart(
-            List.of(new ModelPart.Cube(
-                46, 56, minX, minY, minZ, width, height, depth,
-                0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, EnumSet.allOf(Direction.class)
-            )),
+            List.of(new CemTexturedCube(minX, minY, minZ, width, height, depth)),
             Map.of()
         );
         part.setPos(x, y, z);
@@ -149,27 +146,23 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
     }
 
     /**
-     * Custom CEM face cuboid.
+     * CEM cube path shared by custom-UV faces and texture-offset ribbon boxes.
      *
-     * Sodium snapshots the vanilla Cube constructor arguments into its own
-     * ModelCuboid. Overriding compile() ensures both vanilla and Sodium use the
-     * custom CEM polygons and UVs stored on this cube.
+     * Sodium snapshots ModelPart.Cube constructor arguments into ModelCuboid.
+     * Rendering the retained ModelPart polygons here keeps both CEM cube types
+     * on the same path used by EMF instead of mixing Sodium's baked cuboids
+     * with the custom CEM geometry.
      */
-    private static final class CemFaceCube extends ModelPart.Cube {
-        private CemFaceCube(
+    private abstract static class CemCube extends ModelPart.Cube {
+        private CemCube(
+            int u, int v,
             float x, float y, float z,
             float width, float height, float depth,
-            Direction renderFace,
-            ModelPart.Vertex[] vertices,
-            float[] uv
+            Set<Direction> visibleFaces
         ) {
             super(
-                0, 0, x, y, z, width, height, depth,
-                0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, Set.of(renderFace)
-            );
-            this.polygons[0] = new ModelPart.Polygon(
-                vertices, uv[0], uv[1], uv[2], uv[3],
-                64.0F, 64.0F, false, renderFace
+                u, v, x, y, z, width, height, depth,
+                0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, visibleFaces
             );
         }
 
@@ -201,6 +194,31 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
                     );
                 }
             }
+        }
+    }
+
+    private static final class CemFaceCube extends CemCube {
+        private CemFaceCube(
+            float x, float y, float z,
+            float width, float height, float depth,
+            Direction renderFace,
+            ModelPart.Vertex[] vertices,
+            float[] uv
+        ) {
+            super(0, 0, x, y, z, width, height, depth, Set.of(renderFace));
+            this.polygons[0] = new ModelPart.Polygon(
+                vertices, uv[0], uv[1], uv[2], uv[3],
+                64.0F, 64.0F, false, renderFace
+            );
+        }
+    }
+
+    private static final class CemTexturedCube extends CemCube {
+        private CemTexturedCube(
+            float x, float y, float z,
+            float width, float height, float depth
+        ) {
+            super(46, 56, x, y, z, width, height, depth, EnumSet.allOf(Direction.class));
         }
     }
 

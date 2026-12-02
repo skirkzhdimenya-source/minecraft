@@ -13,6 +13,7 @@ After ordinary resources are generated, `add_chest_mining_tags.py` merges the Ch
 - `normalize_cocoa_loot.py` redirects cocoa plant drops to the one canonical `christmas_cocoa_beans` item.
 - `add_transmute_recipes.py` creates visible shapeless conversions for every untested copy with a unique standalone item: 39 block items and 33 other items (144 recipes). It adds a snowball to the forward recipe for cocoa beans, sugar cane, slime blocks, pink petals, peonies, lilacs, rose bushes, sunflowers and wildflowers because those vanilla items already have single-input crafting recipes. Reverse conversions remain 1:1.
 - `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed, natural display names for all 91 block copies and 34 registered item IDs. It runs after ordinary, chest and shulker resources are generated.
+- `TransmuteRecipeMixin` keeps dyed Christmas shulker gifts and bundle stockings as their matching Christmas color variants instead of returning vanilla items; stack components and contents are preserved.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.

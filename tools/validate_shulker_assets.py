@@ -29,6 +29,20 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def validate_cem_bow_transforms():
+    model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
+    source = model_path.read_text(encoding="utf-8")
+
+    expected = (
+        'setBowPose("bow1", 0.0F, -17.0F, 3.0F, 20.0F, 0.0F, 0.0F);',
+        'setBowPose("bow2", 3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F);',
+        'setBowPose("bow3", 0.0F, -17.0F, -3.0F, -160.0F, 0.0F, 180.0F);',
+        'setBowPose("bow4", -3.0F, -17.0F, 0.0F, 0.0F, 90.0F, -20.0F);',
+    )
+    for transform in expected:
+        require(transform in source, f"CEM bow transform does not match shulker_box.jem: {transform}")
+
+
 def validate_cem_geometry():
     model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
     source = model_path.read_text(encoding="utf-8")
@@ -70,6 +84,7 @@ def validate_cem_geometry():
 
 def validate(assets):
     validate_cem_geometry()
+    validate_cem_bow_transforms()
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
         sprite

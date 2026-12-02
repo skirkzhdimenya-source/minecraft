@@ -115,6 +115,9 @@ jobs:
           runpy.run_path("tools/generate_pack_resources.py", run_name="__main__")
           PY
 
+      - name: Add Christmas chests to vanilla mining tags
+        run: python3 tools/add_chest_mining_tags.py --data src/generated/resources/data
+
       - name: Generate block item aliases for vanilla shared item forms
         run: |
           python3 tools/generate_special_block_item_aliases.py \

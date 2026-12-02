@@ -445,7 +445,8 @@ def check_jar(args):
         transmute_registry_source = (
             ROOT / "src/main/java/com/den919191/christmasleaves/ModTransmute.java"
         ).read_text(encoding="utf-8")
-        require("registerItemPairs(DYEABLE_BUNDLES)" in transmute_registry_source
+        require("registerDyeableItemPairs(DYEABLE_BUNDLES)" in transmute_registry_source
+                and "DYEABLE_COUNTERPARTS.put(original, christmas)" in transmute_registry_source
                 and "CHRISTMAS_ITEMS.add(christmas)" in transmute_registry_source,
                 "Christmas stocking items are not registered for dye-preserving transmutation")
         require(jar.name == "christmas-collection-2.0.11.jar",

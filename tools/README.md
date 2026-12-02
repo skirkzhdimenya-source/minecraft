@@ -1,6 +1,6 @@
 # Resource generators
 
-The source pack is downloaded by GitHub Actions from the exact CurseForge file:
+The source pack is committed in the repository and used directly by GitHub Actions:
 - Project ID: 353232
 - File ID: 9505866
 - File: `ChristmasPack_26.3_v3.3.zip`

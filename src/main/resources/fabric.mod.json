@@ -8,6 +8,9 @@
     "DEN919191"
   ],
   "environment": "*",
+  "mixins": [
+    "christmas-collection.mixins.json"
+  ],
   "entrypoints": {
     "main": [
       "com.den919191.christmasleaves.ChristmasLeaves"

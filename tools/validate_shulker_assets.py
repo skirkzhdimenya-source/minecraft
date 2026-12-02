@@ -3,7 +3,7 @@ import json
 import zipfile
 from pathlib import Path
 
-from generate_shulker_assets import MOD_ID, SHULKERS
+from generate_shulker_assets import MOD_ID, RUSSIAN_NAMES, SHULKERS
 
 
 DIRECTIONS = ("down", "up", "north", "south", "west", "east")
@@ -300,6 +300,47 @@ def validate(assets, pack):
         require(not missing, f"Missing {language} translations: {', '.join(missing)}")
 
     require(len(custom_ids) == len(set(custom_ids)), "Duplicate custom shulker IDs in generator configuration")
+
+    for language in ("en_us", "ru_ru"):
+        translations = load_json(assets / MOD_ID / "lang" / f"{language}.json")
+        for vanilla_id, _, english_color in SHULKERS:
+            key = f"block.{MOD_ID}.christmas_{vanilla_id}"
+            expected = RUSSIAN_NAMES[vanilla_id] if language == "ru_ru" else f"{english_color + ' ' if english_color else ''}Christmas Gift"
+            require(
+                translations.get(key) == expected,
+                f"Incorrect {language} Christmas gift name for {vanilla_id}: {translations.get(key)!r}",
+            )
+        expected_container = "Рождественский подарок" if language == "ru_ru" else "Christmas Gift"
+        expected_tab = "Рождественская коллекция" if language == "ru_ru" else "Christmas Collection"
+        require(
+            translations.get("container.christmas_leaves.gift") == expected_container,
+            f"Incorrect {language} shulker container title",
+        )
+        require(
+            translations.get("itemGroup.christmas_leaves.collection") == expected_tab,
+            f"Incorrect {language} creative-tab title",
+        )
+
+    mixin_config_path = Path(__file__).resolve().parents[1] / "src/main/resources/christmas-collection.mixins.json"
+    mixin_config = load_json(mixin_config_path)
+    require(
+        "ShulkerBoxBlockEntityMixin" in mixin_config.get("mixins", []),
+        "Shulker-box menu title mixin is not registered in its configuration",
+    )
+    require(
+        mixin_config.get("compatibilityLevel") == "JAVA_25",
+        "Shulker-box title mixin must declare the Java 25 bytecode compatibility level",
+    )
+    mixin_source_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.java"
+    mixin_source = mixin_source_path.read_text(encoding="utf-8")
+    require(
+        '@Mixin(ShulkerBoxBlockEntity.class)' in mixin_source
+        and 'method = "getDefaultName"' in mixin_source
+        and 'ModBlocks.isChristmasShulkerBox(' in mixin_source
+        and 'Component.translatable("container.christmas_leaves.gift")' in mixin_source,
+        "Shulker-box menu title mixin does not target only the mod's custom shulker blocks",
+    )
+
     print(
         f"Validated all {len(expected_texture_files)} embedded shulker PNGs byte-for-byte, "
         f"plus {len(SHULKERS)} block/item definitions, atlas, tags and translations"

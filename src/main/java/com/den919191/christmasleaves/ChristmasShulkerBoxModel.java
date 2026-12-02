@@ -33,9 +33,9 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
         this.lid.yRot = (float) Math.toRadians(270.0F * open);
         this.lid.zRot = 0.0F;
         setBowPose("bow1", 0.0F, -17.0F, 3.0F, 20.0F, 0.0F, 0.0F);
-        setBowPose("bow2", 3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F);
+        setBowPose("bow2", -3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F);
         setBowPose("bow3", 0.0F, -17.0F, -3.0F, -160.0F, 0.0F, 180.0F);
-        setBowPose("bow4", -3.0F, -17.0F, 0.0F, 0.0F, 90.0F, -20.0F);
+        setBowPose("bow4", 3.0F, -17.0F, 0.0F, 0.0F, 90.0F, -20.0F);
     }
 
     private void setBowPose(

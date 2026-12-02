@@ -8,6 +8,7 @@ on:
       - 'README.md'
       - 'tools/audit_pack.py'
       - 'christmas-collection-2.0.0.jar'
+      - 'christmas-collection-2.0.1.jar'
   pull_request:
     branches: [main]
     paths-ignore:
@@ -15,6 +16,7 @@ on:
       - 'README.md'
       - 'tools/audit_pack.py'
       - 'christmas-collection-2.0.0.jar'
+      - 'christmas-collection-2.0.1.jar'
   workflow_dispatch:
 
 concurrency:
@@ -151,25 +153,25 @@ jobs:
         run: gradle --no-daemon build
 
       - name: Validate packaged JAR
-        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.0.jar
+        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.1.jar
 
       - name: Smoke-test dedicated server and datapack loading
         run: python3 tools/preflight.py server
 
       - name: Copy JAR to repository root
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp build/libs/christmas-collection-2.0.0.jar ./christmas-collection-2.0.0.jar
+        run: cp build/libs/christmas-collection-2.0.1.jar ./christmas-collection-2.0.1.jar
 
       - name: Commit JAR to repository
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "Add compiled Christmas Collection 2.0.0 jar"
-          file_pattern: christmas-collection-2.0.0.jar
+          file_pattern: christmas-collection-2.0.1.jar
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: christmas-collection-2.0.0
-          path: build/libs/christmas-collection-2.0.0.jar
+          path: build/libs/christmas-collection-2.0.1.jar
           if-no-files-found: error

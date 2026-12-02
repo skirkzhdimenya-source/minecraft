@@ -334,7 +334,6 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
             "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
-            "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockAccessor.class",
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "data/minecraft/tags/block/mineable/axe.json",
@@ -392,7 +391,6 @@ def check_jar(args):
             "SaplingBlockMixin",
             "TreeFeatureMixin",
             "EnderChestBlockEntityMixin",
-            "SpreadingSnowyBlockAccessor",
             "SpreadingSnowyBlockMixin",
             "ShapelessRecipeMixin",
         }

@@ -1,16 +1,20 @@
 # Christmas Collection
 
-Fabric mod for Minecraft Java Edition 26.3. It turns the block and item appearances changed by the supplied **ChristmasPack_26.3_v3.3** resource pack into separate registry entries.
+Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns the block and item appearances from the committed **ChristmasPack_26.3_v3.3** resource pack into separate registry entries.
 
 ## Main behavior
 
 - Original vanilla blocks and items remain unchanged.
-- Copies use IDs such as `christmas_leaves:christmas_spruce_leaves`.
+- Copies use stable IDs such as `christmas_leaves:christmas_spruce_leaves`. The internal `christmas_leaves` namespace is retained so existing worlds and item IDs remain compatible.
 - One vanilla item in any crafting slot converts to one Christmas copy; the reverse conversion is also available.
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.
 - No new world generation is added.
 - The block copies use the original block classes and copied vanilla block settings. Vanilla loot tables and tag membership are generated for the copied blocks.
+
+## Download
+
+The compiled mod is published as [`christmas-collection-2.0.0.jar`](christmas-collection-2.0.0.jar).
 
 ## Resource generation
 

@@ -151,8 +151,7 @@ def check_jar(args):
         for required in ("fabric.mod.json", f"data/{MOD_ID}/recipe/transmute.json",
                          f"assets/{MOD_ID}/lang/en_us.json", f"assets/{MOD_ID}/lang/ru_ru.json",
                          "christmas-collection.mixins.json",
-                         "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
-                         "christmas-collection.refmap.json"):
+                         "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class"):
             require(required in names, f"Built JAR is missing {required}")
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")

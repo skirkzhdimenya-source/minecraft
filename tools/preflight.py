@@ -13,6 +13,27 @@ MOD_ID = "christmas_leaves"
 BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
 SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
+LEAF_SAPLING_DROPS = {
+    "oak_leaves": "oak_sapling",
+    "spruce_leaves": "spruce_sapling",
+    "birch_leaves": "birch_sapling",
+    "jungle_leaves": "jungle_sapling",
+    "acacia_leaves": "acacia_sapling",
+    "dark_oak_leaves": "dark_oak_sapling",
+    "cherry_leaves": "cherry_sapling",
+    "pale_oak_leaves": "pale_oak_sapling",
+}
+RU_LEAF_NAMES = {
+    "oak_leaves": "Рождественская дубовая листва",
+    "spruce_leaves": "Рождественская хвоя",
+    "birch_leaves": "Рождественская берёзовая листва",
+    "jungle_leaves": "Рождественская тропическая листва",
+    "acacia_leaves": "Рождественская акациевая листва",
+    "dark_oak_leaves": "Рождественская листва тёмного дуба",
+    "mangrove_leaves": "Рождественская мангровая листва",
+    "cherry_leaves": "Рождественская вишнёвая листва",
+    "pale_oak_leaves": "Рождественская листва бледного дуба",
+}
 
 
 def require(ok, message):
@@ -134,6 +155,27 @@ def validate(args):
             lang = json_file(assets / MOD_ID / f"lang/{language}.json")
             require(isinstance(lang.get(key), str) and lang[key].strip(), f"Missing {language} translation: {key}")
 
+    registered_leaves = set(java_array(blocks_source, "LEAVES"))
+    registered_saplings = set(java_array(blocks_source, "SAPLINGS"))
+    ru_language = json_file(assets / MOD_ID / "lang/ru_ru.json")
+    for leaf_id, sapling_id in LEAF_SAPLING_DROPS.items():
+        require(leaf_id in registered_leaves, f"Leaf drop source is not registered: {leaf_id}")
+        require(sapling_id in registered_saplings, f"Custom sapling is not registered: {sapling_id}")
+        loot = json_file(loot_tables / f"christmas_{leaf_id}.json")
+        loot_items = {
+            node["name"] for node in nested(loot)
+            if isinstance(node.get("name"), str)
+        }
+        custom_sapling = f"{MOD_ID}:christmas_{sapling_id}"
+        vanilla_sapling = f"minecraft:{sapling_id}"
+        require(custom_sapling in loot_items,
+                f"Christmas leaf loot table does not drop its custom sapling: {leaf_id}")
+        require(vanilla_sapling not in loot_items,
+                f"Christmas leaf loot table still drops the vanilla sapling: {leaf_id}")
+        translation_key = f"block.{MOD_ID}.christmas_{leaf_id}"
+        require(ru_language.get(translation_key) == RU_LEAF_NAMES[leaf_id],
+                f"Incorrect Russian leaf name: {translation_key}")
+
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
@@ -158,8 +200,8 @@ def check_jar(args):
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
         require("christmas-collection.mixins.json" in meta.get("mixins", []),
                 "Built JAR does not register its shulker title mixin")
-        require(jar.name == "christmas-collection-2.0.1.jar",
-                "Built JAR does not use the christmas-collection 2.0.1 release artifact name")
+        require(jar.name == "christmas-collection-2.0.2.jar",
+                "Built JAR does not use the christmas-collection 2.0.2 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

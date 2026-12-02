@@ -69,6 +69,10 @@ def validate_sodium_custom_cube():
         textured_cube.count("this.polygons[") == 6,
         "CEM texture-offset ribbon cubes must explicitly build all six EMF-compatible polygons",
     )
+    require(
+        "u0, v1u, u1, v2u, 64.0F, 64.0F, false, Direction.WEST" in textured_cube,
+        "CEM ribbon west-face UVs must retain the EMF texture-offset range and orientation",
+    )
     for vertex_order in (
         "new ModelPart.Vertex[]{v5, v4, v0, v1}",
         "new ModelPart.Vertex[]{v2, v3, v7, v6}",

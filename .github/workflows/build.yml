@@ -130,9 +130,6 @@ jobs:
       - name: Generate one-to-one transmutation recipes
         run: python3 tools/add_transmute_recipes.py --data src/generated/resources/data
 
-      - name: Set English and Russian Christmas names
-        run: python3 tools/set_christmas_names.py
-
       - name: Generate special shulker assets
         run: |
           python3 tools/generate_shulker_assets.py \
@@ -144,6 +141,9 @@ jobs:
           python3 tools/generate_chest_assets.py \
             --pack ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
+
+      - name: Set English and Russian Christmas names
+        run: python3 tools/set_christmas_names.py
 
       - name: Validate generated chest assets
         run: |

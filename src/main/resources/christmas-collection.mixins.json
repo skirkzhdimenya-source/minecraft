@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.den919191.christmasleaves.mixin",
+  "refmap": "christmas-collection.refmap.json",
+  "mixins": [
+    "ShulkerBoxBlockEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

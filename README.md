@@ -9,7 +9,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - One vanilla item in any crafting slot converts to one Christmas copy; the reverse conversion is also available.
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.
-- No new world generation is added.
+- No new biome generation is added; planted Christmas saplings grow their corresponding vanilla tree shapes with Christmas foliage.
 - The block copies use the original block classes and copied vanilla block settings. Vanilla loot tables and tag membership are generated for the copied blocks.
 
 ## Download

@@ -88,6 +88,13 @@ public final class ModBlocks {
         return null;
     }
 
+    public static boolean isChristmasShulkerBox(Block block) {
+        for (String vanillaId : SHULKER_BOXES) {
+            if (BLOCKS.get(vanillaId) == block) return true;
+        }
+        return false;
+    }
+
     public static Map<String, Block> allBlocks() {
         return Collections.unmodifiableMap(BLOCKS);
     }

@@ -149,7 +149,7 @@ ITEM_NAMES = {
 
 def java_array(source, name):
     match = re.search(
-        rf"public static final String\\[\\] {re.escape(name)}\\s*=\\s*\\{{(.*?)\\}};",
+        rf"public static final String\[\] {re.escape(name)}\s*=\s*\{{(.*?)\}};",
         source,
         re.S,
     )

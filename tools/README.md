@@ -27,3 +27,10 @@ To run the special chest generator locally:
 python3 tools/generate_chest_assets.py --pack /path/to/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 python3 tools/validate_chest_assets.py --assets src/generated/resources/assets
 ```
+
+The flower recipe and localization overrides run after the ordinary resource generator:
+
+```bash
+python3 tools/add_flower_recipes.py --data src/generated/resources/data
+python3 tools/set_flower_names.py
+```

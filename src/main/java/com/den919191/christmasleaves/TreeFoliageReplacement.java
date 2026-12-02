@@ -1,8 +1,10 @@
 package com.den919191.christmasleaves;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 
 public final class TreeFoliageReplacement {
     private static final ThreadLocal<Block> ACTIVE_LEAVES = new ThreadLocal<>();
@@ -24,10 +26,35 @@ public final class TreeFoliageReplacement {
         ACTIVE_LEAVES.remove();
     }
 
-    public static BlockState replaceLeaves(BlockState originalState) {
+    public static FoliagePlacer.FoliageSetter wrapFoliageSetter(FoliagePlacer.FoliageSetter original) {
         Block replacement = ACTIVE_LEAVES.get();
-        if (replacement == null || !originalState.is(BlockTags.LEAVES)) return originalState;
+        if (replacement == null) return original;
+        return new ChristmasFoliageSetter(original, replacement);
+    }
+
+    private static BlockState replaceLeaves(BlockState originalState, Block replacement) {
+        if (!originalState.is(BlockTags.LEAVES)) return originalState;
         return replacement.withPropertiesOf(originalState);
+    }
+
+    private static final class ChristmasFoliageSetter implements FoliagePlacer.FoliageSetter {
+        private final FoliagePlacer.FoliageSetter original;
+        private final Block replacement;
+
+        private ChristmasFoliageSetter(FoliagePlacer.FoliageSetter original, Block replacement) {
+            this.original = original;
+            this.replacement = replacement;
+        }
+
+        @Override
+        public boolean isSet(BlockPos pos) {
+            return original.isSet(pos);
+        }
+
+        @Override
+        public void set(BlockPos pos, BlockState state) {
+            original.set(pos, replaceLeaves(state, replacement));
+        }
     }
 
     private TreeFoliageReplacement() {

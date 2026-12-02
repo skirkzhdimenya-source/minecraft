@@ -1,4 +1,5 @@
 name: build
+# Keep the release JAR synchronized with the latest validated main branch.
 
 on:
   push:

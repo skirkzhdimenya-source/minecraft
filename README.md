@@ -8,7 +8,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - Copies use stable IDs such as `christmas_leaves:christmas_spruce_leaves`. The internal `christmas_leaves` namespace is retained so existing worlds and item IDs remain compatible.
 - One vanilla item in any crafting slot converts to one Christmas copy; the reverse conversion is also available.
 - Each of the 12 Christmas flowers can also be crafted shapelessly from one snowball and its matching vanilla flower.
-- Every not-yet-tested Christmas block and standalone item has explicit shapeless 1:1 conversion recipes in both directions, so the recipes have normal recipe-book displays.
+- Every not-yet-tested Christmas copy with a standalone item has an explicit shapeless 1:1 conversion in both directions: 39 block items and 34 standalone items (146 recipes). `potted_spruce_sapling` is block-only in vanilla and has no item form, so it cannot have an item crafting recipe.
 - Christmas grass and mycelium spread on both vanilla dirt and Christmas dirt; the Christmas copies revert to Christmas dirt when they lose the required light.
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.

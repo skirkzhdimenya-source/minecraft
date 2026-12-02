@@ -13,7 +13,7 @@ OBSOLETE_ITEMS = {
 def normalize(value, counts):
     if isinstance(value, dict):
         for key, child in list(value.items()):
-            if key == "name" and child in OBSOLETE_ITEMS:
+            if key == "name" and isinstance(child, str) and child in OBSOLETE_ITEMS:
                 value[key] = CANONICAL_ITEM
                 counts[child] = counts.get(child, 0) + 1
             else:
@@ -35,10 +35,23 @@ def main():
     loot = json.loads(loot_path.read_text(encoding="utf-8"))
     counts = {}
     normalize(loot, counts)
-    if not counts:
+    item_names = set()
+
+    def collect_names(value):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key == "name" and isinstance(child, str):
+                    item_names.add(child)
+                else:
+                    collect_names(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect_names(child)
+
+    collect_names(loot)
+    if CANONICAL_ITEM not in item_names:
         raise SystemExit(
-            "Christmas cocoa loot table did not contain a cocoa-bean item entry "
-            "that could be redirected to the unified Christmas cocoa beans item"
+            "Christmas cocoa loot table does not drop the unified Christmas cocoa beans item"
         )
 
     loot_path.write_text(

@@ -14,7 +14,15 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The compiled mod is published as [`christmas-collection-2.0.0.jar`](christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.1.jar`](christmas-collection-2.0.1.jar). The previous [`2.0.0` build](christmas-collection-2.0.0.jar) is kept separately.
+
+## Testing status
+
+The complete block/item inventory and the per-object in-game testing checklist are maintained in [`docs/implementation-status.md`](docs/implementation-status.md).
+
+## JAR versioning
+
+Only the main remapped JAR filename receives a release version (`2.0.1`, `2.0.2`, `2.0.3`, ...). The version embedded in `fabric.mod.json` is intentionally independent and remains `2.0.0` unless explicitly changed for a separate reason.
 
 ## Resource generation
 

@@ -18,7 +18,7 @@
 
 | Тип | Количество | Статус игрового тестирования |
 |---|---:|---|
-| Копии блоков | **91** | 39 блоков проверены в игре без выявленных замечаний (17 шалкербоксов, 9 видов листвы, 10 дверей и 3 сундука); остальные 52 ожидают первичной проверки |
+| Копии блоков | **91** | 51 блок проверен в игре без выявленных замечаний (17 шалкербоксов, 9 видов листвы, 10 дверей, 3 сундука и 12 цветов); остальные 40 ожидают первичной проверки |
 | Отдельные копии предметов из `ModItems` | **34** | Ожидают проверки |
 | Block-item для копий блоков | Создаётся автоматически, когда у исходного ванильного блока есть предмет | Проверяется вместе с соответствующим блоком |
 
@@ -129,7 +129,7 @@
 
 ### Цветы
 
-Пользователь подтвердил, что все 12 цветочных копий корректно выглядят и работают в игре; единственное замечание касалось получения предметов: ванильные цветы уходят в рецепты красителей. В версии 2.0.8 добавлены отдельные shapeless-рецепты: **один снежок + соответствующий ванильный цветок = одна рождественская копия**. Положение ингредиентов не важно. Эти рецепты отличаются от ванильного крафта красителей дополнительным снежком. CI успешно проверил наличие всех 12 рецептов, их ингредиенты и результат, а также русские переводы внутри production JAR 2.0.8. Новые рецепты всё ещё нужно проверить в клиенте; до этой проверки цветы остаются с незакрытой игровой отметкой.
+Пользователь подтвердил, что все 12 цветочных копий корректно выглядят и работают в игре; единственное замечание касалось получения предметов: ванильные цветы уходят в рецепты красителей. В версии 2.0.8 добавлены отдельные shapeless-рецепты: **один снежок + соответствующий ванильный цветок = одна рождественская копия**. Положение ингредиентов не важно. Эти рецепты отличаются от ванильного крафта красителей дополнительным снежком. CI успешно проверил наличие всех 12 рецептов, их ингредиенты и результат, а также русские переводы внутри production JAR 2.0.8. Пользователь подтвердил в клиенте, что крафт тоже работает. Все 12 цветочных копий теперь считаются полностью проверенными.
 
 Русские названия сверены с локализацией Minecraft 26.3:
 
@@ -146,18 +146,18 @@
 - `christmas_red_tulip` — Рождественский красный тюльпан
 - `christmas_white_tulip` — Рождественский белый тюльпан
 
-- [ ] `minecraft:allium` → `christmas_leaves:christmas_allium`
-- [ ] `minecraft:azure_bluet` → `christmas_leaves:christmas_azure_bluet`
-- [ ] `minecraft:blue_orchid` → `christmas_leaves:christmas_blue_orchid`
-- [ ] `minecraft:cornflower` → `christmas_leaves:christmas_cornflower`
-- [ ] `minecraft:dandelion` → `christmas_leaves:christmas_dandelion`
-- [ ] `minecraft:lily_of_the_valley` → `christmas_leaves:christmas_lily_of_the_valley`
-- [ ] `minecraft:oxeye_daisy` → `christmas_leaves:christmas_oxeye_daisy`
-- [ ] `minecraft:poppy` → `christmas_leaves:christmas_poppy`
-- [ ] `minecraft:orange_tulip` → `christmas_leaves:christmas_orange_tulip`
-- [ ] `minecraft:pink_tulip` → `christmas_leaves:christmas_pink_tulip`
-- [ ] `minecraft:red_tulip` → `christmas_leaves:christmas_red_tulip`
-- [ ] `minecraft:white_tulip` → `christmas_leaves:christmas_white_tulip`
+- [x] `minecraft:allium` → `christmas_leaves:christmas_allium`
+- [x] `minecraft:azure_bluet` → `christmas_leaves:christmas_azure_bluet`
+- [x] `minecraft:blue_orchid` → `christmas_leaves:christmas_blue_orchid`
+- [x] `minecraft:cornflower` → `christmas_leaves:christmas_cornflower`
+- [x] `minecraft:dandelion` → `christmas_leaves:christmas_dandelion`
+- [x] `minecraft:lily_of_the_valley` → `christmas_leaves:christmas_lily_of_the_valley`
+- [x] `minecraft:oxeye_daisy` → `christmas_leaves:christmas_oxeye_daisy`
+- [x] `minecraft:poppy` → `christmas_leaves:christmas_poppy`
+- [x] `minecraft:orange_tulip` → `christmas_leaves:christmas_orange_tulip`
+- [x] `minecraft:pink_tulip` → `christmas_leaves:christmas_pink_tulip`
+- [x] `minecraft:red_tulip` → `christmas_leaves:christmas_red_tulip`
+- [x] `minecraft:white_tulip` → `christmas_leaves:christmas_white_tulip`
 
 ### Прочие блоки
 

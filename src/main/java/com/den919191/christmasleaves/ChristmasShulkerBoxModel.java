@@ -26,9 +26,10 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
 
     @Override
     public void setupAnim(Float progress) {
+        super.setupAnim(progress);
         float open = progress == null ? 0.0F : progress;
-        this.root().getChild("base").setPos(0.0F, 0.0F, 0.0F);
-        this.lid.setPos(0.0F, -open * 8.0F, 0.0F);
+        this.root().getChild("base").setPos(0.0F, 24.0F, 0.0F);
+        this.lid.setPos(0.0F, 24.0F - open * 8.0F, 0.0F);
         this.lid.xRot = 0.0F;
         this.lid.yRot = (float) Math.toRadians(270.0F * open);
         this.lid.zRot = 0.0F;
@@ -63,7 +64,7 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
             )),
             Map.of()
         );
-        base.setPos(0.0F, 0.0F, 0.0F);
+        base.setPos(0.0F, 24.0F, 0.0F);
 
         ModelPart bow1 = ribbonPart(0.0F, -17.0F, 3.0F, 20.0F, 0.0F, 0.0F, -2.0F, -1.0F, -2.0F, 4.0F, 3.0F, 5.0F);
         ModelPart bow2 = ribbonPart(-3.0F, -17.0F, 0.0F, 20.0F, -90.0F, 0.0F, -2.0F, -1.25F, -3.0F, 4.0F, 3.0F, 5.0F);
@@ -81,7 +82,7 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
             )),
             Map.of("bow1", bow1, "bow2", bow2, "bow3", bow3, "bow4", bow4)
         );
-        lid.setPos(0.0F, 0.0F, 0.0F);
+        lid.setPos(0.0F, 24.0F, 0.0F);
 
         return new ModelPart(List.of(), Map.of("base", base, "lid", lid));
     }

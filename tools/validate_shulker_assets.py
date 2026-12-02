@@ -31,20 +31,23 @@ def require(condition, message):
 
 def validate_shulker_box_root_pivots():
     model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
+    renderer_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxRenderer.java"
     source = model_path.read_text(encoding="utf-8")
+    renderer = renderer_path.read_text(encoding="utf-8")
 
     required = (
-        "this.root().getChild(\"base\").setPos(0.0F, 0.0F, 0.0F);",
-        "this.lid.setPos(0.0F, -open * 8.0F, 0.0F);",
-        "base.setPos(0.0F, 0.0F, 0.0F);",
-        "lid.setPos(0.0F, 0.0F, 0.0F);",
+        "this.root().getChild(\"base\").setPos(0.0F, 24.0F, 0.0F);",
+        "this.lid.setPos(0.0F, 24.0F - open * 8.0F, 0.0F);",
+        "base.setPos(0.0F, 24.0F, 0.0F);",
+        "lid.setPos(0.0F, 24.0F, 0.0F);",
+        "super.setupAnim(progress);",
     )
     for statement in required:
-        require(statement in source, f"Shulker-box root pivot does not match shulker_box.jem: {statement}")
+        require(statement in source, f"Shulker-box model does not match vanilla SHULKER_BOX pivots: {statement}")
 
     require(
-        "24.0F" not in source,
-        "Shulker-box model contains the mob-model Y=24 pivot; block CEM parts use zero translation",
+        "ShulkerBoxRenderer.modelTransform(state.direction)" in renderer,
+        "Shulker-box renderer must preserve the vanilla model transform",
     )
 
 

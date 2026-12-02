@@ -46,6 +46,11 @@ def validate_sodium_custom_cube():
         and ("builder.addVertex(" in source or "vertexConsumer.addVertex(" in source),
         "CemFaceCube compile() must emit transformed positions, normals, light, overlay and UVs",
     )
+    for coordinate in ("vertex.worldX()", "vertex.worldY()", "vertex.worldZ()"):
+        require(
+            coordinate + " / 16.0F" in source,
+            f"CEM body/lid vertex {coordinate} must be converted from model pixels to block units",
+        )
     require(
         "result.add(new CemFaceCube(" in source,
         "Custom CEM faces are not being created with the Sodium-compatible cube subclass",

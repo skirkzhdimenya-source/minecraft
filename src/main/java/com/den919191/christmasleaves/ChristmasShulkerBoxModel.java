@@ -253,7 +253,7 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
             );
             this.polygons[2] = new ModelPart.Polygon(
                 new ModelPart.Vertex[]{v0, v4, v7, v3},
-                u1, v1u, u0, v2u, 64.0F, 64.0F, false, Direction.WEST
+                u0, v1u, u1, v2u, 64.0F, 64.0F, false, Direction.WEST
             );
             this.polygons[3] = new ModelPart.Polygon(
                 new ModelPart.Vertex[]{v1, v0, v3, v2},

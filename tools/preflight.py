@@ -156,7 +156,7 @@ def check_jar(args):
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {
-            f"{shulker_texture_prefix}shulker{f'_{color}' if color else ''}.png"
+            f"{shulker_texture_prefix}shulker{('_' + color) if color else ''}.png"
             for color in SHULKER_COLORS
         }
         actual_shulker_textures = {

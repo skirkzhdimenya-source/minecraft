@@ -1,6 +1,5 @@
 package com.den919191.christmasleaves.mixin;
 
-import com.den919191.christmasleaves.ModTransmute;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -19,7 +18,7 @@ public abstract class ShapelessRecipeMixin {
         CallbackInfoReturnable<ItemStack> cir
     ) {
         ShapelessRecipe recipe = (ShapelessRecipe) (Object) this;
-        if (!"christmas_leaves:transmute".equals(recipe.group())) return;
+        if (!recipe.group().startsWith("christmas_leaves:transmute_")) return;
 
         ItemStackTemplate template = recipe.result();
         if (template == null) return;
@@ -32,9 +31,7 @@ public abstract class ShapelessRecipeMixin {
         }
         if (source.isEmpty()) return;
 
-        Item counterpart = ModTransmute.getCounterpart(source.getItem());
-        if (counterpart == null || template.item().value() != counterpart) return;
-
-        cir.setReturnValue(source.transmuteCopy(counterpart, 1));
+        Item target = template.item().value();
+        cir.setReturnValue(source.transmuteCopy(target, 1));
     }
 }

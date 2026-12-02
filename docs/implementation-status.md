@@ -1,0 +1,249 @@
+# Реестр содержимого и журнал проверки — Christmas Collection
+
+Последнее обновление: 2 декабря 2026 года  
+Источник ресурсов: `ChristmasPack_26.3_v3.3.zip` в корне этого репозитория. Это единственный источник текстур и остальных скопированных ресурсов мода.
+
+## Учёт версий основного JAR
+
+- Предыдущая сборка: `christmas-collection-2.0.0.jar`.
+- Текущая сборка после этого обновления: `christmas-collection-2.0.1.jar`.
+- Следующее изменение кода или ресурсов выпускается как `2.0.2`, затем `2.0.3` и далее.
+- Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
+- Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
+- Предыдущие JAR сохраняются в репозитории под своими уникальными именами, чтобы их можно было отличить и скачать отдельно.
+
+## Сводка регистрации
+
+| Тип | Количество | Статус игрового тестирования |
+|---|---:|---|
+| Копии блоков | **91** | 17 шалкербоксов визуально проверены; остальные 74 ожидают проверки |
+| Отдельные копии предметов из `ModItems` | **34** | Ожидают проверки |
+| Block-item для копий блоков | Создаётся автоматически, когда у исходного ванильного блока есть предмет | Проверяется вместе с соответствующим блоком |
+
+Итого: 91 зарегистрированная копия блока и 34 отдельные копии предметов. Block-item, создаваемые вместе с блоками, не прибавляются к числу 34.
+
+## 1. Все добавленные блоки
+
+В каждой строке указан исходный ванильный ID и ID копии мода. Отметка означает, что соответствующий объект уже проверен в игровом клиенте, а не только прошёл сборку.
+
+### Листва
+
+- [ ] `minecraft:oak_leaves` → `christmas_leaves:christmas_oak_leaves`
+- [ ] `minecraft:spruce_leaves` → `christmas_leaves:christmas_spruce_leaves`
+- [ ] `minecraft:birch_leaves` → `christmas_leaves:christmas_birch_leaves`
+- [ ] `minecraft:jungle_leaves` → `christmas_leaves:christmas_jungle_leaves`
+- [ ] `minecraft:acacia_leaves` → `christmas_leaves:christmas_acacia_leaves`
+- [ ] `minecraft:dark_oak_leaves` → `christmas_leaves:christmas_dark_oak_leaves`
+- [ ] `minecraft:mangrove_leaves` → `christmas_leaves:christmas_mangrove_leaves`
+- [ ] `minecraft:cherry_leaves` → `christmas_leaves:christmas_cherry_leaves`
+- [ ] `minecraft:pale_oak_leaves` → `christmas_leaves:christmas_pale_oak_leaves`
+
+### Саженцы
+
+- [ ] `minecraft:oak_sapling` → `christmas_leaves:christmas_oak_sapling`
+- [ ] `minecraft:spruce_sapling` → `christmas_leaves:christmas_spruce_sapling`
+- [ ] `minecraft:birch_sapling` → `christmas_leaves:christmas_birch_sapling`
+- [ ] `minecraft:jungle_sapling` → `christmas_leaves:christmas_jungle_sapling`
+- [ ] `minecraft:acacia_sapling` → `christmas_leaves:christmas_acacia_sapling`
+- [ ] `minecraft:dark_oak_sapling` → `christmas_leaves:christmas_dark_oak_sapling`
+- [ ] `minecraft:cherry_sapling` → `christmas_leaves:christmas_cherry_sapling`
+- [ ] `minecraft:pale_oak_sapling` → `christmas_leaves:christmas_pale_oak_sapling`
+
+### Двери
+
+- [ ] `minecraft:oak_door` → `christmas_leaves:christmas_oak_door`
+- [ ] `minecraft:spruce_door` → `christmas_leaves:christmas_spruce_door`
+- [ ] `minecraft:birch_door` → `christmas_leaves:christmas_birch_door`
+- [ ] `minecraft:jungle_door` → `christmas_leaves:christmas_jungle_door`
+- [ ] `minecraft:acacia_door` → `christmas_leaves:christmas_acacia_door`
+- [ ] `minecraft:dark_oak_door` → `christmas_leaves:christmas_dark_oak_door`
+- [ ] `minecraft:mangrove_door` → `christmas_leaves:christmas_mangrove_door`
+- [ ] `minecraft:cherry_door` → `christmas_leaves:christmas_cherry_door`
+- [ ] `minecraft:bamboo_door` → `christmas_leaves:christmas_bamboo_door`
+- [ ] `minecraft:iron_door` → `christmas_leaves:christmas_iron_door`
+
+### Сундуки
+
+- [ ] `minecraft:chest` → `christmas_leaves:christmas_chest`
+- [ ] `minecraft:trapped_chest` → `christmas_leaves:christmas_trapped_chest`
+- [ ] `minecraft:ender_chest` → `christmas_leaves:christmas_ender_chest`
+
+### Шалкербоксы
+
+- [x] `minecraft:shulker_box` → `christmas_leaves:christmas_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:white_shulker_box` → `christmas_leaves:christmas_white_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:orange_shulker_box` → `christmas_leaves:christmas_orange_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:magenta_shulker_box` → `christmas_leaves:christmas_magenta_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:light_blue_shulker_box` → `christmas_leaves:christmas_light_blue_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:yellow_shulker_box` → `christmas_leaves:christmas_yellow_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:lime_shulker_box` → `christmas_leaves:christmas_lime_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:pink_shulker_box` → `christmas_leaves:christmas_pink_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:gray_shulker_box` → `christmas_leaves:christmas_gray_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:light_gray_shulker_box` → `christmas_leaves:christmas_light_gray_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:cyan_shulker_box` → `christmas_leaves:christmas_cyan_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:purple_shulker_box` → `christmas_leaves:christmas_purple_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:blue_shulker_box` → `christmas_leaves:christmas_blue_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:brown_shulker_box` → `christmas_leaves:christmas_brown_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:green_shulker_box` → `christmas_leaves:christmas_green_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:red_shulker_box` → `christmas_leaves:christmas_red_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+- [x] `minecraft:black_shulker_box` → `christmas_leaves:christmas_black_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
+
+### Цветы
+
+- [ ] `minecraft:allium` → `christmas_leaves:christmas_allium`
+- [ ] `minecraft:azure_bluet` → `christmas_leaves:christmas_azure_bluet`
+- [ ] `minecraft:blue_orchid` → `christmas_leaves:christmas_blue_orchid`
+- [ ] `minecraft:cornflower` → `christmas_leaves:christmas_cornflower`
+- [ ] `minecraft:dandelion` → `christmas_leaves:christmas_dandelion`
+- [ ] `minecraft:lily_of_the_valley` → `christmas_leaves:christmas_lily_of_the_valley`
+- [ ] `minecraft:oxeye_daisy` → `christmas_leaves:christmas_oxeye_daisy`
+- [ ] `minecraft:poppy` → `christmas_leaves:christmas_poppy`
+- [ ] `minecraft:orange_tulip` → `christmas_leaves:christmas_orange_tulip`
+- [ ] `minecraft:pink_tulip` → `christmas_leaves:christmas_pink_tulip`
+- [ ] `minecraft:red_tulip` → `christmas_leaves:christmas_red_tulip`
+- [ ] `minecraft:white_tulip` → `christmas_leaves:christmas_white_tulip`
+
+### Прочие блоки
+
+- [ ] `minecraft:dirt` → `christmas_leaves:christmas_dirt`
+- [ ] `minecraft:coarse_dirt` → `christmas_leaves:christmas_coarse_dirt`
+- [ ] `minecraft:rooted_dirt` → `christmas_leaves:christmas_rooted_dirt`
+- [ ] `minecraft:mycelium` → `christmas_leaves:christmas_mycelium`
+- [ ] `minecraft:podzol` → `christmas_leaves:christmas_podzol`
+- [ ] `minecraft:dirt_path` → `christmas_leaves:christmas_dirt_path`
+- [ ] `minecraft:grass_block` → `christmas_leaves:christmas_grass_block`
+- [ ] `minecraft:fern` → `christmas_leaves:christmas_fern`
+- [ ] `minecraft:short_grass` → `christmas_leaves:christmas_short_grass`
+- [ ] `minecraft:tall_grass` → `christmas_leaves:christmas_tall_grass`
+- [ ] `minecraft:large_fern` → `christmas_leaves:christmas_large_fern`
+- [ ] `minecraft:bush` → `christmas_leaves:christmas_bush`
+- [ ] `minecraft:vine` → `christmas_leaves:christmas_vine`
+- [ ] `minecraft:lily_pad` → `christmas_leaves:christmas_lily_pad`
+- [ ] `minecraft:sugar_cane` → `christmas_leaves:christmas_sugar_cane`
+- [ ] `minecraft:cocoa` → `christmas_leaves:christmas_cocoa`
+- [ ] `minecraft:leaf_litter` → `christmas_leaves:christmas_leaf_litter`
+- [ ] `minecraft:pink_petals` → `christmas_leaves:christmas_pink_petals`
+- [ ] `minecraft:wildflowers` → `christmas_leaves:christmas_wildflowers`
+- [ ] `minecraft:flower_pot` → `christmas_leaves:christmas_flower_pot`
+- [ ] `minecraft:potted_spruce_sapling` → `christmas_leaves:christmas_potted_spruce_sapling`
+- [ ] `minecraft:bookshelf` → `christmas_leaves:christmas_bookshelf`
+- [ ] `minecraft:iron_bars` → `christmas_leaves:christmas_iron_bars`
+- [ ] `minecraft:beacon` → `christmas_leaves:christmas_beacon`
+- [ ] `minecraft:lectern` → `christmas_leaves:christmas_lectern`
+- [ ] `minecraft:lever` → `christmas_leaves:christmas_lever`
+- [ ] `minecraft:sticky_piston` → `christmas_leaves:christmas_sticky_piston`
+- [ ] `minecraft:slime_block` → `christmas_leaves:christmas_slime_block`
+- [ ] `minecraft:peony` → `christmas_leaves:christmas_peony`
+- [ ] `minecraft:lilac` → `christmas_leaves:christmas_lilac`
+- [ ] `minecraft:rose_bush` → `christmas_leaves:christmas_rose_bush`
+- [ ] `minecraft:sunflower` → `christmas_leaves:christmas_sunflower`
+
+## 2. Все отдельные добавленные предметы
+
+Эти 34 позиции зарегистрированы отдельно через `ModItems`; block-item, которые создаются автоматически вместе с копиями блоков, в этот список не входят.
+
+### Bundles (17)
+
+- [ ] `minecraft:bundle` → `christmas_leaves:christmas_bundle`
+- [ ] `minecraft:white_bundle` → `christmas_leaves:christmas_white_bundle`
+- [ ] `minecraft:orange_bundle` → `christmas_leaves:christmas_orange_bundle`
+- [ ] `minecraft:magenta_bundle` → `christmas_leaves:christmas_magenta_bundle`
+- [ ] `minecraft:light_blue_bundle` → `christmas_leaves:christmas_light_blue_bundle`
+- [ ] `minecraft:yellow_bundle` → `christmas_leaves:christmas_yellow_bundle`
+- [ ] `minecraft:lime_bundle` → `christmas_leaves:christmas_lime_bundle`
+- [ ] `minecraft:pink_bundle` → `christmas_leaves:christmas_pink_bundle`
+- [ ] `minecraft:gray_bundle` → `christmas_leaves:christmas_gray_bundle`
+- [ ] `minecraft:light_gray_bundle` → `christmas_leaves:christmas_light_gray_bundle`
+- [ ] `minecraft:cyan_bundle` → `christmas_leaves:christmas_cyan_bundle`
+- [ ] `minecraft:purple_bundle` → `christmas_leaves:christmas_purple_bundle`
+- [ ] `minecraft:blue_bundle` → `christmas_leaves:christmas_blue_bundle`
+- [ ] `minecraft:brown_bundle` → `christmas_leaves:christmas_brown_bundle`
+- [ ] `minecraft:green_bundle` → `christmas_leaves:christmas_green_bundle`
+- [ ] `minecraft:red_bundle` → `christmas_leaves:christmas_red_bundle`
+- [ ] `minecraft:black_bundle` → `christmas_leaves:christmas_black_bundle`
+
+### Chest boats and raft (10)
+
+- [ ] `minecraft:oak_chest_boat` → `christmas_leaves:christmas_oak_chest_boat`
+- [ ] `minecraft:spruce_chest_boat` → `christmas_leaves:christmas_spruce_chest_boat`
+- [ ] `minecraft:birch_chest_boat` → `christmas_leaves:christmas_birch_chest_boat`
+- [ ] `minecraft:jungle_chest_boat` → `christmas_leaves:christmas_jungle_chest_boat`
+- [ ] `minecraft:acacia_chest_boat` → `christmas_leaves:christmas_acacia_chest_boat`
+- [ ] `minecraft:dark_oak_chest_boat` → `christmas_leaves:christmas_dark_oak_chest_boat`
+- [ ] `minecraft:mangrove_chest_boat` → `christmas_leaves:christmas_mangrove_chest_boat`
+- [ ] `minecraft:cherry_chest_boat` → `christmas_leaves:christmas_cherry_chest_boat`
+- [ ] `minecraft:pale_oak_chest_boat` → `christmas_leaves:christmas_pale_oak_chest_boat`
+- [ ] `minecraft:bamboo_chest_raft` → `christmas_leaves:christmas_bamboo_chest_raft`
+
+### Other standalone items (7)
+
+- [ ] `minecraft:elytra` → `christmas_leaves:christmas_elytra`
+- [ ] `minecraft:chest_minecart` → `christmas_leaves:christmas_chest_minecart`
+- [ ] `minecraft:cocoa_beans` → `christmas_leaves:christmas_cocoa_beans`
+- [ ] `minecraft:cookie` → `christmas_leaves:christmas_cookie`
+- [ ] `minecraft:magma_cream` → `christmas_leaves:christmas_magma_cream`
+- [ ] `minecraft:slime_ball` → `christmas_leaves:christmas_slime_ball`
+- [ ] `minecraft:slime_spawn_egg` → `christmas_leaves:christmas_slime_spawn_egg`
+
+## 3. Дополнительные реализации и ресурсы
+
+### Шалкербоксы
+
+- [x] Все 17 цветовых вариантов визуально проверены пользователем в Minecraft после встраивания оригинальных PNG из ZIP в сам мод.
+- [x] Все 17 исходных текстур лежат в ресурсах мода и проверяются CI на точный набор и корректный PNG.
+- [x] Для копий используется отдельный renderer; исходные ванильные шалкеры остаются на ванильном отображении.
+- [ ] Отдельно проверить в клиенте локализованный заголовок контейнера «Рождественский подарок».
+- [ ] Отдельно проверить сохранность содержимого, custom name, lock, loot и поведение при разрушении/подборе.
+
+Список текстур: `shulker.png`, `shulker_white.png`, `shulker_orange.png`, `shulker_magenta.png`, `shulker_light_blue.png`, `shulker_yellow.png`, `shulker_lime.png`, `shulker_pink.png`, `shulker_gray.png`, `shulker_light_gray.png`, `shulker_cyan.png`, `shulker_purple.png`, `shulker_blue.png`, `shulker_brown.png`, `shulker_green.png`, `shulker_red.png`, `shulker_black.png`.
+
+### Сундуки
+
+Зарегистрированы копии `chest`, `trapped_chest`, `ender_chest`; добавлен `ChristmasChestRenderer`, специальные item definitions и семь текстур атласа:
+
+- `normal.png`
+- `normal_left.png`
+- `normal_right.png`
+- `trapped.png`
+- `trapped_left.png`
+- `trapped_right.png`
+- `ender.png`
+
+Игровая проверка всех трёх типов, открытия крышек, двойных сундуков, дропа и содержимого ещё не выполнена.
+
+### Другие специальные текстурные группы
+
+| Группа | Ресурсы в исходном ZIP | Что уже есть в моде | Что ещё нужно |
+|---|---:|---|---|
+| Chest boats | 9 текстур | 10 предметов-копий лодок/плота | Подключить текстуры к поставленным entity и проверить |
+| Beacon beam | 1 текстура | Копия блока маяка | Отдельный путь текстуры луча и проверка |
+| Worn elytra | 1 текстура | Копия предмета элитр | Подключить текстуру к слою надетых элитр и проверить |
+
+### Дополнительные ресурсы, явно описанные в ZIP
+
+- Blockstate-файлы: `bookshelf`, `cocoa`, `flower_pot`, `grass_block`, `lily_pad`, `peony`, `short_grass`, `spruce_leaves`.
+- Item-definition-файлы: `bush`, `fern`, `grass_block`, `large_fern`, `short_grass`, `tall_grass`.
+- Item-model-файлы: `grass`, `grass_block`, `iron_bars`, `peony`, `short_grass`, `shulker_box`, `spruce_leaves`, `template_shulker_box`.
+- Для `cocoa` и `potted_spruce_sapling` генератор добавляет item-model aliases, поскольку их ванильные block/item формы используют общие предметы (`cocoa_beans` и `flower_pot`).
+
+### Общие возможности мода
+
+- [x] Отдельная creative tab Christmas Collection; иконка — рождественские еловые листья.
+- [x] Shapeless-рецепт обмена 1:1 между ванильным предметом и его рождественской копией в обе стороны.
+- [x] Трансмутация копирует компоненты ItemStack (имя, зачарования, повреждение, содержимое bundle и прочие компоненты).
+- [x] Копии сохраняют внутренний namespace `christmas_leaves`, чтобы не менять существующие registry ID.
+- [x] Ресурсы собираются из committed ZIP; текстуры не выбираются из внешних или случайных альтернативных источников.
+
+## 4. Порядок дальнейшего тестирования
+
+Для каждого объекта снимаем отметку только после проверки в клиенте. Проверка CI сама по себе не считается игровым тестом.
+
+1. Предмет в creative tab и поиск по названию.
+2. Вид в инвентаре, в руке и в выброшенном состоянии.
+3. Размещение блока, текстура со всех сторон, состояние блока и освещение.
+4. Взаимодействие: открытие, анимация, GUI, изменение состояния.
+5. Разрушение и подбор: правильный дроп, сохранение компонентов и содержимого.
+6. Трансмутация в обе стороны и сохранение всех компонентов предмета.
+7. Проверка, что оригинальный ванильный объект не изменился.
+
+Порядок тестирования ведём по чекбоксам выше. После каждого подтверждённого теста обновляем эту запись отдельным коммитом и повышаем номер основного JAR на следующий patch.

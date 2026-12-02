@@ -34,21 +34,33 @@ def validate_sodium_custom_cube():
     source = model_path.read_text(encoding="utf-8")
 
     require(
-        "private static final class CemFaceCube extends ModelPart.Cube" in source,
-        "Custom CEM faces must use CemFaceCube rather than mutating vanilla Cube polygons",
+        "private abstract static class CemCube extends ModelPart.Cube" in source,
+        "CEM cubes must share a Sodium-safe ModelPart.Cube subclass",
+    )
+    require(
+        "private static final class CemFaceCube extends CemCube" in source
+        and "private static final class CemTexturedCube extends CemCube" in source,
+        "Both custom-UV faces and texture-offset ribbons must use the shared CEM cube path",
     )
     require(
         "public void compile(" in source and "for (ModelPart.Polygon polygon : this.polygons)" in source,
-        "CemFaceCube must override compile() and render its actual custom polygons",
+        "CemCube must render its actual ModelPart polygons instead of Sodium's constructor snapshot",
     )
     require(
         "pose.transformNormal(polygon.normal(), scratch)" in source
-        and ("builder.addVertex(" in source or "vertexConsumer.addVertex(" in source),
-        "CemFaceCube compile() must emit transformed positions, normals, light, overlay and UVs",
+        and "builder.addVertex(" in source,
+        "CemCube compile() must emit transformed positions, normals, light, overlay and UVs",
     )
     require(
         "result.add(new CemFaceCube(" in source,
-        "Custom CEM faces are not being created with the Sodium-compatible cube subclass",
+        "Custom CEM faces are not being created with the Sodium-safe cube subclass",
+    )
+    ribbon_method = source.split("private static ModelPart ribbonPart(", 1)[1].split(
+        "private static List<ModelPart.Cube> customBox(", 1
+    )[0]
+    require(
+        "new CemTexturedCube(" in ribbon_method,
+        "CEM ribbon boxes must use the same Sodium-safe compile path as the body and lid",
     )
 
 

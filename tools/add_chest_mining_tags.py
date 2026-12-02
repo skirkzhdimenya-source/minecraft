@@ -36,7 +36,7 @@ def update_tag(path, required_values):
     document["replace"] = False
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps(document, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(document, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(f"Updated {path}: {', '.join(required_values)}")

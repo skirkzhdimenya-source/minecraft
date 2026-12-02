@@ -50,3 +50,7 @@ java {
 base {
     archivesName = 'christmas-collection'
 }
+
+tasks.named('remapJar') {
+    archiveVersion.set(providers.gradleProperty('release_jar_version'))
+}

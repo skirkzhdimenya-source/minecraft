@@ -5,11 +5,11 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar`, `archive/christmas-collection-2.0.6.jar` и `archive/christmas-collection-2.0.7.jar`.
-- Текущая стабильная сборка до завершения этой задачи: `christmas-collection-2.0.7.jar` в корне репозитория; размер 1 508 610 байт.
-- В разработке: `2.0.8` — рецепты крафта 12 рождественских цветов и их русские названия.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar` и `archive/christmas-collection-2.0.6.jar`.
+- Последняя собранная стабильная версия: `christmas-collection-2.0.7.jar` в корне репозитория; размер 1 508 610 байт.
+- Исходные изменения 2.0.8 (12 shapeless-рецептов цветов и русские названия) уже слиты в `main`; production JAR 2.0.8 ожидает ручного запуска workflow `build` через `workflow_dispatch`.
+- После сборки 2.0.8 JAR 2.0.7 будет перемещён в `archive/`, а следующий patch-релиз получит номер `2.0.9`.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
-- После выпуска 2.0.8 следующее изменение кода или ресурсов выпускается как `2.0.9`, затем `2.0.10` и далее.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
 - Предыдущие JAR сохраняются под уникальными именами в папке `archive/`, чтобы их можно было скачать отдельно.

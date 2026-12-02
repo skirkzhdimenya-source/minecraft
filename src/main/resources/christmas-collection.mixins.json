@@ -5,7 +5,8 @@
   "mixins": [
     "ShulkerBoxBlockEntityMixin",
     "SaplingBlockMixin",
-    "TreeFeatureMixin"
+    "TreeFeatureMixin",
+    "EnderChestBlockEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

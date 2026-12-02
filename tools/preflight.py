@@ -28,6 +28,7 @@ TRANSMUTE_SINGLE_INPUT_VANILLA_RECIPES = {
     "peony",
     "lilac",
     "rose_bush",
+    "pink_petals",
 }
 LEAF_SAPLING_DROPS = {
     "oak_leaves": "oak_sapling",

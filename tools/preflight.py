@@ -218,6 +218,16 @@ def validate(args):
         require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
                 f"Missing item model definition: {custom_id}")
 
+    cocoa_item_definition = json_file(item_defs / "christmas_cocoa_beans.json")
+    require(
+        cocoa_item_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
+        "The unified Christmas cocoa beans item does not use the cocoa-bean item model",
+    )
+    require(not (item_defs / "christmas_cocoa.json").exists(),
+            "Duplicate Christmas cocoa item definition must not be generated")
+    require(not (item_models / "christmas_cocoa.json").exists(),
+            "Duplicate Christmas cocoa item model must not be generated")
+
     model_count = 0
     for path in (assets / MOD_ID / "models").rglob("*.json"):
         model_count += 1
@@ -348,8 +358,11 @@ def validate(args):
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
-    print(f"Validated {len(block_ids)} block copies, {len(item_ids)} item copies, {model_count} custom models, "
-          f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, plus tags/loot/atlas/translation links and recipe data")
+    unique_item_copies = len(item_ids) - len(TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS)
+    print(f"Validated {len(block_ids)} block copies, {unique_item_copies} standalone item copies "
+          f"plus one shared cocoa block item, {model_count} custom models, "
+          f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, "
+          "plus tags/loot/atlas/translation links and recipe data")
 
 
 def check_jar(args):

@@ -29,6 +29,25 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def validate_shulker_box_root_pivots():
+    model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
+    source = model_path.read_text(encoding="utf-8")
+
+    required = (
+        "this.root().getChild(\"base\").setPos(0.0F, 0.0F, 0.0F);",
+        "this.lid.setPos(0.0F, -open * 8.0F, 0.0F);",
+        "base.setPos(0.0F, 0.0F, 0.0F);",
+        "lid.setPos(0.0F, 0.0F, 0.0F);",
+    )
+    for statement in required:
+        require(statement in source, f"Shulker-box root pivot does not match shulker_box.jem: {statement}")
+
+    require(
+        "24.0F" not in source,
+        "Shulker-box model contains the mob-model Y=24 pivot; block CEM parts use zero translation",
+    )
+
+
 def validate_cem_bow_transforms():
     model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
     source = model_path.read_text(encoding="utf-8")
@@ -85,6 +104,7 @@ def validate_cem_geometry():
 def validate(assets):
     validate_cem_geometry()
     validate_cem_bow_transforms()
+    validate_shulker_box_root_pivots()
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
         sprite

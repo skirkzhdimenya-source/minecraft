@@ -182,16 +182,6 @@ def validate(assets, pack):
         for _, texture_id, _ in SHULKERS
     }
 
-    custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
-    expected_sprites = {
-        sprite
-        for _, texture_id, _ in SHULKERS
-        for sprite in (
-            f"{MOD_ID}:entity/shulker/{texture_id}",
-            f"{MOD_ID}:entity/shulker/{texture_id}2",
-        )
-    }
-
     for vanilla_id, texture_id, _ in SHULKERS:
         item_id = f"christmas_{vanilla_id}"
         entity_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"

@@ -26,6 +26,7 @@ SNOWBALL_CRAFT_ITEMS = {
     "peony",
     "lilac",
     "rose_bush",
+    "pink_petals",
 }
 
 

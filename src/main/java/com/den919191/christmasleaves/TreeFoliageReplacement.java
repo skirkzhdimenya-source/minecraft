@@ -1,0 +1,35 @@
+package com.den919191.christmasleaves;
+
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+public final class TreeFoliageReplacement {
+    private static final ThreadLocal<Block> ACTIVE_LEAVES = new ThreadLocal<>();
+
+    public static void begin(BlockState saplingState) {
+        ACTIVE_LEAVES.remove();
+
+        for (String saplingId : ModBlocks.SAPLINGS) {
+            if (ModBlocks.getChristmasBlock(saplingId) != saplingState.getBlock()) continue;
+
+            String leavesId = saplingId.substring(0, saplingId.length() - "_sapling".length()) + "_leaves";
+            Block leaves = ModBlocks.getChristmasBlock(leavesId);
+            if (leaves != null) ACTIVE_LEAVES.set(leaves);
+            return;
+        }
+    }
+
+    public static void end() {
+        ACTIVE_LEAVES.remove();
+    }
+
+    public static BlockState replaceLeaves(BlockState originalState) {
+        Block replacement = ACTIVE_LEAVES.get();
+        if (replacement == null || !originalState.is(BlockTags.LEAVES)) return originalState;
+        return replacement.withPropertiesOf(originalState);
+    }
+
+    private TreeFoliageReplacement() {
+    }
+}

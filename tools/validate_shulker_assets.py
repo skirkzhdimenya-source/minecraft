@@ -56,10 +56,16 @@ def validate_cem_geometry():
             f"CEM {cem_face} face does not use the EMF vertex order",
         )
         expected_render_case = f"case {cem_face} -> Direction.{render_face};"
-        require(
-            expected_render_case in render_method,
-            f"CEM {cem_face} face is not mapped to the EMF polygon direction",
-        )
+        if cem_face in ("UP", "DOWN", "WEST", "EAST"):
+            require(
+                expected_render_case in render_method,
+                f"CEM {cem_face} face is not mapped to the EMF polygon direction",
+            )
+        else:
+            require(
+                "default -> cemFace;" in render_method,
+                f"CEM {cem_face} face must retain its vanilla direction",
+            )
 
 
 def validate(assets):

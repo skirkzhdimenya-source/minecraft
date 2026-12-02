@@ -210,8 +210,8 @@ def validate(args):
         require(ru_language.get(translation_key) == expected_name,
                 f"Incorrect Russian door name: {translation_key}")
 
-    axe_tag_path = resources / "data/minecraft/tags/block/mineable/axe.json"
-    pickaxe_tag_path = resources / "data/minecraft/tags/block/mineable/pickaxe.json"
+    axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
+    pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
     axe_tag = json_file(axe_tag_path)
     pickaxe_tag = json_file(pickaxe_tag_path)
     require(axe_tag.get("replace") is False, "Axe mining tag must merge with the vanilla tag")

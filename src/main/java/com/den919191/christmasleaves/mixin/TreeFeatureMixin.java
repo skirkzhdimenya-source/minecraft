@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(TreeFeature.class)
 public abstract class TreeFeatureMixin {
     @ModifyArg(
-        method = "doPlace",
+        method = "lambda$doPlace$1",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer;createFoliage(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageSetter;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/levelgen/feature/TreeFeature;ILnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacer$FoliageAttachment;II)V"

@@ -1,9 +1,10 @@
 import argparse
 import json
+import runpy
 import zipfile
 from pathlib import Path
 
-from generate_shulker_assets import MOD_ID, RUSSIAN_NAMES, SHULKERS
+from generate_shulker_assets import MOD_ID, SHULKERS
 
 
 DIRECTIONS = ("down", "up", "north", "south", "west", "east")
@@ -301,14 +302,15 @@ def validate(assets, pack):
 
     require(len(custom_ids) == len(set(custom_ids)), "Duplicate custom shulker IDs in generator configuration")
 
-    for language in ("en_us", "ru_ru"):
+    name_maps = runpy.run_path(str(Path(__file__).resolve().with_name("set_christmas_names.py")))
+    for language, name_index in (("en_us", 0), ("ru_ru", 1)):
         translations = load_json(assets / MOD_ID / "lang" / f"{language}.json")
-        for vanilla_id, _, english_color in SHULKERS:
+        for vanilla_id, _, _ in SHULKERS:
             key = f"block.{MOD_ID}.christmas_{vanilla_id}"
-            expected = RUSSIAN_NAMES[vanilla_id] if language == "ru_ru" else f"{english_color + ' ' if english_color else ''}Christmas Gift"
+            expected = name_maps["BLOCK_NAMES"][vanilla_id][name_index]
             require(
                 translations.get(key) == expected,
-                f"Incorrect {language} Christmas gift name for {vanilla_id}: {translations.get(key)!r}",
+                f"Incorrect {language} Christmas shulker name for {vanilla_id}: {translations.get(key)!r}",
             )
         expected_container = "Рождественский подарок" if language == "ru_ru" else "Christmas Gift"
         expected_tab = "Рождественская коллекция" if language == "ru_ru" else "Christmas Collection"

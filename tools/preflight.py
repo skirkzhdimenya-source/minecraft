@@ -2,6 +2,7 @@ import argparse
 import json
 import queue
 import re
+import runpy
 import subprocess
 import threading
 import time
@@ -13,10 +14,22 @@ MOD_ID = "christmas_leaves"
 BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
 SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
-TRANSMUTE_SHARED_ITEM_BLOCKS = {
+TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
 TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
+TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS = {"cocoa_beans"}
+TRANSMUTE_SINGLE_INPUT_VANILLA_RECIPES = {
+    "cocoa_beans",
+    "sugar_cane",
+    "slime_block",
+    "sunflower",
+    "wildflowers",
+    "peony",
+    "lilac",
+    "rose_bush",
+    "pink_petals",
+}
 LEAF_SAPLING_DROPS = {
     "oak_leaves": "oak_sapling",
     "spruce_leaves": "spruce_sapling",
@@ -27,57 +40,6 @@ LEAF_SAPLING_DROPS = {
     "cherry_leaves": "cherry_sapling",
     "pale_oak_leaves": "pale_oak_sapling",
 }
-RU_LEAF_NAMES = {
-    "oak_leaves": "Рождественская дубовая листва",
-    "spruce_leaves": "Рождественская хвоя",
-    "birch_leaves": "Рождественская берёзовая листва",
-    "jungle_leaves": "Рождественская тропическая листва",
-    "acacia_leaves": "Рождественская акациевая листва",
-    "dark_oak_leaves": "Рождественская листва тёмного дуба",
-    "mangrove_leaves": "Рождественская мангровая листва",
-    "cherry_leaves": "Рождественская вишнёвая листва",
-    "pale_oak_leaves": "Рождественская листва бледного дуба",
-}
-RU_SAPLING_NAMES = {
-    "oak_sapling": "Саженец рождественского дуба",
-    "spruce_sapling": "Саженец рождественской ели",
-    "birch_sapling": "Саженец рождественской берёзы",
-    "jungle_sapling": "Саженец рождественского тропического дерева",
-    "acacia_sapling": "Саженец рождественской акации",
-    "dark_oak_sapling": "Саженец рождественского тёмного дуба",
-    "cherry_sapling": "Саженец рождественской вишни",
-    "pale_oak_sapling": "Саженец рождественского бледного дуба",
-}
-RU_DOOR_NAMES = {
-    "oak_door": "Рождественская дубовая дверь",
-    "spruce_door": "Рождественская еловая дверь",
-    "birch_door": "Рождественская берёзовая дверь",
-    "jungle_door": "Рождественская дверь из тропического дерева",
-    "acacia_door": "Рождественская акациевая дверь",
-    "dark_oak_door": "Рождественская дверь из тёмного дуба",
-    "mangrove_door": "Рождественская мангровая дверь",
-    "cherry_door": "Рождественская вишнёвая дверь",
-    "bamboo_door": "Рождественская бамбуковая дверь",
-    "iron_door": "Рождественская железная дверь",
-}
-
-
-RU_FLOWER_NAMES = {
-    "allium": "Рождественский лук-батун",
-    "azure_bluet": "Рождественская хаустония серая",
-    "blue_orchid": "Рождественская синяя орхидея",
-    "cornflower": "Рождественский синий василёк",
-    "dandelion": "Рождественский одуванчик",
-    "lily_of_the_valley": "Рождественский ландыш",
-    "oxeye_daisy": "Рождественская ромашка",
-    "poppy": "Рождественский мак",
-    "orange_tulip": "Рождественский оранжевый тюльпан",
-    "pink_tulip": "Рождественский розовый тюльпан",
-    "red_tulip": "Рождественский красный тюльпан",
-    "white_tulip": "Рождественский белый тюльпан",
-}
-
-
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
@@ -99,34 +61,53 @@ def java_array(source, name):
 def transmute_recipe_specs(block_ids, item_ids):
     specs = {}
 
-    def add(name, ingredient, result):
+    def add(name, ingredients, result):
         specs[f"00_transmute_{name}.json"] = {
             "type": "minecraft:crafting_shapeless",
             "category": "misc",
             "group": f"{MOD_ID}:transmute_{name}",
-            "ingredients": [ingredient],
+            "ingredients": ingredients,
             "result": {"id": result, "count": 1},
         }
+
+    def forward_ingredients(vanilla_item):
+        ingredients = []
+        if vanilla_item in TRANSMUTE_SINGLE_INPUT_VANILLA_RECIPES:
+            ingredients.append("minecraft:snowball")
+        ingredients.append(f"minecraft:{vanilla_item}")
+        return ingredients
 
     for block_id in block_ids:
         if block_id in TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM:
             continue
-        vanilla_item = TRANSMUTE_SHARED_ITEM_BLOCKS.get(block_id, block_id)
-        christmas_item = f"{MOD_ID}:christmas_{block_id}"
-        if block_id not in TRANSMUTE_SHARED_ITEM_BLOCKS:
-            name = f"block_{block_id}_to_christmas"
-            add(name, f"minecraft:{vanilla_item}", christmas_item)
-        name = f"block_{block_id}_to_vanilla"
-        add(name, christmas_item, f"minecraft:{vanilla_item}")
-        if block_id in TRANSMUTE_SHARED_ITEM_BLOCKS:
-            source_item = f"{MOD_ID}:christmas_{TRANSMUTE_SHARED_ITEM_BLOCKS[block_id]}"
-            add(f"block_{block_id}_from_shared_item_copy", source_item, christmas_item)
+        vanilla_item = TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)
+        christmas_item = f"{MOD_ID}:christmas_{TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)}"
+        add(
+            f"block_{block_id}_to_christmas",
+            forward_ingredients(vanilla_item),
+            christmas_item,
+        )
+        add(
+            f"block_{block_id}_to_vanilla",
+            [christmas_item],
+            f"minecraft:{vanilla_item}",
+        )
 
     for item_id in item_ids:
+        if item_id in TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS:
+            continue
         vanilla_item = f"minecraft:{item_id}"
         christmas_item = f"{MOD_ID}:christmas_{item_id}"
-        add(f"item_{item_id}_to_christmas", vanilla_item, christmas_item)
-        add(f"item_{item_id}_to_vanilla", christmas_item, vanilla_item)
+        add(
+            f"item_{item_id}_to_christmas",
+            forward_ingredients(item_id),
+            christmas_item,
+        )
+        add(
+            f"item_{item_id}_to_vanilla",
+            [christmas_item],
+            vanilla_item,
+        )
 
     return specs
 
@@ -169,8 +150,11 @@ def validate(args):
         custom_id = f"christmas_{vanilla_id}"
         require((blockstates / f"{custom_id}.json").is_file(), f"Missing blockstate: {custom_id}")
         require((loot_tables / f"{custom_id}.json").is_file(), f"Missing loot table: {custom_id}")
-        require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
-                f"Missing registered block item model: {custom_id}")
+        block_item_id = TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(vanilla_id, vanilla_id)
+        block_item_model_id = f"christmas_{block_item_id}"
+        require((item_defs / f"{block_item_model_id}.json").is_file()
+                or (item_models / f"{block_item_model_id}.json").is_file(),
+                f"Missing registered block item model: {block_item_model_id}")
         state = json_file(blockstates / f"{custom_id}.json")
         models = [node["model"] for node in nested(state) if isinstance(node.get("model"), str)]
         require(bool(models), f"Blockstate has no model: {custom_id}")
@@ -184,6 +168,26 @@ def validate(args):
         custom_id = f"christmas_{vanilla_id}"
         require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
                 f"Missing item model definition: {custom_id}")
+
+    cocoa_item_definition = json_file(item_defs / "christmas_cocoa_beans.json")
+    require(
+        cocoa_item_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
+        "The unified Christmas cocoa beans item does not use the cocoa-bean item model",
+    )
+    require(not (item_defs / "christmas_cocoa.json").exists(),
+            "Duplicate Christmas cocoa item definition must not be generated")
+    require(not (item_models / "christmas_cocoa.json").exists(),
+            "Duplicate Christmas cocoa item model must not be generated")
+    cocoa_loot = json_file(loot_tables / "christmas_cocoa.json")
+    cocoa_loot_items = {
+        node["name"] for node in nested(cocoa_loot)
+        if isinstance(node.get("name"), str)
+    }
+    require(f"{MOD_ID}:christmas_cocoa_beans" in cocoa_loot_items,
+            "Christmas cocoa plant must drop the unified Christmas cocoa beans item")
+    require("minecraft:cocoa_beans" not in cocoa_loot_items
+            and f"{MOD_ID}:christmas_cocoa" not in cocoa_loot_items,
+            "Christmas cocoa loot table still refers to a duplicate or vanilla cocoa item")
 
     model_count = 0
     for path in (assets / MOD_ID / "models").rglob("*.json"):
@@ -232,9 +236,22 @@ def validate(args):
             lang = json_file(assets / MOD_ID / f"lang/{language}.json")
             require(isinstance(lang.get(key), str) and lang[key].strip(), f"Missing {language} translation: {key}")
 
+    name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
+    for language, name_index in (("en_us", 0), ("ru_ru", 1)):
+        lang = json_file(assets / MOD_ID / f"lang/{language}.json")
+        for block_id in block_ids:
+            key = f"block.{MOD_ID}.christmas_{block_id}"
+            require(lang.get(key) == name_maps["BLOCK_NAMES"][block_id][name_index],
+                    f"Incorrect {language} display name: {key}")
+        for item_id in item_ids:
+            key = f"item.{MOD_ID}.christmas_{item_id}"
+            require(lang.get(key) == name_maps["ITEM_NAMES"][item_id][name_index],
+                    f"Incorrect {language} display name: {key}")
+        require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
+                f"Obsolete duplicate cocoa item translation remains in {language}")
+
     registered_leaves = set(java_array(blocks_source, "LEAVES"))
     registered_saplings = set(java_array(blocks_source, "SAPLINGS"))
-    ru_language = json_file(assets / MOD_ID / "lang/ru_ru.json")
     for leaf_id, sapling_id in LEAF_SAPLING_DROPS.items():
         require(leaf_id in registered_leaves, f"Leaf drop source is not registered: {leaf_id}")
         require(sapling_id in registered_saplings, f"Custom sapling is not registered: {sapling_id}")
@@ -249,28 +266,9 @@ def validate(args):
                 f"Christmas leaf loot table does not drop its custom sapling: {leaf_id}")
         require(vanilla_sapling not in loot_items,
                 f"Christmas leaf loot table still drops the vanilla sapling: {leaf_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{leaf_id}"
-        require(ru_language.get(translation_key) == RU_LEAF_NAMES[leaf_id],
-                f"Incorrect Russian leaf name: {translation_key}")
-
-    for sapling_id, expected_name in RU_SAPLING_NAMES.items():
-        translation_key = f"block.{MOD_ID}.christmas_{sapling_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian sapling name: {translation_key}")
-
-    registered_doors = set(java_array(blocks_source, "DOORS"))
-    for door_id, expected_name in RU_DOOR_NAMES.items():
-        require(door_id in registered_doors, f"Christmas door is not registered: {door_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{door_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian door name: {translation_key}")
-
     registered_flowers = set(java_array(blocks_source, "FLOWERS"))
-    for flower_id, expected_name in RU_FLOWER_NAMES.items():
+    for flower_id in java_array(blocks_source, "FLOWERS"):
         require(flower_id in registered_flowers, f"Christmas flower is not registered: {flower_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian flower name: {translation_key}")
         recipe_path = data / MOD_ID / "recipe" / f"christmas_{flower_id}.json"
         recipe = json_file(recipe_path)
         require(recipe.get("type") == "minecraft:crafting_shapeless",
@@ -285,6 +283,17 @@ def validate(args):
             "id": f"{MOD_ID}:christmas_{flower_id}",
             "count": 1,
         }, f"Christmas flower recipe has an incorrect result: {flower_id}")
+
+        reverse_recipe_path = data / MOD_ID / "recipe" / f"christmas_{flower_id}_to_vanilla.json"
+        reverse_recipe = json_file(reverse_recipe_path)
+        require(reverse_recipe.get("type") == "minecraft:crafting_shapeless",
+                f"Christmas flower reverse recipe is not shapeless: {flower_id}")
+        require(reverse_recipe.get("ingredients") == [f"{MOD_ID}:christmas_{flower_id}"],
+                f"Christmas flower reverse recipe has incorrect ingredients: {flower_id}")
+        require(reverse_recipe.get("result") == {
+            "id": f"minecraft:{flower_id}",
+            "count": 1,
+        }, f"Christmas flower reverse recipe has an incorrect result: {flower_id}")
 
     transmute_specs = transmute_recipe_specs(
         java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
@@ -315,8 +324,11 @@ def validate(args):
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
-    print(f"Validated {len(block_ids)} block copies, {len(item_ids)} item copies, {model_count} custom models, "
-          f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, plus tags/loot/atlas/translation links and recipe data")
+    unique_item_copies = len(item_ids) - len(TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS)
+    print(f"Validated {len(block_ids)} block copies, {unique_item_copies} standalone item copies "
+          f"plus one shared cocoa block item, {model_count} custom models, "
+          f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, "
+          "plus English/Russian names, tags/loot/atlas and recipe data")
 
 
 def check_jar(args):
@@ -344,8 +356,25 @@ def check_jar(args):
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
-        flower_translations = json.loads(archive.read(f"assets/{MOD_ID}/lang/ru_ru.json"))
-        for flower_id, expected_name in RU_FLOWER_NAMES.items():
+        language_docs = {
+            language: json.loads(archive.read(f"assets/{MOD_ID}/lang/{language}.json"))
+            for language in ("en_us", "ru_ru")
+        }
+        name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
+        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
+        for language, name_index in (("en_us", 0), ("ru_ru", 1)):
+            lang = language_docs[language]
+            for block_id, display_names in name_maps["BLOCK_NAMES"].items():
+                key = f"block.{MOD_ID}.christmas_{block_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} block name: {block_id}")
+            for item_id, display_names in name_maps["ITEM_NAMES"].items():
+                key = f"item.{MOD_ID}.christmas_{item_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} item name: {item_id}")
+            require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
+                    f"Built JAR still has the obsolete cocoa item translation in {language}")
+        for flower_id in java_array(blocks_source, "FLOWERS"):
             recipe_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}.json"
             require(recipe_path in names, f"Built JAR is missing Christmas flower recipe: {flower_id}")
             recipe = json.loads(archive.read(recipe_path))
@@ -358,11 +387,16 @@ def check_jar(args):
                         "id": f"{MOD_ID}:christmas_{flower_id}",
                         "count": 1,
                     }, f"Built JAR has an invalid Christmas flower recipe: {flower_id}")
-            translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
-            require(flower_translations.get(translation_key) == expected_name,
-                    f"Built JAR has an incorrect Russian flower name: {flower_id}")
-
-        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
+            reverse_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}_to_vanilla.json"
+            require(reverse_path in names,
+                    f"Built JAR is missing the reverse Christmas flower recipe: {flower_id}")
+            reverse_recipe = json.loads(archive.read(reverse_path))
+            require(reverse_recipe.get("type") == "minecraft:crafting_shapeless"
+                    and reverse_recipe.get("ingredients") == [f"{MOD_ID}:christmas_{flower_id}"]
+                    and reverse_recipe.get("result") == {
+                        "id": f"minecraft:{flower_id}",
+                        "count": 1,
+                    }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
         items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
         transmute_specs = transmute_recipe_specs(
             java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
@@ -398,8 +432,31 @@ def check_jar(args):
         }
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.9.jar",
-                "Built JAR does not use the christmas-collection 2.0.9 release artifact name")
+        require(jar.name == "christmas-collection-2.0.10.jar",
+                "Built JAR does not use the christmas-collection 2.0.10 release artifact name")
+        cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
+        require(cocoa_item_definition in names,
+                "Built JAR is missing the canonical Christmas cocoa beans item definition")
+        cocoa_definition = json.loads(archive.read(cocoa_item_definition))
+        require(cocoa_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
+                "Built JAR maps the canonical Christmas cocoa beans item to the wrong model")
+        require(f"assets/{MOD_ID}/items/christmas_cocoa.json" not in names,
+                "Built JAR still contains the duplicate Christmas cocoa item definition")
+        require(f"assets/{MOD_ID}/models/item/christmas_cocoa.json" not in names,
+                "Built JAR still contains the duplicate Christmas cocoa item model")
+        cocoa_loot_path = f"data/{MOD_ID}/loot_table/blocks/christmas_cocoa.json"
+        require(cocoa_loot_path in names,
+                "Built JAR is missing the Christmas cocoa plant loot table")
+        cocoa_loot = json.loads(archive.read(cocoa_loot_path))
+        cocoa_loot_items = {
+            node["name"] for node in nested(cocoa_loot)
+            if isinstance(node.get("name"), str)
+        }
+        require(f"{MOD_ID}:christmas_cocoa_beans" in cocoa_loot_items,
+                "Built JAR cocoa plant loot does not drop the unified cocoa beans item")
+        require("minecraft:cocoa_beans" not in cocoa_loot_items
+                and f"{MOD_ID}:christmas_cocoa" not in cocoa_loot_items,
+                "Built JAR cocoa plant loot still references a vanilla or duplicate cocoa item")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

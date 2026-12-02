@@ -19,7 +19,6 @@ public final class ModTransmute {
         registerBlockPairs(ModBlocks.DOORS);
         registerBlockPairs(ModBlocks.CHESTS);
         registerBlockPairs(ModBlocks.SHULKER_BOXES);
-        registerBlockPairs(ModBlocks.FLOWERS);
     }
 
     private static void registerBlockPairs(String[] vanillaIds) {

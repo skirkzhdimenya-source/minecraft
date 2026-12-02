@@ -5,14 +5,14 @@ The source pack is committed in the repository and used directly by GitHub Actio
 - File ID: 9505866
 - File: `ChristmasPack_26.3_v3.3.zip`
 
-The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources and reversible crafting recipe.
+The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources.
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
 
-Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.
-- `add_flower_recipes.py` creates the 12 shapeless recipes that combine one snowball with the matching vanilla flower to craft its Christmas copy.
-- `add_transmute_recipes.py` creates visible shapeless 1:1 conversions in both directions for every not-yet-tested Christmas copy with a standalone item: 39 block items and 34 standalone items (146 recipes). The block-only `potted_spruce_sapling` has no item form and is skipped. The cocoa block shares its vanilla item with cocoa beans, so its forward conversion uses the Christmas cocoa-bean item to avoid an ambiguous recipe.
-- `set_flower_names.py` applies the Russian 26.3 flower names with the Christmas prefix.
+- `add_flower_recipes.py` creates forward recipes that combine one snowball with the matching vanilla flower, plus reverse 1:1 recipes from Christmas flowers back to their vanilla versions.
+- `normalize_cocoa_loot.py` redirects cocoa plant drops to the one canonical `christmas_cocoa_beans` item.
+- `add_transmute_recipes.py` creates visible shapeless conversions for every untested copy with a unique standalone item: 39 block items and 33 other items (144 recipes). It adds a snowball to the forward recipe for cocoa beans, sugar cane, slime blocks, pink petals, peonies, lilacs, rose bushes, sunflowers and wildflowers because those vanilla items already have single-input crafting recipes. Reverse conversions remain 1:1.
+- `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed, natural display names for all 91 block copies and 34 registered item IDs. It runs after ordinary, chest and shulker resources are generated.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.
@@ -29,9 +29,11 @@ python3 tools/generate_chest_assets.py --pack /path/to/ChristmasPack_26.3_v3.3.z
 python3 tools/validate_chest_assets.py --assets src/generated/resources/assets
 ```
 
-The flower recipe and localization overrides run after the ordinary resource generator:
+The recipe and localization generators run after the ordinary resources, block-entity assets and aliases are generated:
 
 ```bash
+python3 tools/normalize_cocoa_loot.py --data src/generated/resources/data
 python3 tools/add_flower_recipes.py --data src/generated/resources/data
-python3 tools/set_flower_names.py
+python3 tools/add_transmute_recipes.py --data src/generated/resources/data
+python3 tools/set_christmas_names.py
 ```

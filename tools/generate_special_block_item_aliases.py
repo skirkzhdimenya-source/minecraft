@@ -4,9 +4,9 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 ALIASES = {
-    # CocoaBlock.asItem() is cocoa beans in vanilla.
-    "christmas_cocoa": "cocoa_beans",
-    # PottedSpruceSaplingBlock.asItem() is a flower pot in vanilla.
+    # The Christmas cocoa block uses one canonical, placeable cocoa-beans item.
+    "christmas_cocoa_beans": "cocoa_beans",
+    # The potted spruce sapling is a block state without its own item.
     "christmas_potted_spruce_sapling": "flower_pot",
 }
 
@@ -18,6 +18,14 @@ def main():
     assets = Path(args.assets)
     item_definitions = assets / MOD_ID / "items"
     item_models = assets / MOD_ID / "models/item"
+
+    for obsolete in (
+        item_definitions / "christmas_cocoa.json",
+        item_models / "christmas_cocoa.json",
+    ):
+        if obsolete.is_file():
+            obsolete.unlink()
+            print(f"Removed obsolete duplicate cocoa item asset: {obsolete.relative_to(assets)}")
 
     for item_id, model_id in ALIASES.items():
         model_path = item_models / f"{model_id}.json"

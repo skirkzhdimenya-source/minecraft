@@ -7,11 +7,27 @@ ROOT = Path(__file__).resolve().parents[1]
 MOD_ID = "christmas_leaves"
 JAVA_DIR = ROOT / "src/main/java/com/den919191/christmasleaves"
 
-VANILLA_ITEM_OVERRIDES = {
+BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
-BLOCKS_WITH_SHARED_ITEM = set(VANILLA_ITEM_OVERRIDES)
 BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
+ITEMS_SHARED_WITH_BLOCKS = {"cocoa_beans"}
+
+# These vanilla items already have a crafting recipe using that single item
+# as its complete ingredient list. The snowball distinguishes the Christmas
+# conversion from the existing vanilla craft. Flower recipes are generated
+# separately by add_flower_recipes.py.
+SNOWBALL_CRAFT_ITEMS = {
+    "cocoa_beans",
+    "sugar_cane",
+    "slime_block",
+    "sunflower",
+    "wildflowers",
+    "peony",
+    "lilac",
+    "rose_bush",
+    "pink_petals",
+}
 
 
 def java_array(source, name):
@@ -25,12 +41,12 @@ def java_array(source, name):
     return re.findall(r'"([a-z0-9_]+)"', match.group(1))
 
 
-def recipe(name, ingredient, result):
+def recipe(name, ingredients, result):
     return {
         "type": "minecraft:crafting_shapeless",
         "category": "misc",
         "group": f"{MOD_ID}:transmute_{name}",
-        "ingredients": [ingredient],
+        "ingredients": ingredients,
         "result": {
             "id": result,
             "count": 1,
@@ -38,12 +54,20 @@ def recipe(name, ingredient, result):
     }
 
 
-def write_recipe(recipe_dir, name, ingredient, result):
+def write_recipe(recipe_dir, name, ingredients, result):
     path = recipe_dir / f"00_transmute_{name}.json"
     path.write_text(
-        json.dumps(recipe(name, ingredient, result), ensure_ascii=False, indent=2) + "\n",
+        json.dumps(recipe(name, ingredients, result), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+
+def forward_ingredients(vanilla_item):
+    ingredients = []
+    if vanilla_item in SNOWBALL_CRAFT_ITEMS:
+        ingredients.append("minecraft:snowball")
+    ingredients.append(f"minecraft:{vanilla_item}")
+    return ingredients
 
 
 def main():
@@ -67,57 +91,54 @@ def main():
         if block_id in BLOCKS_WITHOUT_STANDALONE_ITEM:
             continue
 
-        vanilla_item = VANILLA_ITEM_OVERRIDES.get(block_id, block_id)
-        christmas_item = f"{MOD_ID}:christmas_{block_id}"
+        vanilla_item = BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)
+        christmas_item = f"{MOD_ID}:christmas_{BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)}"
 
-        if block_id not in BLOCKS_WITH_SHARED_ITEM:
-            name = f"block_{block_id}_to_christmas"
-            write_recipe(
-                recipe_dir,
-                name,
-                f"minecraft:{vanilla_item}",
-                christmas_item,
-            )
-            written += 1
-
-        name = f"block_{block_id}_to_vanilla"
         write_recipe(
             recipe_dir,
-            name,
+            f"block_{block_id}_to_christmas",
+            forward_ingredients(vanilla_item),
             christmas_item,
+        )
+        written += 1
+
+        write_recipe(
+            recipe_dir,
+            f"block_{block_id}_to_vanilla",
+            [christmas_item],
             f"minecraft:{vanilla_item}",
         )
         written += 1
 
-        if block_id in BLOCKS_WITH_SHARED_ITEM:
-            source_item = f"{MOD_ID}:christmas_{VANILLA_ITEM_OVERRIDES[block_id]}"
-            name = f"block_{block_id}_from_shared_item_copy"
-            write_recipe(recipe_dir, name, source_item, christmas_item)
-            written += 1
-
     for item_id in item_ids:
+        if item_id in ITEMS_SHARED_WITH_BLOCKS:
+            continue
+
         vanilla_item = f"minecraft:{item_id}"
         christmas_item = f"{MOD_ID}:christmas_{item_id}"
         write_recipe(
             recipe_dir,
             f"item_{item_id}_to_christmas",
-            vanilla_item,
+            forward_ingredients(item_id),
             christmas_item,
         )
         write_recipe(
             recipe_dir,
             f"item_{item_id}_to_vanilla",
-            christmas_item,
+            [christmas_item],
             vanilla_item,
         )
         written += 2
 
-    expected = (len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM)) * 2 + len(item_ids) * 2
+    unique_block_items = len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM)
+    unique_standalone_items = len(item_ids) - len(ITEMS_SHARED_WITH_BLOCKS)
+    expected = (unique_block_items + unique_standalone_items) * 2
     if written != expected:
         raise SystemExit(f"Generated {written} recipes; expected {expected}")
     print(
-        f"Generated {written} one-to-one shapeless transmutation recipes "
-        f"for {len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM) + len(item_ids)} unchecked copies with standalone items"
+        f"Generated {written} visible shapeless conversions for "
+        f"{unique_block_items + unique_standalone_items} unique Christmas items "
+        f"({unique_block_items} block items, {unique_standalone_items} standalone items)"
     )
 
 

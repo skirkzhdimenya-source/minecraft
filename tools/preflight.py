@@ -153,6 +153,25 @@ def check_jar(args):
             require(required in names, f"Built JAR is missing {required}")
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
+
+        shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
+        expected_shulker_textures = {
+            f"{shulker_texture_prefix}shulker{('_' + color) if color else ''}.png"
+            for color in SHULKER_COLORS
+        }
+        actual_shulker_textures = {
+            name for name in names
+            if name.startswith(shulker_texture_prefix) and name.lower().endswith(".png")
+        }
+        require(
+            actual_shulker_textures == expected_shulker_textures,
+            "Built JAR does not contain exactly the 17 shulker textures from the committed pack",
+        )
+        for texture in expected_shulker_textures:
+            require(
+                archive.read(texture).startswith(bytes.fromhex("89504e470d0a1a0a")),
+                f"Built JAR contains an invalid shulker PNG: {texture}",
+            )
     print(f"Validated packaged JAR: {jar.name}, {jar.stat().st_size} bytes, including transmute recipe")
 
 

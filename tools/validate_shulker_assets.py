@@ -1,5 +1,6 @@
 import argparse
 import json
+import zipfile
 from pathlib import Path
 
 from generate_shulker_assets import MOD_ID, SHULKERS
@@ -127,35 +128,73 @@ def validate_cem_geometry():
             )
 
 
-def validate(assets):
+def validate(assets, pack):
     validate_cem_geometry()
     validate_cem_bow_transforms()
     validate_shulker_box_root_pivots()
     validate_sodium_custom_cube()
+
+    texture_prefix = "assets/minecraft/textures/entity/shulker/"
+    expected_source_files = {
+        f"{texture_prefix}{texture_id}.png"
+        for _, texture_id, _ in SHULKERS
+    }
+    texture_directory = assets / MOD_ID / "textures/entity/shulker"
+    expected_texture_files = {Path(name).name for name in expected_source_files}
+    actual_texture_files = {
+        path.name for path in texture_directory.glob("*.png") if path.is_file()
+    }
+    require(
+        actual_texture_files == expected_texture_files,
+        "Embedded shulker texture files do not exactly match the 17 PNG files from the pack",
+    )
+
+    with zipfile.ZipFile(pack) as archive:
+        source_files = {
+            name for name in archive.namelist()
+            if name.startswith(texture_prefix) and name.lower().endswith(".png")
+        }
+        require(
+            source_files == expected_source_files,
+            "The committed pack's shulker texture directory does not match the configured shulker colors",
+        )
+        for source in sorted(source_files):
+            target = texture_directory / Path(source).name
+            require(
+                target.read_bytes() == archive.read(source),
+                f"Embedded texture does not exactly match the committed pack: {source}",
+            )
+
+    modblocks_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ModBlocks.java"
+    modblocks_source = modblocks_path.read_text(encoding="utf-8")
+    texture_method = modblocks_source.split(
+        "public static Identifier getChristmasShulkerTexture(", 1
+    )[1].split("public static Map<String, Block> allBlocks()", 1)[0]
+    require(
+        'return ChristmasLeaves.id(textureId);' in texture_method
+        and 'textureId + "2"' not in texture_method,
+        "Placed Christmas shulker boxes must use the direct textures from the pack's shulker directory",
+    )
+
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
-        sprite
+        f"{MOD_ID}:entity/shulker/{texture_id}"
         for _, texture_id, _ in SHULKERS
-        for sprite in (
-            f"{MOD_ID}:entity/shulker/{texture_id}",
-            f"{MOD_ID}:entity/shulker/{texture_id}2",
-        )
     }
 
     for vanilla_id, texture_id, _ in SHULKERS:
         item_id = f"christmas_{vanilla_id}"
         entity_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}.png"
-        alternate_texture = assets / MOD_ID / "textures/entity/shulker" / f"{texture_id}2.png"
         particle_texture = assets / MOD_ID / "textures/block" / f"{item_id}.png"
-        for texture in (entity_texture, alternate_texture, particle_texture):
+        for texture in (entity_texture, particle_texture):
             require(
                 texture.is_file() and texture.stat().st_size > 8
                 and texture.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")),
                 f"Missing or invalid PNG: {texture}",
             )
         require(
-            particle_texture.read_bytes() == alternate_texture.read_bytes(),
-            f"Block particle texture does not match the selected Random Entities variant: {item_id}",
+            particle_texture.read_bytes() == entity_texture.read_bytes(),
+            f"Block particle texture does not match the embedded shulker texture: {item_id}",
         )
 
         item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")
@@ -235,7 +274,12 @@ def validate(assets):
         if isinstance(source, dict)
     }
     require(has_vanilla_directory, "Vanilla shulker texture directory source is missing from the atlas")
-    require(expected_sprites.issubset(actual_sprites), "One or more custom shulker sprites are missing from the atlas")
+    require(expected_sprites.issubset(actual_sprites), "One or more embedded shulker sprites are missing from the atlas")
+    obsolete_sprites = {
+        f"{MOD_ID}:entity/shulker/{texture_id}2"
+        for _, texture_id, _ in SHULKERS
+    }
+    require(not (obsolete_sprites & actual_sprites), "Obsolete alternate Random Entities shulker sprites remain in the atlas")
 
     for tag_type in ("block", "item"):
         tag = load_json(assets.parent / "data/minecraft/tags" / tag_type / "shulker_boxes.json")
@@ -257,16 +301,17 @@ def validate(assets):
 
     require(len(custom_ids) == len(set(custom_ids)), "Duplicate custom shulker IDs in generator configuration")
     print(
-        f"Validated {len(SHULKERS)} shulker copies: textures, item definitions, "
-        "blockstates, models, loot tables, atlas, tags and translations"
+        f"Validated all {len(expected_texture_files)} embedded shulker PNGs byte-for-byte, "
+        f"plus {len(SHULKERS)} block/item definitions, atlas, tags and translations"
     )
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", required=True, help="Path to generated resources/assets")
+    parser.add_argument("--pack", required=True, help="Committed source resource-pack ZIP")
     args = parser.parse_args()
-    validate(Path(args.assets))
+    validate(Path(args.assets), Path(args.pack))
 
 
 if __name__ == "__main__":

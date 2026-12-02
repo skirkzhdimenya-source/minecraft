@@ -138,7 +138,8 @@ jobs:
       - name: Validate generated shulker assets
         run: |
           python3 tools/validate_shulker_assets.py \
-            --assets src/generated/resources/assets
+            --assets src/generated/resources/assets \
+            --pack ChristmasPack_26.3_v3.3.zip
 
       - name: Validate all generated resources
         run: |

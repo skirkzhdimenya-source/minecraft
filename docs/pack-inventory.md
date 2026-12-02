@@ -1,6 +1,6 @@
 # Resource-pack coverage audit
 
-Source archive: `ChristmasPack_26.3_v3.3(2).zip`, supplied on 2026-12-01.
+Source archive: `ChristmasPack_26.3_v3.3.zip`, supplied on 2026-12-01.
 
 The mod currently uses reflective registration for ordinary block and item copies, plus dedicated resource and renderer handling for block-entity families.
 
@@ -16,7 +16,7 @@ The ordinary resource generator prints the 71-block base group separately; the s
 | Group | Pack files | Implementation status |
 |---|---:|---|
 | Chest block-entity textures | 7 | Three copied blocks, custom block-entity renderer, item special models and atlas sources added; build and in-game validation pending |
-| Shulker block-entity textures | 17 | Seventeen copied blocks, custom renderer, item special models and atlas sources added; in-game validation pending |
+| Shulker block-entity textures | 17 | All 17 variants and pack textures visually checked in-game by the user; further interaction/data checks are tracked in `implementation-status.md` |
 | Chest-boat entity textures | 9 | Item copies exist; placed entity texture path still needs support |
 | Beacon beam texture | 1 | Block copy exists; beam texture path still needs support |
 | Worn elytra texture | 1 | Item copy exists; worn wing texture path still needs support |

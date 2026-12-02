@@ -38,7 +38,7 @@ public abstract class TransmuteRecipeMixin {
         Item vanillaTarget = this.result.item().map(Holder::value).orElse(null);
         if (vanillaTarget == null) return;
 
-        Item christmasTarget = ModTransmute.getCounterpart(vanillaTarget);
+        Item christmasTarget = ModTransmute.getDyeCounterpart(vanillaTarget);
         if (christmasTarget == null) return;
 
         cir.setReturnValue(source.transmuteCopy(christmasTarget, this.result.count()));

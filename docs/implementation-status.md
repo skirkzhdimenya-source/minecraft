@@ -5,10 +5,10 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar` и `archive/christmas-collection-2.0.4.jar`.
-- Текущая сборка: `christmas-collection-2.0.5.jar` в корне репозитория.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar` и `archive/christmas-collection-2.0.5.jar`.
+- Текущая сборка: `christmas-collection-2.0.6.jar` в корне репозитория.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
-- Следующее изменение кода или ресурсов выпускается как `2.0.6`, затем `2.0.7` и далее.
+- Следующее изменение кода или ресурсов выпускается как `2.0.7`, затем `2.0.8` и далее.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
 - Предыдущие JAR сохраняются под уникальными именами в папке `archive/`, чтобы их можно было скачать отдельно.
@@ -17,7 +17,7 @@
 
 | Тип | Количество | Статус игрового тестирования |
 |---|---:|---|
-| Копии блоков | **91** | 26 блоков прошли базовую игровую проверку (17 шалкербоксов и 9 видов листвы); остальные 65 ожидают проверки |
+| Копии блоков | **91** | 36 блоков прошли базовую игровую проверку (17 шалкербоксов, 9 видов листвы и 10 дверей); остальные 55 ожидают проверки |
 | Отдельные копии предметов из `ModItems` | **34** | Ожидают проверки |
 | Block-item для копий блоков | Создаётся автоматически, когда у исходного ванильного блока есть предмет | Проверяется вместе с соответствующим блоком |
 
@@ -52,16 +52,16 @@
 - [ ] `minecraft:cherry_sapling` → `christmas_leaves:christmas_cherry_sapling`
 - [ ] `minecraft:pale_oak_sapling` → `christmas_leaves:christmas_pale_oak_sapling`
 
-Названия в русском интерфейсе для версии 2.0.5:
+Названия в русском интерфейсе для версии 2.0.6:
 
-- `christmas_oak_sapling` — Саженец Рождественского дуба
-- `christmas_spruce_sapling` — Саженец Рождественской ели
-- `christmas_birch_sapling` — Саженец Рождественской берёзы
-- `christmas_jungle_sapling` — Саженец Рождественского тропического дерева
-- `christmas_acacia_sapling` — Саженец Рождественской акации
-- `christmas_dark_oak_sapling` — Саженец Рождественского тёмного дуба
-- `christmas_cherry_sapling` — Саженец Рождественской вишни
-- `christmas_pale_oak_sapling` — Саженец Рождественского бледного дуба
+- `christmas_oak_sapling` — Саженец рождественского дуба
+- `christmas_spruce_sapling` — Саженец рождественской ели
+- `christmas_birch_sapling` — Саженец рождественской берёзы
+- `christmas_jungle_sapling` — Саженец рождественского тропического дерева
+- `christmas_acacia_sapling` — Саженец рождественской акации
+- `christmas_dark_oak_sapling` — Саженец рождественского тёмного дуба
+- `christmas_cherry_sapling` — Саженец рождественской вишни
+- `christmas_pale_oak_sapling` — Саженец рождественского бледного дуба
 
 ### Проверка роста деревьев из рождественских саженцев
 
@@ -72,16 +72,31 @@
 
 ### Двери
 
-- [ ] `minecraft:oak_door` → `christmas_leaves:christmas_oak_door`
-- [ ] `minecraft:spruce_door` → `christmas_leaves:christmas_spruce_door`
-- [ ] `minecraft:birch_door` → `christmas_leaves:christmas_birch_door`
-- [ ] `minecraft:jungle_door` → `christmas_leaves:christmas_jungle_door`
-- [ ] `minecraft:acacia_door` → `christmas_leaves:christmas_acacia_door`
-- [ ] `minecraft:dark_oak_door` → `christmas_leaves:christmas_dark_oak_door`
-- [ ] `minecraft:mangrove_door` → `christmas_leaves:christmas_mangrove_door`
-- [ ] `minecraft:cherry_door` → `christmas_leaves:christmas_cherry_door`
-- [ ] `minecraft:bamboo_door` → `christmas_leaves:christmas_bamboo_door`
-- [ ] `minecraft:iron_door` → `christmas_leaves:christmas_iron_door`
+- [x] `minecraft:oak_door` → `christmas_leaves:christmas_oak_door`
+- [x] `minecraft:spruce_door` → `christmas_leaves:christmas_spruce_door`
+- [x] `minecraft:birch_door` → `christmas_leaves:christmas_birch_door`
+- [x] `minecraft:jungle_door` → `christmas_leaves:christmas_jungle_door`
+- [x] `minecraft:acacia_door` → `christmas_leaves:christmas_acacia_door`
+- [x] `minecraft:dark_oak_door` → `christmas_leaves:christmas_dark_oak_door`
+- [x] `minecraft:mangrove_door` → `christmas_leaves:christmas_mangrove_door`
+- [x] `minecraft:cherry_door` → `christmas_leaves:christmas_cherry_door`
+- [x] `minecraft:bamboo_door` → `christmas_leaves:christmas_bamboo_door`
+- [x] `minecraft:iron_door` → `christmas_leaves:christmas_iron_door`
+
+Пользователь проверил все 10 дверей в игре и подтвердил, что они работают; единственный выявленный недостаток — их названия.
+
+Названия в русском интерфейсе для версии 2.0.6:
+
+- `christmas_oak_door` — Рождественская дубовая дверь
+- `christmas_spruce_door` — Рождественская еловая дверь
+- `christmas_birch_door` — Рождественская берёзовая дверь
+- `christmas_jungle_door` — Рождественская дверь из тропического дерева
+- `christmas_acacia_door` — Рождественская акациевая дверь
+- `christmas_dark_oak_door` — Рождественская дверь из тёмного дуба
+- `christmas_mangrove_door` — Рождественская мангровая дверь
+- `christmas_cherry_door` — Рождественская вишнёвая дверь
+- `christmas_bamboo_door` — Рождественская бамбуковая дверь
+- `christmas_iron_door` — Рождественская железная дверь
 
 ### Сундуки
 

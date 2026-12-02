@@ -5,14 +5,14 @@ LANGUAGE_FILE = Path(
     "src/generated/resources/assets/christmas_leaves/lang/ru_ru.json"
 )
 SAPLING_NAMES = {
-    "oak_sapling": "Саженец Рождественского дуба",
-    "spruce_sapling": "Саженец Рождественской ели",
-    "birch_sapling": "Саженец Рождественской берёзы",
-    "jungle_sapling": "Саженец Рождественского тропического дерева",
-    "acacia_sapling": "Саженец Рождественской акации",
-    "dark_oak_sapling": "Саженец Рождественского тёмного дуба",
-    "cherry_sapling": "Саженец Рождественской вишни",
-    "pale_oak_sapling": "Саженец Рождественского бледного дуба",
+    "oak_sapling": "Саженец рождественского дуба",
+    "spruce_sapling": "Саженец рождественской ели",
+    "birch_sapling": "Саженец рождественской берёзы",
+    "jungle_sapling": "Саженец рождественского тропического дерева",
+    "acacia_sapling": "Саженец рождественской акации",
+    "dark_oak_sapling": "Саженец рождественского тёмного дуба",
+    "cherry_sapling": "Саженец рождественской вишни",
+    "pale_oak_sapling": "Саженец рождественского бледного дуба",
 }
 
 

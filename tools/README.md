@@ -7,6 +7,8 @@ The source pack is committed in the repository and used directly by GitHub Actio
 
 The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources and reversible crafting recipe.
 
+Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.
+
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.
 - `generate_chest_assets.py` — chest textures, special item models, blockstates, loot tables, chest atlas sprites and translations.

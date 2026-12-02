@@ -35,14 +35,26 @@ RU_LEAF_NAMES = {
     "pale_oak_leaves": "Рождественская листва бледного дуба",
 }
 RU_SAPLING_NAMES = {
-    "oak_sapling": "Саженец Рождественского дуба",
-    "spruce_sapling": "Саженец Рождественской ели",
-    "birch_sapling": "Саженец Рождественской берёзы",
-    "jungle_sapling": "Саженец Рождественского тропического дерева",
-    "acacia_sapling": "Саженец Рождественской акации",
-    "dark_oak_sapling": "Саженец Рождественского тёмного дуба",
-    "cherry_sapling": "Саженец Рождественской вишни",
-    "pale_oak_sapling": "Саженец Рождественского бледного дуба",
+    "oak_sapling": "Саженец рождественского дуба",
+    "spruce_sapling": "Саженец рождественской ели",
+    "birch_sapling": "Саженец рождественской берёзы",
+    "jungle_sapling": "Саженец рождественского тропического дерева",
+    "acacia_sapling": "Саженец рождественской акации",
+    "dark_oak_sapling": "Саженец рождественского тёмного дуба",
+    "cherry_sapling": "Саженец рождественской вишни",
+    "pale_oak_sapling": "Саженец рождественского бледного дуба",
+}
+RU_DOOR_NAMES = {
+    "oak_door": "Рождественская дубовая дверь",
+    "spruce_door": "Рождественская еловая дверь",
+    "birch_door": "Рождественская берёзовая дверь",
+    "jungle_door": "Рождественская дверь из тропического дерева",
+    "acacia_door": "Рождественская акациевая дверь",
+    "dark_oak_door": "Рождественская дверь из тёмного дуба",
+    "mangrove_door": "Рождественская мангровая дверь",
+    "cherry_door": "Рождественская вишнёвая дверь",
+    "bamboo_door": "Рождественская бамбуковая дверь",
+    "iron_door": "Рождественская железная дверь",
 }
 
 
@@ -191,6 +203,13 @@ def validate(args):
         require(ru_language.get(translation_key) == expected_name,
                 f"Incorrect Russian sapling name: {translation_key}")
 
+    registered_doors = set(java_array(blocks_source, "DOORS"))
+    for door_id, expected_name in RU_DOOR_NAMES.items():
+        require(door_id in registered_doors, f"Christmas door is not registered: {door_id}")
+        translation_key = f"block.{MOD_ID}.christmas_{door_id}"
+        require(ru_language.get(translation_key) == expected_name,
+                f"Incorrect Russian door name: {translation_key}")
+
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
@@ -227,8 +246,8 @@ def check_jar(args):
         required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin"}
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.5.jar",
-                "Built JAR does not use the christmas-collection 2.0.5 release artifact name")
+        require(jar.name == "christmas-collection-2.0.6.jar",
+                "Built JAR does not use the christmas-collection 2.0.6 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

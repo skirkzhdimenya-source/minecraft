@@ -172,7 +172,7 @@ def main():
                 output / "assets" / MOD_ID / "textures" / "block" / f"christmas_{vanilla_id}.png"
             )
             particle_texture_path.parent.mkdir(parents=True, exist_ok=True)
-            particle_texture_path.write_bytes(archive.read(alternate_source))
+            particle_texture_path.write_bytes(archive.read(source))
 
             sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}"
             alternate_sprite_id = f"{MOD_ID}:entity/shulker/{texture_id}2"

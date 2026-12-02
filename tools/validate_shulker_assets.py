@@ -36,9 +36,9 @@ def validate_cem_geometry():
     expected_faces = {
         "UP": ("DOWN", "v0, v1, v5, v4"),
         "DOWN": ("UP", "v7, v6, v2, v3"),
-        "WEST": ("WEST", "v0, v4, v7, v3"),
+        "WEST": ("EAST", "v0, v4, v7, v3"),
         "NORTH": ("NORTH", "v1, v0, v3, v2"),
-        "EAST": ("EAST", "v5, v1, v2, v6"),
+        "EAST": ("WEST", "v5, v1, v2, v6"),
         "SOUTH": ("SOUTH", "v4, v5, v6, v7"),
     }
 
@@ -56,16 +56,10 @@ def validate_cem_geometry():
             f"CEM {cem_face} face does not use the EMF vertex order",
         )
         expected_render_case = f"case {cem_face} -> Direction.{render_face};"
-        if cem_face in ("UP", "DOWN"):
-            require(
-                expected_render_case in render_method,
-                f"CEM {cem_face} face is not mapped to the matching vanilla polygon side",
-            )
-        else:
-            require(
-                expected_render_case in render_method or "default -> cemFace;" in render_method,
-                f"CEM {cem_face} face is incorrectly swapped",
-            )
+        require(
+            expected_render_case in render_method,
+            f"CEM {cem_face} face is not mapped to the EMF polygon direction",
+        )
 
 
 def validate(assets):
@@ -92,8 +86,8 @@ def validate(assets):
                 f"Missing or invalid PNG: {texture}",
             )
         require(
-            particle_texture.read_bytes() == alternate_texture.read_bytes(),
-            f"Block particle texture does not match the selected Random Entities variant: {item_id}",
+            particle_texture.read_bytes() == entity_texture.read_bytes(),
+            f"Block particle texture does not match the base shulker-box texture: {item_id}",
         )
 
         item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")

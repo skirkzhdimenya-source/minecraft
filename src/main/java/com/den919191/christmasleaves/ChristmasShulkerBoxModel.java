@@ -153,12 +153,13 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
     }
 
     private static Direction renderFace(Direction cemFace) {
-        // This matches EMF's custom-UV CEM cuboid constructor:
-        // uvUp is emitted on the lower-y quad, uvDown on the upper-y quad.
-        // East/west are NOT swapped; only their vertex order differs.
+        // Match EMF's custom-UV CEM cuboid constructor exactly.
+        // UV west is emitted on the east-facing polygon; UV east on west.
         return switch (cemFace) {
             case UP -> Direction.DOWN;
             case DOWN -> Direction.UP;
+            case WEST -> Direction.EAST;
+            case EAST -> Direction.WEST;
             default -> cemFace;
         };
     }

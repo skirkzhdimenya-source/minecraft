@@ -142,7 +142,10 @@ public final class ModBlocks {
                 return;
             }
 
-            Item.Properties itemProperties = ItemCloner.copyProperties(originalItem, pair.item()).useBlockDescriptionPrefix();
+            Item.Properties itemProperties = ItemCloner.copyProperties(originalItem, pair.item());
+            if (!"cocoa".equals(vanillaId)) {
+                itemProperties.useBlockDescriptionPrefix();
+            }
             Item blockItem;
             try {
                 Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);

@@ -9,7 +9,9 @@ The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. 
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
 
-Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.\n- `add_flower_recipes.py` creates the 12 shapeless recipes that combine one snowball with the matching vanilla flower to craft its Christmas copy.\n- `set_flower_names.py` applies the Russian 26.3 flower names with the Christmas prefix.
+Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.
+- `add_flower_recipes.py` creates the 12 shapeless recipes that combine one snowball with the matching vanilla flower to craft its Christmas copy.
+- `set_flower_names.py` applies the Russian 26.3 flower names with the Christmas prefix.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.

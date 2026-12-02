@@ -34,6 +34,16 @@ RU_LEAF_NAMES = {
     "cherry_leaves": "Рождественская вишнёвая листва",
     "pale_oak_leaves": "Рождественская листва бледного дуба",
 }
+RU_SAPLING_NAMES = {
+    "oak_sapling": "Саженец Рождественского дуба",
+    "spruce_sapling": "Саженец Рождественской ели",
+    "birch_sapling": "Саженец Рождественской берёзы",
+    "jungle_sapling": "Саженец Рождественского тропического дерева",
+    "acacia_sapling": "Саженец Рождественской акации",
+    "dark_oak_sapling": "Саженец Рождественского тёмного дуба",
+    "cherry_sapling": "Саженец Рождественской вишни",
+    "pale_oak_sapling": "Саженец Рождественского бледного дуба",
+}
 
 
 def require(ok, message):
@@ -176,6 +186,11 @@ def validate(args):
         require(ru_language.get(translation_key) == RU_LEAF_NAMES[leaf_id],
                 f"Incorrect Russian leaf name: {translation_key}")
 
+    for sapling_id, expected_name in RU_SAPLING_NAMES.items():
+        translation_key = f"block.{MOD_ID}.christmas_{sapling_id}"
+        require(ru_language.get(translation_key) == expected_name,
+                f"Incorrect Russian sapling name: {translation_key}")
+
     recipe_path = resources / "data" / MOD_ID / "recipe/transmute.json"
     recipe = json_file(recipe_path)
     require(recipe.get("type") == MOD_ID + ":transmute", "The 1:1 recipe has an incorrect serializer ID")
@@ -212,8 +227,8 @@ def check_jar(args):
         required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin"}
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.4.jar",
-                "Built JAR does not use the christmas-collection 2.0.4 release artifact name")
+        require(jar.name == "christmas-collection-2.0.5.jar",
+                "Built JAR does not use the christmas-collection 2.0.5 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

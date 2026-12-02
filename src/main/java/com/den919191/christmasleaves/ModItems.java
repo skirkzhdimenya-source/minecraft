@@ -35,6 +35,9 @@ public final class ModItems {
     }
 
     public static Item getChristmasItem(String vanillaId) {
+        if ("cocoa_beans".equals(vanillaId)) {
+            return ModBlocks.getChristmasBlockItem("cocoa");
+        }
         return ITEMS.get(vanillaId);
     }
 
@@ -50,7 +53,8 @@ public final class ModItems {
             Identifier id = ChristmasLeaves.id("christmas_" + vanillaId);
             if ("cocoa_beans".equals(vanillaId)) {
                 Item existing = BuiltInRegistries.ITEM.getValue(id);
-                if (existing != null && existing != Items.AIR) {
+                if (existing != null && existing != Items.AIR
+                    && existing == ModBlocks.getChristmasBlockItem("cocoa")) {
                     LOGGER.info("Reusing the Christmas cocoa block item as the only Christmas cocoa beans item");
                     return;
                 }

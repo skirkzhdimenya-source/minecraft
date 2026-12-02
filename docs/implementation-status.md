@@ -5,10 +5,11 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar`, `archive/christmas-collection-2.0.6.jar` и `archive/christmas-collection-2.0.7.jar`.
-- Текущая production-сборка: `christmas-collection-2.0.8.jar` в корне репозитория; размер 1 512 721 байт.
-- В версии 2.0.8 добавлены 12 shapeless-рецептов рождественских цветов и правильные русские названия. GitHub Actions run #122 завершился успешно: генерация ресурсов, проверки рецептов/локализации, сборка JAR, проверка упакованного JAR и smoke-test выделенного сервера пройдены.
-- Следующее изменение кода или ресурсов выпускается как `2.0.9`.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar`, `archive/christmas-collection-2.0.6.jar`, `archive/christmas-collection-2.0.7.jar` и `archive/christmas-collection-2.0.8.jar`.
+- Текущая production-сборка: `christmas-collection-2.0.9.jar` в корне репозитория; размер 1 575 454 байта.
+- В версии 2.0.9 исправлена логика распространения ванильной и рождественской травы/мицелия по обычной и рождественской земле. Добавлено 146 видимых shapeless-рецептов обмена 1:1 в обе стороны для 73 ещё не проверенных копий с самостоятельным предметом: 39 block-item и 34 отдельные копии предметов. `potted_spruce_sapling` остаётся исключением: в Minecraft это block-only блок без самостоятельного предмета, поэтому выдать его предметом через крафт нельзя.
+- GitHub Actions run #137 завершился успешно: генерация и проверка ресурсов, сборка, проверка упакованного JAR и smoke-test выделенного сервера с загрузкой datapack пройдены. Игровое поведение распространения и новые рецепты ещё требуют проверки в клиенте; число протестированных блоков не увеличено.
+- Следующее изменение кода или ресурсов выпускается как `2.0.10`.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.

@@ -5,7 +5,7 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar` и `archive/christmas-collection-2.0.4.jar` и `archive/christmas-collection-2.0.5.jar`.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar` и `archive/christmas-collection-2.0.5.jar`.
 - Текущая сборка: `christmas-collection-2.0.6.jar` в корне репозитория.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
 - Следующее изменение кода или ресурсов выпускается как `2.0.7`, затем `2.0.8` и далее.

@@ -7,7 +7,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - Original vanilla blocks and items remain unchanged.
 - Copies use stable IDs such as `christmas_leaves:christmas_spruce_leaves`. The internal `christmas_leaves` namespace is retained so existing worlds and item IDs remain compatible.
 - Most vanilla items convert 1:1 into their Christmas copy. When the original item already has a vanilla crafting recipe using that item alone, the Christmas conversion also requires a snowball; the reverse conversion stays 1:1.
-- Each of the 12 Christmas flowers can also be crafted shapelessly from one snowball and its matching vanilla flower.
+- Each of the 12 Christmas flowers can be crafted shapelessly from one snowball and its matching vanilla flower, and converted back to the vanilla flower with a 1:1 recipe.
 - Snowballs are also required when converting cocoa beans, sugar cane, slime blocks, peonies, lilacs, rose bushes, sunflowers and wildflowers, because those vanilla items already have single-input crafting recipes.
 - Every not-yet-tested Christmas copy with a standalone item has explicit shapeless conversions in both directions: 39 block items and 33 separate items (144 recipes). The cocoa block and cocoa beans share one canonical placeable item, `christmas_cocoa_beans`; there is no duplicate `christmas_cocoa` item. `potted_spruce_sapling` remains block-only and has no item form.
 - Christmas grass and mycelium spread on both vanilla dirt and Christmas dirt; the Christmas copies revert to Christmas dirt when they lose the required light.
@@ -19,7 +19,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The current main build is [`christmas-collection-2.0.10.jar`](christmas-collection-2.0.9.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.9`](archive/christmas-collection-2.0.9.jar), [`2.0.8`](archive/christmas-collection-2.0.8.jar), [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.10.jar`](christmas-collection-2.0.10.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.9`](archive/christmas-collection-2.0.9.jar), [`2.0.8`](archive/christmas-collection-2.0.8.jar), [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
 
 ## Testing status
 

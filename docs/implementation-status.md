@@ -5,10 +5,10 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущая сборка: `archive/christmas-collection-2.0.0.jar`.
-- Текущая сборка: `christmas-collection-2.0.1.jar` в корне репозитория.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar` и `archive/christmas-collection-2.0.1.jar`.
+- Текущая сборка: `christmas-collection-2.0.2.jar` в корне репозитория.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
-- Следующее изменение кода или ресурсов выпускается как `2.0.2`, затем `2.0.3` и далее.
+- Следующее изменение кода или ресурсов выпускается как `2.0.3`, затем `2.0.4` и далее.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
 - Предыдущие JAR сохраняются под уникальными именами в папке `archive/`, чтобы их можно было скачать отдельно.
@@ -17,7 +17,7 @@
 
 | Тип | Количество | Статус игрового тестирования |
 |---|---:|---|
-| Копии блоков | **91** | 17 шалкербоксов визуально проверены; остальные 74 ожидают проверки |
+| Копии блоков | **91** | 26 блоков прошли базовую игровую проверку (17 шалкербоксов и 9 видов листвы); остальные 65 ожидают проверки |
 | Отдельные копии предметов из `ModItems` | **34** | Ожидают проверки |
 | Block-item для копий блоков | Создаётся автоматически, когда у исходного ванильного блока есть предмет | Проверяется вместе с соответствующим блоком |
 
@@ -29,15 +29,17 @@
 
 ### Листва
 
-- [ ] `minecraft:oak_leaves` → `christmas_leaves:christmas_oak_leaves`
-- [ ] `minecraft:spruce_leaves` → `christmas_leaves:christmas_spruce_leaves`
-- [ ] `minecraft:birch_leaves` → `christmas_leaves:christmas_birch_leaves`
-- [ ] `minecraft:jungle_leaves` → `christmas_leaves:christmas_jungle_leaves`
-- [ ] `minecraft:acacia_leaves` → `christmas_leaves:christmas_acacia_leaves`
-- [ ] `minecraft:dark_oak_leaves` → `christmas_leaves:christmas_dark_oak_leaves`
-- [ ] `minecraft:mangrove_leaves` → `christmas_leaves:christmas_mangrove_leaves`
-- [ ] `minecraft:cherry_leaves` → `christmas_leaves:christmas_cherry_leaves`
-- [ ] `minecraft:pale_oak_leaves` → `christmas_leaves:christmas_pale_oak_leaves`
+- [x] `minecraft:oak_leaves` → `christmas_leaves:christmas_oak_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:spruce_leaves` → `christmas_leaves:christmas_spruce_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:birch_leaves` → `christmas_leaves:christmas_birch_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:jungle_leaves` → `christmas_leaves:christmas_jungle_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:acacia_leaves` → `christmas_leaves:christmas_acacia_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:dark_oak_leaves` → `christmas_leaves:christmas_dark_oak_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:mangrove_leaves` → `christmas_leaves:christmas_mangrove_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:cherry_leaves` → `christmas_leaves:christmas_cherry_leaves` — проверены внешний вид, добыча, горение и распад листвы
+- [x] `minecraft:pale_oak_leaves` → `christmas_leaves:christmas_pale_oak_leaves` — проверены внешний вид, добыча, горение и распад листвы
+
+Пользователь подтвердил базовую проверку всех девяти вариантов: внешний вид соответствует ожидаемому, ножницы дают сам блок, обычное разрушение — дроп, горение и распад работают как у ванильной листвы. Отдельная проверка нового дропа рождественских саженцев после установки версии 2.0.2 остаётся ожидающей.
 
 ### Саженцы
 
@@ -187,6 +189,13 @@
 - [ ] `minecraft:slime_spawn_egg` → `christmas_leaves:christmas_slime_spawn_egg`
 
 ## 3. Дополнительные реализации и ресурсы
+
+### Листва и выпадение саженцев
+
+- Для восьми видов листвы дроп саженца перенаправлен на соответствующий предмет `christmas_leaves:christmas_*_sapling`; ванильные шансы, Fortune и остальные условия loot table сохранены.
+- Мангровая листва не получает саженец: в ванильной таблице Minecraft 26.3 для неё саженец не предусмотрен, остаётся ванильное выпадение палок.
+- [ ] В игре проверить, что восемь видов листвы действительно выбрасывают соответствующие рождественские саженцы.
+- Естественная генерация рождественской листвы пока не подключена и рассматривается как отдельная запланированная задача, а не дефект уже проверенных блоков.
 
 ### Шалкербоксы
 

@@ -95,9 +95,9 @@ def validate_cem_geometry():
     expected_faces = {
         "UP": ("DOWN", "v0, v1, v5, v4"),
         "DOWN": ("UP", "v7, v6, v2, v3"),
-        "WEST": ("EAST", "v5, v1, v2, v6"),
+        "WEST": ("EAST", "v0, v4, v7, v3"),
         "NORTH": ("NORTH", "v1, v0, v3, v2"),
-        "EAST": ("WEST", "v0, v4, v7, v3"),
+        "EAST": ("WEST", "v5, v1, v2, v6"),
         "SOUTH": ("SOUTH", "v4, v5, v6, v7"),
     }
 

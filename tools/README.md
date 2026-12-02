@@ -11,7 +11,8 @@ After ordinary resources are generated, `add_chest_mining_tags.py` merges the Ch
 
 Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.
 - `add_flower_recipes.py` creates the 12 shapeless recipes that combine one snowball with the matching vanilla flower to craft its Christmas copy.
-- `add_transmute_recipes.py` creates visible shapeless 1:1 conversions in both directions for every not-yet-tested Christmas copy with a standalone item: 39 block items and 34 standalone items (146 recipes). The block-only `potted_spruce_sapling` has no item form and is skipped. The cocoa block shares its vanilla item with cocoa beans, so its forward conversion uses the Christmas cocoa-bean item to avoid an ambiguous recipe.
+- `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed display names for all 91 block copies and 34 registered item IDs.
+- `add_transmute_recipes.py` creates visible shapeless conversions in both directions for every not-yet-tested copy with a unique standalone item: 39 block items and 33 other items (144 recipes). `potted_spruce_sapling` is block-only and is skipped. The cocoa block and cocoa beans share one `christmas_cocoa_beans` BlockItem, so no duplicate cocoa item or recipe is generated. The forward conversion adds a snowball for cocoa beans, sugar cane, slime blocks, peonies, lilacs, rose bushes, sunflowers and wildflowers because those vanilla items already have single-input crafting recipes. Reverse conversions remain 1:1.
 - `set_flower_names.py` applies the Russian 26.3 flower names with the Christmas prefix.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:

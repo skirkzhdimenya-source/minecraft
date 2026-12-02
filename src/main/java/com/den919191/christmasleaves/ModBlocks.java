@@ -144,7 +144,7 @@ public final class ModBlocks {
 
             Item.Properties itemProperties = ItemCloner.copyProperties(originalItem, pair.item());
             if (!"cocoa".equals(vanillaId)) {
-                itemProperties.useBlockDescriptionPrefix();
+                itemProperties = itemProperties.useBlockDescriptionPrefix();
             }
             Item blockItem;
             try {

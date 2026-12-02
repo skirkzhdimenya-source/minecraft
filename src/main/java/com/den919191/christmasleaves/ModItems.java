@@ -48,6 +48,13 @@ public final class ModItems {
 
         try {
             Identifier id = ChristmasLeaves.id("christmas_" + vanillaId);
+            if ("cocoa_beans".equals(vanillaId)) {
+                Item existing = BuiltInRegistries.ITEM.getValue(id);
+                if (existing != null && existing != Items.AIR) {
+                    LOGGER.info("Reusing the Christmas cocoa block item as the only Christmas cocoa beans item");
+                    return;
+                }
+            }
             ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
             Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
             Item copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);

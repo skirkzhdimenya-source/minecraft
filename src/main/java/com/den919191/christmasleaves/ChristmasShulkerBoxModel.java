@@ -219,6 +219,54 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
             float width, float height, float depth
         ) {
             super(46, 56, x, y, z, width, height, depth, EnumSet.allOf(Direction.class));
+
+            float x2 = x + width;
+            float y2 = y + height;
+            float z2 = z + depth;
+
+            ModelPart.Vertex v0 = vertex(x, y, z);
+            ModelPart.Vertex v1 = vertex(x2, y, z);
+            ModelPart.Vertex v2 = vertex(x2, y2, z);
+            ModelPart.Vertex v3 = vertex(x, y2, z);
+            ModelPart.Vertex v4 = vertex(x, y, z2);
+            ModelPart.Vertex v5 = vertex(x2, y, z2);
+            ModelPart.Vertex v6 = vertex(x2, y2, z2);
+            ModelPart.Vertex v7 = vertex(x, y2, z2);
+
+            float u0 = 46.0F;
+            float u1 = u0 + depth;
+            float u2 = u1 + width;
+            float u3 = u2 + width;
+            float u4 = u3 + depth;
+            float u5 = u4 + width;
+            float v0u = 56.0F;
+            float v1u = v0u + depth;
+            float v2u = v1u + height;
+
+            this.polygons[0] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v5, v4, v0, v1},
+                u1, v0u, u2, v1u, 64.0F, 64.0F, false, Direction.DOWN
+            );
+            this.polygons[1] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v2, v3, v7, v6},
+                u2, v1u, u3, v0u, 64.0F, 64.0F, false, Direction.UP
+            );
+            this.polygons[2] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v0, v4, v7, v3},
+                u1, v1u, u0, v2u, 64.0F, 64.0F, false, Direction.WEST
+            );
+            this.polygons[3] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v1, v0, v3, v2},
+                u1, v1u, u2, v2u, 64.0F, 64.0F, false, Direction.NORTH
+            );
+            this.polygons[4] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v5, v1, v2, v6},
+                u2, v1u, u4, v2u, 64.0F, 64.0F, false, Direction.EAST
+            );
+            this.polygons[5] = new ModelPart.Polygon(
+                new ModelPart.Vertex[]{v4, v5, v6, v7},
+                u4, v1u, u5, v2u, 64.0F, 64.0F, false, Direction.SOUTH
+            );
         }
     }
 

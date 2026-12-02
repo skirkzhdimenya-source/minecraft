@@ -116,6 +116,9 @@ jobs:
           runpy.run_path("tools/generate_pack_resources.py", run_name="__main__")
           PY
 
+      - name: Route cocoa plant drops to the unified Christmas cocoa beans item
+        run: python3 tools/normalize_cocoa_loot.py --data src/generated/resources/data
+
       - name: Add Christmas chests to vanilla mining tags
         run: python3 tools/add_chest_mining_tags.py --data src/generated/resources/data
 

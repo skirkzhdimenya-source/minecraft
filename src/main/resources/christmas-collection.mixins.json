@@ -7,7 +7,6 @@
     "SaplingBlockMixin",
     "TreeFeatureMixin",
     "EnderChestBlockEntityMixin",
-    "SpreadingSnowyBlockAccessor",
     "SpreadingSnowyBlockMixin",
     "ShapelessRecipeMixin"
   ],

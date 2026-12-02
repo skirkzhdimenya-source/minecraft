@@ -159,7 +159,7 @@ jobs:
         run: python3 tools/preflight.py server
 
       - name: Archive previous root JARs
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
           mkdir -p archive
           built_jar="$(basename build/libs/christmas-collection-2.0.3.jar)"
@@ -170,11 +170,11 @@ jobs:
           done
 
       - name: Copy JAR to repository root
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: cp build/libs/christmas-collection-2.0.3.jar ./christmas-collection-2.0.3.jar
 
       - name: Commit JAR to repository
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "Add compiled Christmas Collection 2.0.3 jar"

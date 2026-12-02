@@ -13,10 +13,21 @@ MOD_ID = "christmas_leaves"
 BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
 SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
-TRANSMUTE_SHARED_ITEM_BLOCKS = {
+TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
 TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
+TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS = {"cocoa_beans"}
+TRANSMUTE_SINGLE_INPUT_VANILLA_RECIPES = {
+    "cocoa_beans",
+    "sugar_cane",
+    "slime_block",
+    "sunflower",
+    "wildflowers",
+    "peony",
+    "lilac",
+    "rose_bush",
+}
 LEAF_SAPLING_DROPS = {
     "oak_leaves": "oak_sapling",
     "spruce_leaves": "spruce_sapling",
@@ -99,34 +110,53 @@ def java_array(source, name):
 def transmute_recipe_specs(block_ids, item_ids):
     specs = {}
 
-    def add(name, ingredient, result):
+    def add(name, ingredients, result):
         specs[f"00_transmute_{name}.json"] = {
             "type": "minecraft:crafting_shapeless",
             "category": "misc",
             "group": f"{MOD_ID}:transmute_{name}",
-            "ingredients": [ingredient],
+            "ingredients": ingredients,
             "result": {"id": result, "count": 1},
         }
+
+    def forward_ingredients(vanilla_item):
+        ingredients = []
+        if vanilla_item in TRANSMUTE_SINGLE_INPUT_VANILLA_RECIPES:
+            ingredients.append("minecraft:snowball")
+        ingredients.append(f"minecraft:{vanilla_item}")
+        return ingredients
 
     for block_id in block_ids:
         if block_id in TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM:
             continue
-        vanilla_item = TRANSMUTE_SHARED_ITEM_BLOCKS.get(block_id, block_id)
-        christmas_item = f"{MOD_ID}:christmas_{block_id}"
-        if block_id not in TRANSMUTE_SHARED_ITEM_BLOCKS:
-            name = f"block_{block_id}_to_christmas"
-            add(name, f"minecraft:{vanilla_item}", christmas_item)
-        name = f"block_{block_id}_to_vanilla"
-        add(name, christmas_item, f"minecraft:{vanilla_item}")
-        if block_id in TRANSMUTE_SHARED_ITEM_BLOCKS:
-            source_item = f"{MOD_ID}:christmas_{TRANSMUTE_SHARED_ITEM_BLOCKS[block_id]}"
-            add(f"block_{block_id}_from_shared_item_copy", source_item, christmas_item)
+        vanilla_item = TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)
+        christmas_item = f"{MOD_ID}:christmas_{TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(block_id, block_id)}"
+        add(
+            f"block_{block_id}_to_christmas",
+            forward_ingredients(vanilla_item),
+            christmas_item,
+        )
+        add(
+            f"block_{block_id}_to_vanilla",
+            [christmas_item],
+            f"minecraft:{vanilla_item}",
+        )
 
     for item_id in item_ids:
+        if item_id in TRANSMUTE_ITEMS_SHARED_WITH_BLOCKS:
+            continue
         vanilla_item = f"minecraft:{item_id}"
         christmas_item = f"{MOD_ID}:christmas_{item_id}"
-        add(f"item_{item_id}_to_christmas", vanilla_item, christmas_item)
-        add(f"item_{item_id}_to_vanilla", christmas_item, vanilla_item)
+        add(
+            f"item_{item_id}_to_christmas",
+            forward_ingredients(item_id),
+            christmas_item,
+        )
+        add(
+            f"item_{item_id}_to_vanilla",
+            [christmas_item],
+            vanilla_item,
+        )
 
     return specs
 
@@ -169,8 +199,11 @@ def validate(args):
         custom_id = f"christmas_{vanilla_id}"
         require((blockstates / f"{custom_id}.json").is_file(), f"Missing blockstate: {custom_id}")
         require((loot_tables / f"{custom_id}.json").is_file(), f"Missing loot table: {custom_id}")
-        require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
-                f"Missing registered block item model: {custom_id}")
+        block_item_id = TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES.get(vanilla_id, vanilla_id)
+        block_item_model_id = f"christmas_{block_item_id}"
+        require((item_defs / f"{block_item_model_id}.json").is_file()
+                or (item_models / f"{block_item_model_id}.json").is_file(),
+                f"Missing registered block item model: {block_item_model_id}")
         state = json_file(blockstates / f"{custom_id}.json")
         models = [node["model"] for node in nested(state) if isinstance(node.get("model"), str)]
         require(bool(models), f"Blockstate has no model: {custom_id}")
@@ -398,8 +431,15 @@ def check_jar(args):
         }
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.9.jar",
-                "Built JAR does not use the christmas-collection 2.0.9 release artifact name")
+        require(jar.name == "christmas-collection-2.0.10.jar",
+                "Built JAR does not use the christmas-collection 2.0.10 release artifact name")
+        cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
+        require(cocoa_item_definition in names,
+                "Built JAR is missing the canonical Christmas cocoa beans item definition")
+        require(f"assets/{MOD_ID}/items/christmas_cocoa.json" not in names,
+                "Built JAR still contains the duplicate Christmas cocoa item definition")
+        require(f"assets/{MOD_ID}/models/item/christmas_cocoa.json" not in names,
+                "Built JAR still contains the duplicate Christmas cocoa item model")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

@@ -92,8 +92,8 @@ def validate(assets):
                 f"Missing or invalid PNG: {texture}",
             )
         require(
-            particle_texture.read_bytes() == entity_texture.read_bytes(),
-            f"Block particle texture does not match the base shulker-box texture: {item_id}",
+            particle_texture.read_bytes() == alternate_texture.read_bytes(),
+            f"Block particle texture does not match the selected Random Entities variant: {item_id}",
         )
 
         item_definition = load_json(assets / MOD_ID / "items" / f"{item_id}.json")

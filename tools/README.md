@@ -7,6 +7,8 @@ The source pack is committed in the repository and used directly by GitHub Actio
 
 The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources and reversible crafting recipe.
 
+After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
+
 Small localization overrides run after the ordinary generator to set the Russian names of Christmas saplings and doors.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:

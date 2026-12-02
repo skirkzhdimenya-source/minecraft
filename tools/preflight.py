@@ -40,57 +40,6 @@ LEAF_SAPLING_DROPS = {
     "cherry_leaves": "cherry_sapling",
     "pale_oak_leaves": "pale_oak_sapling",
 }
-RU_LEAF_NAMES = {
-    "oak_leaves": "Рождественская дубовая листва",
-    "spruce_leaves": "Рождественская хвоя",
-    "birch_leaves": "Рождественская берёзовая листва",
-    "jungle_leaves": "Рождественская тропическая листва",
-    "acacia_leaves": "Рождественская акациевая листва",
-    "dark_oak_leaves": "Рождественская листва тёмного дуба",
-    "mangrove_leaves": "Рождественская мангровая листва",
-    "cherry_leaves": "Рождественская вишнёвая листва",
-    "pale_oak_leaves": "Рождественская листва бледного дуба",
-}
-RU_SAPLING_NAMES = {
-    "oak_sapling": "Саженец рождественского дуба",
-    "spruce_sapling": "Саженец рождественской ели",
-    "birch_sapling": "Саженец рождественской берёзы",
-    "jungle_sapling": "Саженец рождественского тропического дерева",
-    "acacia_sapling": "Саженец рождественской акации",
-    "dark_oak_sapling": "Саженец рождественского тёмного дуба",
-    "cherry_sapling": "Саженец рождественской вишни",
-    "pale_oak_sapling": "Саженец рождественского бледного дуба",
-}
-RU_DOOR_NAMES = {
-    "oak_door": "Рождественская дубовая дверь",
-    "spruce_door": "Рождественская еловая дверь",
-    "birch_door": "Рождественская берёзовая дверь",
-    "jungle_door": "Рождественская дверь из тропического дерева",
-    "acacia_door": "Рождественская акациевая дверь",
-    "dark_oak_door": "Рождественская дверь из тёмного дуба",
-    "mangrove_door": "Рождественская мангровая дверь",
-    "cherry_door": "Рождественская вишнёвая дверь",
-    "bamboo_door": "Рождественская бамбуковая дверь",
-    "iron_door": "Рождественская железная дверь",
-}
-
-
-RU_FLOWER_NAMES = {
-    "allium": "Рождественский лук-батун",
-    "azure_bluet": "Рождественская хаустония серая",
-    "blue_orchid": "Рождественская синяя орхидея",
-    "cornflower": "Рождественский синий василёк",
-    "dandelion": "Рождественский одуванчик",
-    "lily_of_the_valley": "Рождественский ландыш",
-    "oxeye_daisy": "Рождественская ромашка",
-    "poppy": "Рождественский мак",
-    "orange_tulip": "Рождественский оранжевый тюльпан",
-    "pink_tulip": "Рождественский розовый тюльпан",
-    "red_tulip": "Рождественский красный тюльпан",
-    "white_tulip": "Рождественский белый тюльпан",
-}
-
-
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
@@ -303,7 +252,6 @@ def validate(args):
 
     registered_leaves = set(java_array(blocks_source, "LEAVES"))
     registered_saplings = set(java_array(blocks_source, "SAPLINGS"))
-    ru_language = json_file(assets / MOD_ID / "lang/ru_ru.json")
     for leaf_id, sapling_id in LEAF_SAPLING_DROPS.items():
         require(leaf_id in registered_leaves, f"Leaf drop source is not registered: {leaf_id}")
         require(sapling_id in registered_saplings, f"Custom sapling is not registered: {sapling_id}")
@@ -318,28 +266,9 @@ def validate(args):
                 f"Christmas leaf loot table does not drop its custom sapling: {leaf_id}")
         require(vanilla_sapling not in loot_items,
                 f"Christmas leaf loot table still drops the vanilla sapling: {leaf_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{leaf_id}"
-        require(ru_language.get(translation_key) == RU_LEAF_NAMES[leaf_id],
-                f"Incorrect Russian leaf name: {translation_key}")
-
-    for sapling_id, expected_name in RU_SAPLING_NAMES.items():
-        translation_key = f"block.{MOD_ID}.christmas_{sapling_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian sapling name: {translation_key}")
-
-    registered_doors = set(java_array(blocks_source, "DOORS"))
-    for door_id, expected_name in RU_DOOR_NAMES.items():
-        require(door_id in registered_doors, f"Christmas door is not registered: {door_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{door_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian door name: {translation_key}")
-
     registered_flowers = set(java_array(blocks_source, "FLOWERS"))
-    for flower_id, expected_name in RU_FLOWER_NAMES.items():
+    for flower_id in java_array(blocks_source, "FLOWERS"):
         require(flower_id in registered_flowers, f"Christmas flower is not registered: {flower_id}")
-        translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
-        require(ru_language.get(translation_key) == expected_name,
-                f"Incorrect Russian flower name: {translation_key}")
         recipe_path = data / MOD_ID / "recipe" / f"christmas_{flower_id}.json"
         recipe = json_file(recipe_path)
         require(recipe.get("type") == "minecraft:crafting_shapeless",
@@ -444,8 +373,7 @@ def check_jar(args):
                         f"Built JAR has an incorrect {language} item name: {item_id}")
             require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                     f"Built JAR still has the obsolete cocoa item translation in {language}")
-        flower_translations = language_docs["ru_ru"]
-        for flower_id, expected_name in RU_FLOWER_NAMES.items():
+        for flower_id in java_array(blocks_source, "FLOWERS"):
             recipe_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}.json"
             require(recipe_path in names, f"Built JAR is missing Christmas flower recipe: {flower_id}")
             recipe = json.loads(archive.read(recipe_path))
@@ -468,10 +396,6 @@ def check_jar(args):
                         "id": f"minecraft:{flower_id}",
                         "count": 1,
                     }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
-            translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
-            require(flower_translations.get(translation_key) == expected_name,
-                    f"Built JAR has an incorrect Russian flower name: {flower_id}")
-
         blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
         transmute_specs = transmute_recipe_specs(

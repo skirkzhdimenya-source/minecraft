@@ -2,7 +2,9 @@ package com.den919191.christmasleaves;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -13,12 +15,20 @@ import net.minecraft.world.level.block.Block;
 
 public final class ModTransmute {
     private static final Map<Item, Item> COUNTERPARTS = new HashMap<>();
+    private static final Set<Item> CHRISTMAS_ITEMS = new HashSet<>();
+    private static final String[] DYEABLE_BUNDLES = {
+        "bundle", "white_bundle", "orange_bundle", "magenta_bundle", "light_blue_bundle",
+        "yellow_bundle", "lime_bundle", "pink_bundle", "gray_bundle", "light_gray_bundle",
+        "cyan_bundle", "purple_bundle", "blue_bundle", "brown_bundle", "green_bundle",
+        "red_bundle", "black_bundle"
+    };
 
     public static void initialize() {
         registerBlockPairs(ModBlocks.LEAVES);
         registerBlockPairs(ModBlocks.DOORS);
         registerBlockPairs(ModBlocks.CHESTS);
         registerBlockPairs(ModBlocks.SHULKER_BOXES);
+        registerItemPairs(DYEABLE_BUNDLES);
     }
 
     private static void registerBlockPairs(String[] vanillaIds) {
@@ -32,14 +42,29 @@ public final class ModTransmute {
         }
     }
 
+    private static void registerItemPairs(String[] vanillaIds) {
+        for (String vanillaId : vanillaIds) {
+            Item original = BuiltInRegistries.ITEM.getValue(
+                Identifier.fromNamespaceAndPath("minecraft", vanillaId)
+            );
+            Item christmas = ModItems.getChristmasItem(vanillaId);
+            addPair(original, christmas);
+        }
+    }
+
     private static void addPair(Item original, Item christmas) {
         if (original == null || original == Items.AIR || christmas == null) return;
         COUNTERPARTS.put(original, christmas);
         COUNTERPARTS.put(christmas, original);
+        CHRISTMAS_ITEMS.add(christmas);
     }
 
     public static Item getCounterpart(Item item) {
         return COUNTERPARTS.get(item);
+    }
+
+    public static boolean isChristmasCopy(Item item) {
+        return CHRISTMAS_ITEMS.contains(item);
     }
 
     public static boolean canTransmute(ItemStack stack) {

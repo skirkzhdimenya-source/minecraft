@@ -32,8 +32,8 @@ python3 tools/validate_chest_assets.py --assets src/generated/resources/assets
 The recipe and localization generators run after the ordinary resources, block-entity assets and aliases are generated:
 
 ```bash
+python3 tools/normalize_cocoa_loot.py --data src/generated/resources/data
 python3 tools/add_flower_recipes.py --data src/generated/resources/data
 python3 tools/add_transmute_recipes.py --data src/generated/resources/data
 python3 tools/set_christmas_names.py
-python3 tools/normalize_cocoa_loot.py --data src/generated/resources/data
 ```

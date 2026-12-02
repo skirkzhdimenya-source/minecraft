@@ -51,6 +51,6 @@ base {
     archivesName = 'christmas-collection'
 }
 
-tasks.named('remapJar') {
+tasks.matching { it.name == 'remapJar' }.configureEach {
     archiveVersion.set(providers.gradleProperty('release_jar_version'))
 }

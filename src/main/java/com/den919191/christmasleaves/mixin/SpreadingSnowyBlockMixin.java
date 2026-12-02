@@ -15,7 +15,7 @@ public abstract class SpreadingSnowyBlockMixin {
         method = "randomTick",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z"
+            target = "Lnet/minecraft/core/TypedInstance;is(Ljava/lang/Object;)Z"
         )
     )
     private boolean christmas$acceptBothDirtVariants(BlockState targetState, Block expectedBase) {

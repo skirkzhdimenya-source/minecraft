@@ -29,6 +29,29 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def validate_sodium_custom_cube():
+    model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
+    source = model_path.read_text(encoding="utf-8")
+
+    require(
+        "private static final class CemFaceCube extends ModelPart.Cube" in source,
+        "Custom CEM faces must use CemFaceCube rather than mutating vanilla Cube polygons",
+    )
+    require(
+        "public void compile(" in source and "for (ModelPart.Polygon polygon : this.polygons)" in source,
+        "CemFaceCube must override compile() and render its actual custom polygons",
+    )
+    require(
+        "pose.transformNormal(polygon.normal(), scratch)" in source
+        and ("builder.addVertex(" in source or "vertexConsumer.addVertex(" in source),
+        "CemFaceCube compile() must emit transformed positions, normals, light, overlay and UVs",
+    )
+    require(
+        "result.add(new CemFaceCube(" in source,
+        "Custom CEM faces are not being created with the Sodium-compatible cube subclass",
+    )
+
+
 def validate_shulker_box_root_pivots():
     model_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxModel.java"
     renderer_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/ChristmasShulkerBoxRenderer.java"
@@ -108,6 +131,7 @@ def validate(assets):
     validate_cem_geometry()
     validate_cem_bow_transforms()
     validate_shulker_box_root_pivots()
+    validate_sodium_custom_cube()
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
     expected_sprites = {
         sprite

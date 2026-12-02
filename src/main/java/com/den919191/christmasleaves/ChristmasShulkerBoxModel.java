@@ -7,10 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 public final class ChristmasShulkerBoxModel extends Model<Float> {
     private final ModelPart lid;
@@ -136,17 +140,68 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
             );
             float[] uv = entry.getValue();
 
-            ModelPart.Cube cube = new ModelPart.Cube(
+            result.add(new CemFaceCube(
+                x, y, z, width, height, depth,
+                renderFace, vertices, uv
+            ));
+        }
+        return result;
+    }
+
+    /**
+     * Custom CEM face cuboid.
+     *
+     * Sodium snapshots the vanilla Cube constructor arguments into its own
+     * ModelCuboid. Overriding compile() ensures both vanilla and Sodium use the
+     * custom CEM polygons and UVs stored on this cube.
+     */
+    private static final class CemFaceCube extends ModelPart.Cube {
+        private CemFaceCube(
+            float x, float y, float z,
+            float width, float height, float depth,
+            Direction renderFace,
+            ModelPart.Vertex[] vertices,
+            float[] uv
+        ) {
+            super(
                 0, 0, x, y, z, width, height, depth,
                 0.0F, 0.0F, 0.0F, false, 64.0F, 64.0F, Set.of(renderFace)
             );
-            cube.polygons[0] = new ModelPart.Polygon(
+            this.polygons[0] = new ModelPart.Polygon(
                 vertices, uv[0], uv[1], uv[2], uv[3],
                 64.0F, 64.0F, false, renderFace
             );
-            result.add(cube);
         }
-        return result;
+
+        @Override
+        public void compile(
+            PoseStack.Pose pose,
+            VertexConsumer builder,
+            int lightCoords,
+            int overlayCoords,
+            int color
+        ) {
+            Matrix4f matrix = pose.pose();
+            Vector3f scratch = new Vector3f();
+
+            for (ModelPart.Polygon polygon : this.polygons) {
+                Vector3f normal = pose.transformNormal(polygon.normal(), scratch);
+                float nx = normal.x();
+                float ny = normal.y();
+                float nz = normal.z();
+
+                for (ModelPart.Vertex vertex : polygon.vertices()) {
+                    Vector3f position = matrix.transformPosition(
+                        vertex.worldX(), vertex.worldY(), vertex.worldZ(), scratch
+                    );
+                    builder.addVertex(
+                        position.x(), position.y(), position.z(),
+                        color, vertex.u(), vertex.v(),
+                        overlayCoords, lightCoords, nx, ny, nz
+                    );
+                }
+            }
+        }
     }
 
     private static ModelPart.Vertex vertex(float x, float y, float z) {

@@ -16,7 +16,7 @@ BLOCKS_WITH_SHARED_ITEM = set(VANILLA_ITEM_OVERRIDES)
 
 def java_array(source, name):
     match = re.search(
-        rf"public static final String\\[\\] {re.escape(name)}\\s*=\\s*\\{{(.*?)\\}};",
+        rf"public static final String\[\] {re.escape(name)}\s*=\s*\{{(.*?)\}};",
         source,
         re.S,
     )
@@ -25,11 +25,11 @@ def java_array(source, name):
     return re.findall(r'"([a-z0-9_]+)"', match.group(1))
 
 
-def recipe(ingredient, result):
+def recipe(name, ingredient, result):
     return {
         "type": "minecraft:crafting_shapeless",
         "category": "misc",
-        "group": f"{MOD_ID}:transmute",
+        "group": f"{MOD_ID}:transmute_{name}",
         "ingredients": [ingredient],
         "result": {
             "id": result,
@@ -41,7 +41,7 @@ def recipe(ingredient, result):
 def write_recipe(recipe_dir, name, ingredient, result):
     path = recipe_dir / f"00_transmute_{name}.json"
     path.write_text(
-        json.dumps(recipe(ingredient, result), ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(recipe(name, ingredient, result), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
@@ -54,6 +54,9 @@ def main():
     recipe_dir = data_dir / MOD_ID / "recipe"
     recipe_dir.mkdir(parents=True, exist_ok=True)
 
+    for stale_recipe in recipe_dir.glob("00_transmute_*.json"):
+        stale_recipe.unlink()
+
     blocks_source = (JAVA_DIR / "ModBlocks.java").read_text(encoding="utf-8")
     items_source = (JAVA_DIR / "ModItems.java").read_text(encoding="utf-8")
     block_ids = java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS")
@@ -65,17 +68,19 @@ def main():
         christmas_item = f"{MOD_ID}:christmas_{block_id}"
 
         if block_id not in BLOCKS_WITH_SHARED_ITEM:
+            name = f"block_{block_id}_to_christmas"
             write_recipe(
                 recipe_dir,
-                f"block_{block_id}_to_christmas",
+                name,
                 f"minecraft:{vanilla_item}",
                 christmas_item,
             )
             written += 1
 
+        name = f"block_{block_id}_to_vanilla"
         write_recipe(
             recipe_dir,
-            f"block_{block_id}_to_vanilla",
+            name,
             christmas_item,
             f"minecraft:{vanilla_item}",
         )
@@ -107,5 +112,5 @@ def main():
     )
 
 
-if __written__ == "__main__":
+if __name__ == "__main__":
     main()

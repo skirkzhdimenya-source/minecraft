@@ -361,6 +361,7 @@ def check_jar(args):
             for language in ("en_us", "ru_ru")
         }
         name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
+        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         for language, name_index in (("en_us", 0), ("ru_ru", 1)):
             lang = language_docs[language]
             for block_id, display_names in name_maps["BLOCK_NAMES"].items():
@@ -396,7 +397,6 @@ def check_jar(args):
                         "id": f"minecraft:{flower_id}",
                         "count": 1,
                     }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
-        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
         transmute_specs = transmute_recipe_specs(
             java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),

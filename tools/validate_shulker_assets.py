@@ -62,6 +62,25 @@ def validate_sodium_custom_cube():
         "new CemTexturedCube(" in ribbon_method,
         "CEM ribbon boxes must use the same Sodium-safe compile path as the body and lid",
     )
+    textured_cube = source.split("private static final class CemTexturedCube", 1)[1].split(
+        "private static ModelPart.Vertex vertex", 1
+    )[0]
+    require(
+        textured_cube.count("this.polygons[") == 6,
+        "CEM texture-offset ribbon cubes must explicitly build all six EMF-compatible polygons",
+    )
+    for vertex_order in (
+        "new ModelPart.Vertex[]{v5, v4, v0, v1}",
+        "new ModelPart.Vertex[]{v2, v3, v7, v6}",
+        "new ModelPart.Vertex[]{v0, v4, v7, v3}",
+        "new ModelPart.Vertex[]{v1, v0, v3, v2}",
+        "new ModelPart.Vertex[]{v5, v1, v2, v6}",
+        "new ModelPart.Vertex[]{v4, v5, v6, v7}",
+    ):
+        require(
+            vertex_order in textured_cube,
+            f"CEM texture-offset ribbon face does not match EMF vertex order: {vertex_order}",
+        )
 
 
 def validate_shulker_box_root_pivots():

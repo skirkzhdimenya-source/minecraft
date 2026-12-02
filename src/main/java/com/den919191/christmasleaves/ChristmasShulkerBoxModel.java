@@ -192,7 +192,10 @@ public final class ChristmasShulkerBoxModel extends Model<Float> {
 
                 for (ModelPart.Vertex vertex : polygon.vertices()) {
                     Vector3f position = matrix.transformPosition(
-                        vertex.worldX(), vertex.worldY(), vertex.worldZ(), scratch
+                        vertex.worldX() / 16.0F,
+                        vertex.worldY() / 16.0F,
+                        vertex.worldZ() / 16.0F,
+                        scratch
                     );
                     builder.addVertex(
                         position.x(), position.y(), position.z(),

@@ -79,7 +79,7 @@ BLOCK_NAMES = {
     "mycelium": ("Christmas Mycelium", "Рождественский мицелий"),
     "podzol": ("Christmas Podzol", "Рождественский подзол"),
     "dirt_path": ("Christmas Dirt Path", "Рождественская грунтовая тропинка"),
-    "grass_block": ("Christmas Grass Block", "Рождественный дёрн"),
+    "grass_block": ("Christmas Grass Block", "Рождественский дёрн"),
     "fern": ("Christmas Fern", "Рождественский папоротник"),
     "short_grass": ("Christmas Short Grass", "Рождественская низкая трава"),
     "tall_grass": ("Christmas Tall Grass", "Рождественская высокая трава"),

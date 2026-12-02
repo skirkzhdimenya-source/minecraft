@@ -190,18 +190,29 @@ def check_jar(args):
         bad = archive.testzip()
         require(bad is None, f"Corrupt JAR entry: {bad}")
         names = set(archive.namelist())
-        for required in ("fabric.mod.json", f"data/{MOD_ID}/recipe/transmute.json",
-                         f"assets/{MOD_ID}/lang/en_us.json", f"assets/{MOD_ID}/lang/ru_ru.json",
-                         "christmas-collection.mixins.json",
-                         "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class"):
+        for required in (
+            "fabric.mod.json",
+            f"data/{MOD_ID}/recipe/transmute.json",
+            f"assets/{MOD_ID}/lang/en_us.json",
+            f"assets/{MOD_ID}/lang/ru_ru.json",
+            "christmas-collection.mixins.json",
+            "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
+            "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
+            "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
+            "com/den919191/christmasleaves/TreeFoliageReplacement.class",
+        ):
             require(required in names, f"Built JAR is missing {required}")
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
         require("christmas-collection.mixins.json" in meta.get("mixins", []),
-                "Built JAR does not register its shulker title mixin")
-        require(jar.name == "christmas-collection-2.0.2.jar",
-                "Built JAR does not use the christmas-collection 2.0.2 release artifact name")
+                "Built JAR does not register the mixin configuration")
+        mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
+        required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin"}
+        require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
+                "Built JAR does not register all required mixins")
+        require(jar.name == "christmas-collection-2.0.3.jar",
+                "Built JAR does not use the christmas-collection 2.0.3 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

@@ -2,6 +2,7 @@ import argparse
 import json
 import queue
 import re
+import runpy
 import subprocess
 import threading
 import time
@@ -275,6 +276,20 @@ def validate(args):
             lang = json_file(assets / MOD_ID / f"lang/{language}.json")
             require(isinstance(lang.get(key), str) and lang[key].strip(), f"Missing {language} translation: {key}")
 
+    name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
+    for language, name_index in (("en_us", 0), ("ru_ru", 1)):
+        lang = json_file(assets / MOD_ID / f"lang/{language}.json")
+        for block_id in block_ids:
+            key = f"block.{MOD_ID}.christmas_{block_id}"
+            require(lang.get(key) == name_maps["BLOCK_NAMES"][block_id][name_index],
+                    f"Incorrect {language} display name: {key}")
+        for item_id in item_ids:
+            key = f"item.{MOD_ID}.christmas_{item_id}"
+            require(lang.get(key) == name_maps["ITEM_NAMES"][item_id][name_index],
+                    f"Incorrect {language} display name: {key}")
+        require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
+                f"Obsolete duplicate cocoa item translation remains in {language}")
+
     registered_leaves = set(java_array(blocks_source, "LEAVES"))
     registered_saplings = set(java_array(blocks_source, "SAPLINGS"))
     ru_language = json_file(assets / MOD_ID / "lang/ru_ru.json")
@@ -329,6 +344,17 @@ def validate(args):
             "count": 1,
         }, f"Christmas flower recipe has an incorrect result: {flower_id}")
 
+        reverse_recipe_path = data / MOD_ID / "recipe" / f"christmas_{flower_id}_to_vanilla.json"
+        reverse_recipe = json_file(reverse_recipe_path)
+        require(reverse_recipe.get("type") == "minecraft:crafting_shapeless",
+                f"Christmas flower reverse recipe is not shapeless: {flower_id}")
+        require(reverse_recipe.get("ingredients") == [f"{MOD_ID}:christmas_{flower_id}"],
+                f"Christmas flower reverse recipe has incorrect ingredients: {flower_id}")
+        require(reverse_recipe.get("result") == {
+            "id": f"minecraft:{flower_id}",
+            "count": 1,
+        }, f"Christmas flower reverse recipe has an incorrect result: {flower_id}")
+
     transmute_specs = transmute_recipe_specs(
         java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
         item_ids,
@@ -362,7 +388,7 @@ def validate(args):
     print(f"Validated {len(block_ids)} block copies, {unique_item_copies} standalone item copies "
           f"plus one shared cocoa block item, {model_count} custom models, "
           f"{len(json_paths)} generated JSON files and {len(png_paths)} PNGs, "
-          "plus tags/loot/atlas/translation links and recipe data")
+          "plus English/Russian names, tags/loot/atlas and recipe data")
 
 
 def check_jar(args):
@@ -390,7 +416,24 @@ def check_jar(args):
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
-        flower_translations = json.loads(archive.read(f"assets/{MOD_ID}/lang/ru_ru.json"))
+        language_docs = {
+            language: json.loads(archive.read(f"assets/{MOD_ID}/lang/{language}.json"))
+            for language in ("en_us", "ru_ru")
+        }
+        name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
+        for language, name_index in (("en_us", 0), ("ru_ru", 1)):
+            lang = language_docs[language]
+            for block_id, display_names in name_maps["BLOCK_NAMES"].items():
+                key = f"block.{MOD_ID}.christmas_{block_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} block name: {block_id}")
+            for item_id, display_names in name_maps["ITEM_NAMES"].items():
+                key = f"item.{MOD_ID}.christmas_{item_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} item name: {item_id}")
+            require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
+                    f"Built JAR still has the obsolete cocoa item translation in {language}")
+        flower_translations = language_docs["ru_ru"]
         for flower_id, expected_name in RU_FLOWER_NAMES.items():
             recipe_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}.json"
             require(recipe_path in names, f"Built JAR is missing Christmas flower recipe: {flower_id}")
@@ -404,6 +447,16 @@ def check_jar(args):
                         "id": f"{MOD_ID}:christmas_{flower_id}",
                         "count": 1,
                     }, f"Built JAR has an invalid Christmas flower recipe: {flower_id}")
+            reverse_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}_to_vanilla.json"
+            require(reverse_path in names,
+                    f"Built JAR is missing the reverse Christmas flower recipe: {flower_id}")
+            reverse_recipe = json.loads(archive.read(reverse_path))
+            require(reverse_recipe.get("type") == "minecraft:crafting_shapeless"
+                    and reverse_recipe.get("ingredients") == [f"{MOD_ID}:christmas_{flower_id}"]
+                    and reverse_recipe.get("result") == {
+                        "id": f"minecraft:{flower_id}",
+                        "count": 1,
+                    }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
             translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
             require(flower_translations.get(translation_key) == expected_name,
                     f"Built JAR has an incorrect Russian flower name: {flower_id}")

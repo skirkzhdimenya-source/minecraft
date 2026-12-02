@@ -199,7 +199,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
-            "com/den919191/christmasleaves/TreeFoliageReplacement.class",
+            "com/den919191/christmasleaves/TreeFoliageReplacement.class",\n            "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
         meta = json.loads(archive.read("fabric.mod.json"))
@@ -211,8 +211,8 @@ def check_jar(args):
         required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin"}
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.3.jar",
-                "Built JAR does not use the christmas-collection 2.0.3 release artifact name")
+        require(jar.name == "christmas-collection-2.0.4.jar",
+                "Built JAR does not use the christmas-collection 2.0.4 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

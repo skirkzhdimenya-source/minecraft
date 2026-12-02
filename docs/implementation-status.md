@@ -5,10 +5,10 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar` и `archive/christmas-collection-2.0.3.jar`.
-- Текущая сборка: `christmas-collection-2.0.4.jar` в корне репозитория.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar` и `archive/christmas-collection-2.0.4.jar`.
+- Текущая сборка: `christmas-collection-2.0.5.jar` в корне репозитория.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
-- Следующее изменение кода или ресурсов выпускается как `2.0.5`, затем `2.0.6` и далее.
+- Следующее изменение кода или ресурсов выпускается как `2.0.6`, затем `2.0.7` и далее.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
 - Предыдущие JAR сохраняются под уникальными именами в папке `archive/`, чтобы их можно было скачать отдельно.
@@ -51,6 +51,17 @@
 - [ ] `minecraft:dark_oak_sapling` → `christmas_leaves:christmas_dark_oak_sapling`
 - [ ] `minecraft:cherry_sapling` → `christmas_leaves:christmas_cherry_sapling`
 - [ ] `minecraft:pale_oak_sapling` → `christmas_leaves:christmas_pale_oak_sapling`
+
+Названия в русском интерфейсе для версии 2.0.5:
+
+- `christmas_oak_sapling` — Саженец Рождественского дуба
+- `christmas_spruce_sapling` — Саженец Рождественской ели
+- `christmas_birch_sapling` — Саженец Рождественской берёзы
+- `christmas_jungle_sapling` — Саженец Рождественского тропического дерева
+- `christmas_acacia_sapling` — Саженец Рождественской акации
+- `christmas_dark_oak_sapling` — Саженец Рождественского тёмного дуба
+- `christmas_cherry_sapling` — Саженец Рождественской вишни
+- `christmas_pale_oak_sapling` — Саженец Рождественского бледного дуба
 
 ### Проверка роста деревьев из рождественских саженцев
 

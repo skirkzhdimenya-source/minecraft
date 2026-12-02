@@ -513,10 +513,26 @@ def check_jar(args):
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")
+        cocoa_definition = json.loads(archive.read(cocoa_item_definition))
+        require(cocoa_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
+                "Built JAR maps the canonical Christmas cocoa beans item to the wrong model")
         require(f"assets/{MOD_ID}/items/christmas_cocoa.json" not in names,
                 "Built JAR still contains the duplicate Christmas cocoa item definition")
         require(f"assets/{MOD_ID}/models/item/christmas_cocoa.json" not in names,
                 "Built JAR still contains the duplicate Christmas cocoa item model")
+        cocoa_loot_path = f"data/{MOD_ID}/loot_table/blocks/christmas_cocoa.json"
+        require(cocoa_loot_path in names,
+                "Built JAR is missing the Christmas cocoa plant loot table")
+        cocoa_loot = json.loads(archive.read(cocoa_loot_path))
+        cocoa_loot_items = {
+            node["name"] for node in nested(cocoa_loot)
+            if isinstance(node.get("name"), str)
+        }
+        require(f"{MOD_ID}:christmas_cocoa_beans" in cocoa_loot_items,
+                "Built JAR cocoa plant loot does not drop the unified cocoa beans item")
+        require("minecraft:cocoa_beans" not in cocoa_loot_items
+                and f"{MOD_ID}:christmas_cocoa" not in cocoa_loot_items,
+                "Built JAR cocoa plant loot still references a vanilla or duplicate cocoa item")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

@@ -15,28 +15,27 @@ public final class ModTransmute {
     private static final Map<Item, Item> COUNTERPARTS = new HashMap<>();
 
     public static void initialize() {
-        for (Map.Entry<String, Item> entry : ModBlocks.allBlockItems().entrySet()) {
+        registerBlockPairs(ModBlocks.LEAVES);
+        registerBlockPairs(ModBlocks.DOORS);
+        registerBlockPairs(ModBlocks.CHESTS);
+        registerBlockPairs(ModBlocks.SHULKER_BOXES);
+        registerBlockPairs(ModBlocks.FLOWERS);
+    }
+
+    private static void registerBlockPairs(String[] vanillaIds) {
+        for (String vanillaId : vanillaIds) {
             Block originalBlock = BuiltInRegistries.BLOCK.getValue(
-                Identifier.fromNamespaceAndPath("minecraft", entry.getKey())
+                Identifier.fromNamespaceAndPath("minecraft", vanillaId)
             );
-            Item original = originalBlock == null ? null : originalBlock.asItem();
-            addPair(original, entry.getValue(), false);
-        }
-        for (Map.Entry<String, Item> entry : ModItems.allItems().entrySet()) {
-            Item vanilla = BuiltInRegistries.ITEM.getValue(
-                Identifier.fromNamespaceAndPath("minecraft", entry.getKey())
-            );
-            addPair(vanilla, entry.getValue(), true);
+            Item christmasItem = ModBlocks.getChristmasBlockItem(vanillaId);
+            Item originalItem = originalBlock == null ? null : originalBlock.asItem();
+            addPair(originalItem, christmasItem);
         }
     }
 
-    private static void addPair(Item original, Item christmas, boolean preferOriginal) {
+    private static void addPair(Item original, Item christmas) {
         if (original == null || original == Items.AIR || christmas == null) return;
-        if (preferOriginal) {
-            COUNTERPARTS.put(original, christmas);
-        } else {
-            COUNTERPARTS.putIfAbsent(original, christmas);
-        }
+        COUNTERPARTS.put(original, christmas);
         COUNTERPARTS.put(christmas, original);
     }
 

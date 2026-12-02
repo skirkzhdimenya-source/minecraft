@@ -327,6 +327,10 @@ def validate(assets, pack):
         "ShulkerBoxBlockEntityMixin" in mixin_config.get("mixins", []),
         "Shulker-box menu title mixin is not registered in its configuration",
     )
+    require(
+        mixin_config.get("compatibilityLevel") == "JAVA_25",
+        "Shulker-box title mixin must declare the Java 25 bytecode compatibility level",
+    )
     mixin_source_path = Path(__file__).resolve().parents[1] / "src/main/java/com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.java"
     mixin_source = mixin_source_path.read_text(encoding="utf-8")
     require(

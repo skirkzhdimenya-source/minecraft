@@ -15,8 +15,8 @@ SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lim
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
 TRANSMUTE_SHARED_ITEM_BLOCKS = {
     "cocoa": "cocoa_beans",
-    "potted_spruce_sapling": "flower_pot",
 }
+TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
 LEAF_SAPLING_DROPS = {
     "oak_leaves": "oak_sapling",
     "spruce_leaves": "spruce_sapling",
@@ -109,6 +109,8 @@ def transmute_recipe_specs(block_ids, item_ids):
         }
 
     for block_id in block_ids:
+        if block_id in TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM:
+            continue
         vanilla_item = TRANSMUTE_SHARED_ITEM_BLOCKS.get(block_id, block_id)
         christmas_item = f"{MOD_ID}:christmas_{block_id}"
         if block_id not in TRANSMUTE_SHARED_ITEM_BLOCKS:

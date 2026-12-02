@@ -350,6 +350,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
+            "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
             "com/den919191/christmasleaves/TreeFoliageReplacement.class",
@@ -429,11 +430,27 @@ def check_jar(args):
             "EnderChestBlockEntityMixin",
             "SpreadingSnowyBlockMixin",
             "ShapelessRecipeMixin",
+            "TransmuteRecipeMixin",
         }
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.10.jar",
-                "Built JAR does not use the christmas-collection 2.0.10 release artifact name")
+
+        transmute_mixin_source = (
+            ROOT / "src/main/java/com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.java"
+        ).read_text(encoding="utf-8")
+        require("@Mixin(TransmuteRecipe.class)" in transmute_mixin_source
+                and "ModTransmute.isChristmasCopy(stack.getItem())" in transmute_mixin_source
+                and "source.transmuteCopy(christmasTarget, this.result.count())" in transmute_mixin_source,
+                "Dyeing a Christmas item must preserve its custom item ID and stack components")
+        transmute_registry_source = (
+            ROOT / "src/main/java/com/den919191/christmasleaves/ModTransmute.java"
+        ).read_text(encoding="utf-8")
+        require("registerDyeableItemPairs(DYEABLE_BUNDLES)" in transmute_registry_source
+                and "DYEABLE_COUNTERPARTS.put(original, christmas)" in transmute_registry_source
+                and "CHRISTMAS_ITEMS.add(christmas)" in transmute_registry_source,
+                "Christmas stocking items are not registered for dye-preserving transmutation")
+        require(jar.name == "christmas-collection-2.0.11.jar",
+                "Built JAR does not use the christmas-collection 2.0.11 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")

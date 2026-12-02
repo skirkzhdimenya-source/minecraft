@@ -8,7 +8,8 @@
     "TreeFeatureMixin",
     "EnderChestBlockEntityMixin",
     "SpreadingSnowyBlockMixin",
-    "ShapelessRecipeMixin"
+    "ShapelessRecipeMixin",
+    "TransmuteRecipeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

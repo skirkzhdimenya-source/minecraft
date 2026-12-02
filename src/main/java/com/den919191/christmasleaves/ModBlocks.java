@@ -1,6 +1,5 @@
 package com.den919191.christmasleaves;
 
-import com.den919191.christmasleaves.mixin.SpreadingSnowyBlockAccessor;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -10,16 +9,13 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SpreadingSnowyBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
@@ -134,16 +130,6 @@ public final class ModBlocks {
             BlockItemId pair = BlockItemId.create(customIdentifier, customIdentifier);
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
             Block copy = (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
-            if ("grass_block".equals(vanillaId) || "mycelium".equals(vanillaId)) {
-                if (!(copy instanceof SpreadingSnowyBlock)) {
-                    throw new IllegalStateException("Expected a spreading snowy block for " + vanillaId);
-                }
-                ResourceKey<Block> christmasDirt = ResourceKey.create(
-                    Registries.BLOCK,
-                    ChristmasLeaves.id("christmas_dirt")
-                );
-                ((SpreadingSnowyBlockAccessor) (Object) copy).christmas$setBaseBlock(christmasDirt);
-            }
             Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
             BLOCKS.put(vanillaId, copy);
 

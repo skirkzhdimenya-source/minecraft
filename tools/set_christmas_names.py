@@ -187,6 +187,7 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Generated language file is missing: {path}")
         translations = json.loads(path.read_text(encoding="utf-8"))
+        translations.pop(f"item.{MOD_ID}.christmas_cocoa", None)
 
         apply_names(translations, "block", block_ids, BLOCK_NAMES, language)
         apply_names(translations, "item", item_ids, ITEM_NAMES, language)

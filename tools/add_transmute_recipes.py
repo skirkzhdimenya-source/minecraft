@@ -86,6 +86,12 @@ def main():
         )
         written += 1
 
+        if block_id in BLOCKS_WITH_SHARED_ITEM:
+            source_item = f"{MOD_ID}:christmas_{VANILLA_ITEM_OVERRIDES[block_id]}"
+            name = f"block_{block_id}_from_shared_item_copy"
+            write_recipe(recipe_dir, name, source_item, christmas_item)
+            written += 1
+
     for item_id in item_ids:
         vanilla_item = f"minecraft:{item_id}"
         christmas_item = f"{MOD_ID}:christmas_{item_id}"
@@ -103,12 +109,12 @@ def main():
         )
         written += 2
 
-    expected = len(block_ids) * 2 + len(item_ids) * 2 - len(BLOCKS_WITH_SHARED_ITEM)
+    expected = len(block_ids) * 2 + len(item_ids) * 2
     if written != expected:
         raise SystemExit(f"Generated {written} recipes; expected {expected}")
     print(
         f"Generated {written} one-to-one shapeless transmutation recipes "
-        f"for {len(block_ids) + len(item_ids)} unchecked copies"
+        f"for {len(block_ids) + len(item_ids)} unchecked copies and their shared-item variants"
     )
 
 

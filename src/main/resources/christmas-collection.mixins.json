@@ -6,7 +6,9 @@
     "ShulkerBoxBlockEntityMixin",
     "SaplingBlockMixin",
     "TreeFeatureMixin",
-    "EnderChestBlockEntityMixin"
+    "EnderChestBlockEntityMixin",
+    "SpreadingSnowyBlockMixin",
+    "ShapelessRecipeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -13,6 +13,10 @@ MOD_ID = "christmas_leaves"
 BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
 SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
+TRANSMUTE_SHARED_ITEM_BLOCKS = {
+    "cocoa": "cocoa_beans",
+}
+TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM = {"potted_spruce_sapling"}
 LEAF_SAPLING_DROPS = {
     "oak_leaves": "oak_sapling",
     "spruce_leaves": "spruce_sapling",
@@ -90,6 +94,41 @@ def java_array(source, name):
     match = re.search(rf"public static final String\[\] {re.escape(name)}\s*=\s*\{{(.*?)\}};", source, re.S)
     require(match is not None, f"Java registration array not found: {name}")
     return re.findall(r'"([a-z0-9_]+)"', match.group(1))
+
+
+def transmute_recipe_specs(block_ids, item_ids):
+    specs = {}
+
+    def add(name, ingredient, result):
+        specs[f"00_transmute_{name}.json"] = {
+            "type": "minecraft:crafting_shapeless",
+            "category": "misc",
+            "group": f"{MOD_ID}:transmute_{name}",
+            "ingredients": [ingredient],
+            "result": {"id": result, "count": 1},
+        }
+
+    for block_id in block_ids:
+        if block_id in TRANSMUTE_BLOCKS_WITHOUT_STANDALONE_ITEM:
+            continue
+        vanilla_item = TRANSMUTE_SHARED_ITEM_BLOCKS.get(block_id, block_id)
+        christmas_item = f"{MOD_ID}:christmas_{block_id}"
+        if block_id not in TRANSMUTE_SHARED_ITEM_BLOCKS:
+            name = f"block_{block_id}_to_christmas"
+            add(name, f"minecraft:{vanilla_item}", christmas_item)
+        name = f"block_{block_id}_to_vanilla"
+        add(name, christmas_item, f"minecraft:{vanilla_item}")
+        if block_id in TRANSMUTE_SHARED_ITEM_BLOCKS:
+            source_item = f"{MOD_ID}:christmas_{TRANSMUTE_SHARED_ITEM_BLOCKS[block_id]}"
+            add(f"block_{block_id}_from_shared_item_copy", source_item, christmas_item)
+
+    for item_id in item_ids:
+        vanilla_item = f"minecraft:{item_id}"
+        christmas_item = f"{MOD_ID}:christmas_{item_id}"
+        add(f"item_{item_id}_to_christmas", vanilla_item, christmas_item)
+        add(f"item_{item_id}_to_vanilla", christmas_item, vanilla_item)
+
+    return specs
 
 
 def nested(value):
@@ -247,6 +286,21 @@ def validate(args):
             "count": 1,
         }, f"Christmas flower recipe has an incorrect result: {flower_id}")
 
+    transmute_specs = transmute_recipe_specs(
+        java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
+        item_ids,
+    )
+    transmute_recipe_dir = data / MOD_ID / "recipe"
+    actual_transmute_recipes = {
+        path.name for path in transmute_recipe_dir.glob("00_transmute_*.json")
+    }
+    require(actual_transmute_recipes == set(transmute_specs),
+            "Generated one-to-one transmutation recipe set is incomplete or contains stale files")
+    for filename, expected_recipe in transmute_specs.items():
+        actual_recipe = json_file(transmute_recipe_dir / filename)
+        require(actual_recipe == expected_recipe,
+                f"Incorrect one-to-one transmutation recipe: {filename}")
+
     axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
     pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
     axe_tag = json_file(axe_tag_path)
@@ -282,6 +336,8 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
             "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
+            "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
+            "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
             "com/den919191/christmasleaves/TreeFoliageReplacement.class",
@@ -306,17 +362,44 @@ def check_jar(args):
             require(flower_translations.get(translation_key) == expected_name,
                     f"Built JAR has an incorrect Russian flower name: {flower_id}")
 
+        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
+        items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
+        transmute_specs = transmute_recipe_specs(
+            java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
+            java_array(items_source, "CLONED_ITEMS"),
+        )
+        expected_recipe_paths = {
+            f"data/{MOD_ID}/recipe/{filename}" for filename in transmute_specs
+        }
+        actual_recipe_paths = {
+            name for name in names
+            if name.startswith(f"data/{MOD_ID}/recipe/00_transmute_") and name.endswith(".json")
+        }
+        require(actual_recipe_paths == expected_recipe_paths,
+                "Built JAR does not contain the complete one-to-one transmutation recipe set")
+        for filename, expected_recipe in transmute_specs.items():
+            packaged = json.loads(archive.read(f"data/{MOD_ID}/recipe/{filename}"))
+            require(packaged == expected_recipe,
+                    f"Built JAR has an invalid one-to-one transmutation recipe: {filename}")
+
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
         require("christmas-collection.mixins.json" in meta.get("mixins", []),
                 "Built JAR does not register the mixin configuration")
         mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
-        required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin", "EnderChestBlockEntityMixin"}
+        required_mixins = {
+            "ShulkerBoxBlockEntityMixin",
+            "SaplingBlockMixin",
+            "TreeFeatureMixin",
+            "EnderChestBlockEntityMixin",
+            "SpreadingSnowyBlockMixin",
+            "ShapelessRecipeMixin",
+        }
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.8.jar",
-                "Built JAR does not use the christmas-collection 2.0.7 release artifact name")
+        require(jar.name == "christmas-collection-2.0.9.jar",
+                "Built JAR does not use the christmas-collection 2.0.9 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

@@ -9,18 +9,27 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 public final class ModTransmute {
     private static final Map<Item, Item> COUNTERPARTS = new HashMap<>();
 
     public static void initialize() {
-        for (Map.Entry<String, Item> entry : ModBlocks.allBlockItems().entrySet()) {
-            Item vanilla = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", entry.getKey()));
-            addPair(vanilla, entry.getValue());
-        }
-        for (Map.Entry<String, Item> entry : ModItems.allItems().entrySet()) {
-            Item vanilla = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", entry.getKey()));
-            addPair(vanilla, entry.getValue());
+        registerBlockPairs(ModBlocks.LEAVES);
+        registerBlockPairs(ModBlocks.DOORS);
+        registerBlockPairs(ModBlocks.CHESTS);
+        registerBlockPairs(ModBlocks.SHULKER_BOXES);
+        registerBlockPairs(ModBlocks.FLOWERS);
+    }
+
+    private static void registerBlockPairs(String[] vanillaIds) {
+        for (String vanillaId : vanillaIds) {
+            Block originalBlock = BuiltInRegistries.BLOCK.getValue(
+                Identifier.fromNamespaceAndPath("minecraft", vanillaId)
+            );
+            Item christmasItem = ModBlocks.getChristmasBlockItem(vanillaId);
+            Item originalItem = originalBlock == null ? null : originalBlock.asItem();
+            addPair(originalItem, christmasItem);
         }
     }
 

@@ -9,7 +9,8 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - All 17 vanilla shulker box blocks/items are copied and registered.
 - The copies are added to the vanilla shulker block-entity type with Fabric's valid-block compatibility method.
 - `ChristmasShulkerBoxRenderer` selects a mod-namespace sprite for copied blocks and delegates to the vanilla renderer for original blocks.
-- The generated resources include special item definitions, all shulker sprites in the vanilla shulker atlas, blockstate/model resources, loot tables and block/item tags.
+- The generated resources include special item definitions, all 17 original shulker sprites from the committed pack in the vanilla shulker atlas, blockstate/model resources, loot tables and block/item tags.
+- The user has confirmed the visual appearance of all 17 variants in-game. Container interactions and persistence still have separate unchecked tests in `implementation-status.md`.
 
 ### Chests
 
@@ -20,7 +21,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - The generated item definitions use Minecraft's built-in `minecraft:chest` special model type. The chest atlas retains the vanilla entity/chest directory source and adds the seven mod textures.
 - The ender-chest loot table is intended to preserve vanilla Silk Touch behavior: the copied chest drops with Silk Touch, otherwise eight obsidian.
 
-These are source-level implementations. A successful CI build still needs to be followed by actual client testing.
+Chest rendering is implemented at source level and still needs client testing. Shulker visual appearance has been checked by the user; remaining behaviour checks are listed in `implementation-status.md`.
 
 ## Remaining special texture groups
 

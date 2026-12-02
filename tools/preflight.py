@@ -158,8 +158,8 @@ def check_jar(args):
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
         require("christmas-collection.mixins.json" in meta.get("mixins", []),
                 "Built JAR does not register its shulker title mixin")
-        require(jar.name == "christmas-collection-2.0.0.jar",
-                "Built JAR does not use the christmas-collection artifact name")
+        require(jar.name == "christmas-collection-2.0.1.jar",
+                "Built JAR does not use the christmas-collection 2.0.1 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"
         expected_shulker_textures = {

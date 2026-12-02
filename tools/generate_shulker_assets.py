@@ -5,43 +5,43 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 RUSSIAN_NAMES = {
-    "shulker_box": "шалкеровый ящик",
-    "black_shulker_box": "чёрный шалкеровый ящик",
-    "blue_shulker_box": "синий шалкеровый ящик",
-    "brown_shulker_box": "коричневый шалкеровый ящик",
-    "cyan_shulker_box": "бирюзовый шалкеровый ящик",
-    "gray_shulker_box": "серый шалкеровый ящик",
-    "green_shulker_box": "зелёный шалкеровый ящик",
-    "light_blue_shulker_box": "голубой шалкеровый ящик",
-    "light_gray_shulker_box": "светло-серый шалкеровый ящик",
-    "lime_shulker_box": "лаймовый шалкеровый ящик",
-    "magenta_shulker_box": "пурпурный шалкеровый ящик",
-    "orange_shulker_box": "оранжевый шалкеровый ящик",
-    "pink_shulker_box": "розовый шалкеровый ящик",
-    "purple_shulker_box": "фиолетовый шалкеровый ящик",
-    "red_shulker_box": "красный шалкеровый ящик",
-    "white_shulker_box": "белый шалкеровый ящик",
-    "yellow_shulker_box": "жёлтый шалкеровый ящик",
+    "shulker_box": "Рождественский подарок",
+    "black_shulker_box": "Чёрный рождественский подарок",
+    "blue_shulker_box": "Синий рождественский подарок",
+    "brown_shulker_box": "Коричневый рождественский подарок",
+    "cyan_shulker_box": "Бирюзовый рождественский подарок",
+    "gray_shulker_box": "Серый рождественский подарок",
+    "green_shulker_box": "Зелёный рождественский подарок",
+    "light_blue_shulker_box": "Голубой рождественский подарок",
+    "light_gray_shulker_box": "Светло-серый рождественский подарок",
+    "lime_shulker_box": "Лаймовый рождественский подарок",
+    "magenta_shulker_box": "Пурпурный рождественский подарок",
+    "orange_shulker_box": "Оранжевый рождественский подарок",
+    "pink_shulker_box": "Розовый рождественский подарок",
+    "purple_shulker_box": "Фиолетовый рождественский подарок",
+    "red_shulker_box": "Красный рождественский подарок",
+    "white_shulker_box": "Белый рождественский подарок",
+    "yellow_shulker_box": "Жёлтый рождественский подарок",
 }
 
 SHULKERS = [
-    ("shulker_box", "shulker", "Shulker Box"),
-    ("black_shulker_box", "shulker_black", "Black Shulker Box"),
-    ("blue_shulker_box", "shulker_blue", "Blue Shulker Box"),
-    ("brown_shulker_box", "shulker_brown", "Brown Shulker Box"),
-    ("cyan_shulker_box", "shulker_cyan", "Cyan Shulker Box"),
-    ("gray_shulker_box", "shulker_gray", "Gray Shulker Box"),
-    ("green_shulker_box", "shulker_green", "Green Shulker Box"),
-    ("light_blue_shulker_box", "shulker_light_blue", "Light Blue Shulker Box"),
-    ("light_gray_shulker_box", "shulker_light_gray", "Light Gray Shulker Box"),
-    ("lime_shulker_box", "shulker_lime", "Lime Shulker Box"),
-    ("magenta_shulker_box", "shulker_magenta", "Magenta Shulker Box"),
-    ("orange_shulker_box", "shulker_orange", "Orange Shulker Box"),
-    ("pink_shulker_box", "shulker_pink", "Pink Shulker Box"),
-    ("purple_shulker_box", "shulker_purple", "Purple Shulker Box"),
-    ("red_shulker_box", "shulker_red", "Red Shulker Box"),
-    ("white_shulker_box", "shulker_white", "White Shulker Box"),
-    ("yellow_shulker_box", "shulker_yellow", "Yellow Shulker Box"),
+    ("shulker_box", "shulker", ""),
+    ("black_shulker_box", "shulker_black", "Black"),
+    ("blue_shulker_box", "shulker_blue", "Blue"),
+    ("brown_shulker_box", "shulker_brown", "Brown"),
+    ("cyan_shulker_box", "shulker_cyan", "Cyan"),
+    ("gray_shulker_box", "shulker_gray", "Gray"),
+    ("green_shulker_box", "shulker_green", "Green"),
+    ("light_blue_shulker_box", "shulker_light_blue", "Light Blue"),
+    ("light_gray_shulker_box", "shulker_light_gray", "Light Gray"),
+    ("lime_shulker_box", "shulker_lime", "Lime"),
+    ("magenta_shulker_box", "shulker_magenta", "Magenta"),
+    ("orange_shulker_box", "shulker_orange", "Orange"),
+    ("pink_shulker_box", "shulker_pink", "Pink"),
+    ("purple_shulker_box", "shulker_purple", "Purple"),
+    ("red_shulker_box", "shulker_red", "Red"),
+    ("white_shulker_box", "shulker_white", "White"),
+    ("yellow_shulker_box", "shulker_yellow", "Yellow"),
 ]
 
 
@@ -251,7 +251,7 @@ def main():
                 block_model,
             )
 
-            english_names[f"block.{MOD_ID}.{item_id}"] = f"Christmas {display_name}"
+            english_names[f"block.{MOD_ID}.{item_id}"] = f"{display_name + ' ' if display_name else ''}Christmas Gift"
             copied += 1
 
     custom_ids = [f"{MOD_ID}:christmas_{vanilla_id}" for vanilla_id, _, _ in SHULKERS]
@@ -303,13 +303,17 @@ def main():
     lang_path = output / "assets" / MOD_ID / "lang" / "en_us.json"
     language = read_json(lang_path)
     language.update(english_names)
+    language["container.christmas_leaves.gift"] = "Christmas Gift"
+    language["itemGroup.christmas_leaves.collection"] = "Christmas Collection"
     write_json(lang_path, language)
 
     russian_path = output / "assets" / MOD_ID / "lang" / "ru_ru.json"
     russian_language = read_json(russian_path)
     for vanilla_id, _, _ in SHULKERS:
         translation_key = f"block.{MOD_ID}.christmas_{vanilla_id}"
-        russian_language[translation_key] = f"Christmas {RUSSIAN_NAMES[vanilla_id]}"
+        russian_language[translation_key] = RUSSIAN_NAMES[vanilla_id]
+    russian_language["container.christmas_leaves.gift"] = "Рождественский подарок"
+    russian_language["itemGroup.christmas_leaves.collection"] = "Рождественская коллекция"
     write_json(russian_path, russian_language)
 
     print(f"Generated {copied} special shulker item definitions, loot tables and atlas sprites")

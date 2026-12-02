@@ -228,6 +228,16 @@ def validate(args):
             "Duplicate Christmas cocoa item definition must not be generated")
     require(not (item_models / "christmas_cocoa.json").exists(),
             "Duplicate Christmas cocoa item model must not be generated")
+    cocoa_loot = json_file(loot_tables / "christmas_cocoa.json")
+    cocoa_loot_items = {
+        node["name"] for node in nested(cocoa_loot)
+        if isinstance(node.get("name"), str)
+    }
+    require(f"{MOD_ID}:christmas_cocoa_beans" in cocoa_loot_items,
+            "Christmas cocoa plant must drop the unified Christmas cocoa beans item")
+    require("minecraft:cocoa_beans" not in cocoa_loot_items
+            and f"{MOD_ID}:christmas_cocoa" not in cocoa_loot_items,
+            "Christmas cocoa loot table still refers to a duplicate or vanilla cocoa item")
 
     model_count = 0
     for path in (assets / MOD_ID / "models").rglob("*.json"):

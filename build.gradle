@@ -54,10 +54,3 @@ base {
 tasks.named('jar') {
     archiveVersion.set(providers.gradleProperty('release_jar_version'))
 }
-
-tasks.register("inspectTreeFeatureBytecode", Exec) {
-    commandLine "javap",
-        "-classpath", sourceSets.main.compileClasspath.asPath,
-        "-p", "-c", "-s",
-        "net.minecraft.world.level.levelgen.feature.TreeFeature"
-}

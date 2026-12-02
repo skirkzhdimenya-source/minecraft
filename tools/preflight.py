@@ -58,6 +58,22 @@ RU_DOOR_NAMES = {
 }
 
 
+RU_FLOWER_NAMES = {
+    "allium": "Рождественский лук-батун",
+    "azure_bluet": "Рождественская хаустония серая",
+    "blue_orchid": "Рождественская синяя орхидея",
+    "cornflower": "Рождественский синий василёк",
+    "dandelion": "Рождественский одуванчик",
+    "lily_of_the_valley": "Рождественский ландыш",
+    "oxeye_daisy": "Рождественская ромашка",
+    "poppy": "Рождественский мак",
+    "orange_tulip": "Рождественский оранжевый тюльпан",
+    "pink_tulip": "Рождественский розовый тюльпан",
+    "red_tulip": "Рождественский красный тюльпан",
+    "white_tulip": "Рождественский белый тюльпан",
+}
+
+
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
@@ -210,6 +226,27 @@ def validate(args):
         require(ru_language.get(translation_key) == expected_name,
                 f"Incorrect Russian door name: {translation_key}")
 
+    registered_flowers = set(java_array(blocks_source, "FLOWERS"))
+    for flower_id, expected_name in RU_FLOWER_NAMES.items():
+        require(flower_id in registered_flowers, f"Christmas flower is not registered: {flower_id}")
+        translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
+        require(ru_language.get(translation_key) == expected_name,
+                f"Incorrect Russian flower name: {translation_key}")
+        recipe_path = data / MOD_ID / "recipe" / f"christmas_{flower_id}.json"
+        recipe = json_file(recipe_path)
+        require(recipe.get("type") == "minecraft:crafting_shapeless",
+                f"Christmas flower recipe is not shapeless: {flower_id}")
+        require(recipe.get("category") == "misc",
+                f"Christmas flower recipe has the wrong category: {flower_id}")
+        require(recipe.get("ingredients") == [
+            "minecraft:snowball",
+            f"minecraft:{flower_id}",
+        ], f"Christmas flower recipe has incorrect ingredients: {flower_id}")
+        require(recipe.get("result") == {
+            "id": f"{MOD_ID}:christmas_{flower_id}",
+            "count": 1,
+        }, f"Christmas flower recipe has an incorrect result: {flower_id}")
+
     axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
     pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
     axe_tag = json_file(axe_tag_path)
@@ -251,6 +288,24 @@ def check_jar(args):
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
+        flower_translations = json.loads(archive.read(f"assets/{MOD_ID}/lang/ru_ru.json"))
+        for flower_id, expected_name in RU_FLOWER_NAMES.items():
+            recipe_path = f"data/{MOD_ID}/recipe/christmas_{flower_id}.json"
+            require(recipe_path in names, f"Built JAR is missing Christmas flower recipe: {flower_id}")
+            recipe = json.loads(archive.read(recipe_path))
+            require(recipe.get("type") == "minecraft:crafting_shapeless"
+                    and recipe.get("ingredients") == [
+                        "minecraft:snowball",
+                        f"minecraft:{flower_id}",
+                    ]
+                    and recipe.get("result") == {
+                        "id": f"{MOD_ID}:christmas_{flower_id}",
+                        "count": 1,
+                    }, f"Built JAR has an invalid Christmas flower recipe: {flower_id}")
+            translation_key = f"block.{MOD_ID}.christmas_{flower_id}"
+            require(flower_translations.get(translation_key) == expected_name,
+                    f"Built JAR has an incorrect Russian flower name: {flower_id}")
+
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
@@ -260,7 +315,7 @@ def check_jar(args):
         required_mixins = {"ShulkerBoxBlockEntityMixin", "SaplingBlockMixin", "TreeFeatureMixin", "EnderChestBlockEntityMixin"}
         require(required_mixins.issubset(set(mixin_config.get("mixins", []))),
                 "Built JAR does not register all required mixins")
-        require(jar.name == "christmas-collection-2.0.7.jar",
+        require(jar.name == "christmas-collection-2.0.8.jar",
                 "Built JAR does not use the christmas-collection 2.0.7 release artifact name")
 
         shulker_texture_prefix = f"assets/{MOD_ID}/textures/entity/shulker/"

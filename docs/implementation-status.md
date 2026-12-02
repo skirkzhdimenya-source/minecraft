@@ -5,10 +5,11 @@
 
 ## Учёт версий основного JAR
 
-- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar` и `archive/christmas-collection-2.0.6.jar`.
-- Текущая сборка: `christmas-collection-2.0.7.jar` в корне репозитория; размер 1 508 610 байт.
+- Предыдущие сборки: `archive/christmas-collection-2.0.0.jar`, `archive/christmas-collection-2.0.1.jar`, `archive/christmas-collection-2.0.2.jar`, `archive/christmas-collection-2.0.3.jar`, `archive/christmas-collection-2.0.4.jar`, `archive/christmas-collection-2.0.5.jar`, `archive/christmas-collection-2.0.6.jar` и `archive/christmas-collection-2.0.7.jar`.
+- Текущая стабильная сборка до завершения этой задачи: `christmas-collection-2.0.7.jar` в корне репозитория; размер 1 508 610 байт.
+- В разработке: `2.0.8` — рецепты крафта 12 рождественских цветов и их русские названия.
 - В корне хранится только самый новый JAR; все предыдущие версии перемещаются в `archive/`.
-- Следующее изменение кода или ресурсов выпускается как `2.0.8`, затем `2.0.9` и далее.
+- После выпуска 2.0.8 следующее изменение кода или ресурсов выпускается как `2.0.9`, затем `2.0.10` и далее.
 - Номер меняется только у основного production JAR (Gradle task `remapJar`) и его файла в корне репозитория.
 - Версия мода в `fabric.mod.json`, registry ID, namespace `christmas_leaves` и имена исходных пакетов не меняются при таком повышении номера JAR.
 - Предыдущие JAR сохраняются под уникальными именами в папке `archive/`, чтобы их можно было скачать отдельно.
@@ -127,6 +128,23 @@
 - [x] `minecraft:black_shulker_box` → `christmas_leaves:christmas_black_shulker_box` — проверен пользователем в игре (внешний вид и текстура)
 
 ### Цветы
+
+Пользователь подтвердил, что все 12 цветочных копий корректно выглядят и работают в игре; единственное замечание касалось получения предметов: ванильные цветы уходят в рецепты красителей. В версии 2.0.8 добавлены отдельные shapeless-рецепты: **один снежок + соответствующий ванильный цветок = одна рождественская копия**. Положение ингредиентов не важно. Эти рецепты отличаются от ванильного крафта красителей дополнительным снежком. Новые рецепты ещё нужно проверить в клиенте; до этой проверки цветы остаются с незакрытой отметкой.
+
+Русские названия сверены с локализацией Minecraft 26.3:
+
+- `christmas_allium` — Рождественский лук-батун
+- `christmas_azure_bluet` — Рождественская хаустония серая
+- `christmas_blue_orchid` — Рождественская синяя орхидея
+- `christmas_cornflower` — Рождественский синий василёк
+- `christmas_dandelion` — Рождественский одуванчик
+- `christmas_lily_of_the_valley` — Рождественский ландыш
+- `christmas_oxeye_daisy` — Рождественская ромашка
+- `christmas_poppy` — Рождественский мак
+- `christmas_orange_tulip` — Рождественский оранжевый тюльпан
+- `christmas_pink_tulip` — Рождественский розовый тюльпан
+- `christmas_red_tulip` — Рождественский красный тюльпан
+- `christmas_white_tulip` — Рождественский белый тюльпан
 
 - [ ] `minecraft:allium` → `christmas_leaves:christmas_allium`
 - [ ] `minecraft:azure_bluet` → `christmas_leaves:christmas_azure_bluet`

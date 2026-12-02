@@ -7,6 +7,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - Original vanilla blocks and items remain unchanged.
 - Copies use stable IDs such as `christmas_leaves:christmas_spruce_leaves`. The internal `christmas_leaves` namespace is retained so existing worlds and item IDs remain compatible.
 - One vanilla item in any crafting slot converts to one Christmas copy; the reverse conversion is also available.
+- Each of the 12 Christmas flowers can also be crafted shapelessly from one snowball and its matching vanilla flower.
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.
 - No new biome generation is added; planted Christmas saplings grow their corresponding vanilla tree shapes with Christmas foliage.
@@ -14,7 +15,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The current main build is [`christmas-collection-2.0.7.jar`](christmas-collection-2.0.7.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.8.jar`](christmas-collection-2.0.8.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
 
 ## Testing status
 
@@ -22,7 +23,7 @@ The complete block/item inventory and the per-object in-game testing checklist a
 
 ## JAR versioning
 
-Only the main remapped JAR filename receives a release version (`2.0.7`, `2.0.7`, `2.0.8`, ...). The version embedded in `fabric.mod.json` is intentionally independent and remains `2.0.0` unless explicitly changed for a separate reason.
+Only the main remapped JAR filename receives a release version (`2.0.8`, `2.0.9`, `2.0.10`, ...). The version embedded in `fabric.mod.json` is intentionally independent and remains `2.0.0` unless explicitly changed for a separate reason.
 
 ## Resource generation
 

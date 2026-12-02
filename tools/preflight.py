@@ -199,7 +199,8 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
-            "com/den919191/christmasleaves/TreeFoliageReplacement.class",\n            "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
+            "com/den919191/christmasleaves/TreeFoliageReplacement.class",
+            "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
         meta = json.loads(archive.read("fabric.mod.json"))

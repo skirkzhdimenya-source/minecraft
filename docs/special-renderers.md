@@ -21,7 +21,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - The copies are added to the vanilla shulker block-entity type with Fabric's valid-block compatibility method.
 - `ChristmasShulkerBoxRenderer` selects a mod-namespace sprite for copied blocks and delegates to the vanilla renderer for original blocks.
 - The generated resources include special item definitions, all 17 original shulker sprites from the committed pack in the vanilla shulker atlas, blockstate/model resources, loot tables and block/item tags.
-- The user has confirmed the visual appearance of all 17 variants in-game. Container interactions and persistence still have separate unchecked tests in `implementation-status.md`.
+- The user previously confirmed the basic appearance of all 17 variants in-game. A later shader-only bug was reported: some placed copies turn fully black, and placing another box can cause a different one to turn black. All 17 source PNGs and atlas sprite entries pass exact validation, so the remaining investigation is focused on the custom renderer/model integration with Iris and Sodium. Container interactions and persistence still have separate unchecked tests in `implementation-status.md`.
 
 ### Chests
 
@@ -40,10 +40,15 @@ Chest rendering is implemented at source level and still needs client testing. S
 - `generate_special_equipment_assets.py` copies the pack's 64×32 `entity/elytra.png` byte-for-byte into the 26.3 equipment wing texture path and writes `assets/christmas_leaves/equipment/christmas_elytra.json`.
 - The item still uses the pack's inventory/broken elytra icons. The worn wings and actual gliding behavior need confirmation in a client.
 
+### Beacon beam
+
+- `generate_special_entity_assets.py` copies `assets/minecraft/textures/entity/beacon_beam.png` byte-for-byte from the committed pack and validates its 16×16 PNG dimensions.
+- `ChristmasBeaconRenderer` reuses vanilla beam extraction, geometry, animation and both render layers. It selects the pack texture only for the Christmas beacon and delegates original beacons to vanilla rendering.
+- The code path is implemented; the beam still needs client testing, including shader compatibility.
+
 ## Remaining special texture groups
 
 1. **Chest boats:** nine entity textures exist. The item copies are registered, but placed boat entities still need custom texture selection.
-2. **Beacon beam:** the copied beacon block exists, but its beam uses a separate renderer texture path.
 
 ## Runtime test checklist
 

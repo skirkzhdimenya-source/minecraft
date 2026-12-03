@@ -134,6 +134,31 @@ def validate(args):
     require(len(block_ids) == len(set(block_ids)), "Duplicate block IDs in Java registration")
     require(len(item_ids) == len(set(item_ids)), "Duplicate item IDs in Java registration")
 
+    bundle_ids = [item_id for item_id in item_ids if item_id == "bundle" or item_id.endswith("_bundle")]
+    shulker_ids = java_array(blocks_source, "SHULKER_BOXES")
+    minecraft_item_tags = data / "minecraft/tags/item"
+    for tag_name, expected_ids, label in (
+        ("bundles.json", bundle_ids, "Christmas stockings"),
+        ("shulker_boxes.json", shulker_ids, "Christmas gift boxes"),
+    ):
+        tag_path = minecraft_item_tags / tag_name
+        tag_doc = json_file(tag_path)
+        expected_values = {f"{MOD_ID}:christmas_{item_id}" for item_id in expected_ids}
+        require(tag_doc.get("replace") is False,
+                f"Minecraft {label} item tag must merge with the vanilla tag")
+        actual_values = {
+            entry if isinstance(entry, str) else entry.get("id")
+            for entry in tag_doc.get("values", [])
+            if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
+        }
+        expected_vanilla_values = {f"minecraft:{item_id}" for item_id in expected_ids}
+        require(expected_vanilla_values.issubset(actual_values),
+                f"Minecraft {label} item tag lost vanilla entries: "
+                + ", ".join(sorted(expected_vanilla_values - actual_values)))
+        require(expected_values.issubset(actual_values),
+                f"Minecraft {label} item tag is missing Christmas dyeable items: "
+                + ", ".join(sorted(expected_values - actual_values)))
+
     json_paths = list(assets.rglob("*.json")) + list(data.rglob("*.json"))
     for path in json_paths:
         json_file(path)
@@ -353,6 +378,8 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
+            "data/minecraft/tags/item/bundles.json",
+            "data/minecraft/tags/item/shulker_boxes.json",
             "com/den919191/christmasleaves/TreeFoliageReplacement.class",
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
@@ -399,6 +426,11 @@ def check_jar(args):
                         "count": 1,
                     }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
         items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
+        bundle_ids = [
+            item_id for item_id in java_array(items_source, "CLONED_ITEMS")
+            if item_id == "bundle" or item_id.endswith("_bundle")
+        ]
+        shulker_ids = java_array(blocks_source, "SHULKER_BOXES")
         transmute_specs = transmute_recipe_specs(
             java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
             java_array(items_source, "CLONED_ITEMS"),
@@ -446,11 +478,38 @@ def check_jar(args):
             ROOT / "src/main/java/com/den919191/christmasleaves/ModTransmute.java"
         ).read_text(encoding="utf-8")
         require("registerDyeableItemPairs(DYEABLE_BUNDLES)" in transmute_registry_source
+                and "registerDyeableBlockPairs(ModBlocks.SHULKER_BOXES)" in transmute_registry_source
                 and "DYEABLE_COUNTERPARTS.put(original, christmas)" in transmute_registry_source
                 and "CHRISTMAS_ITEMS.add(christmas)" in transmute_registry_source,
-                "Christmas stocking items are not registered for dye-preserving transmutation")
-        require(jar.name == "christmas-collection-2.0.11.jar",
-                "Built JAR does not use the christmas-collection 2.0.11 release artifact name")
+                "Christmas stockings and gift boxes are not registered for dye-preserving transmutation")
+
+        expected_dye_tags = {
+            "data/minecraft/tags/item/bundles.json": {
+                f"{MOD_ID}:christmas_{item_id}" for item_id in bundle_ids
+            },
+            "data/minecraft/tags/item/shulker_boxes.json": {
+                f"{MOD_ID}:christmas_{item_id}" for item_id in shulker_ids
+            },
+        }
+        for tag_path, expected_values in expected_dye_tags.items():
+            tag_doc = json.loads(archive.read(tag_path))
+            require(tag_doc.get("replace") is False,
+                    f"Built JAR replaces the vanilla item tag instead of extending it: {tag_path}")
+            actual_values = {
+                entry if isinstance(entry, str) else entry.get("id")
+                for entry in tag_doc.get("values", [])
+                if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
+            }
+            expected_vanilla_values = {
+                f"minecraft:{item_id}" for item_id in
+                (bundle_ids if tag_path.endswith("bundles.json") else shulker_ids)
+            }
+            require(expected_vanilla_values.issubset(actual_values),
+                    f"Built JAR lost vanilla item tag entries in {tag_path}")
+            require(expected_values.issubset(actual_values),
+                    f"Built JAR is missing Christmas dyeable items in {tag_path}")
+        require(jar.name == "christmas-collection-2.0.12.jar",
+                "Built JAR does not use the christmas-collection 2.0.12 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")

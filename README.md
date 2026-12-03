@@ -12,7 +12,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - Every not-yet-tested Christmas copy with a standalone item has explicit shapeless conversions in both directions: 39 block items and 33 separate items (144 recipes). The cocoa block and cocoa beans share one canonical placeable item, `christmas_cocoa_beans`; there is no duplicate `christmas_cocoa` item. `potted_spruce_sapling` remains block-only and has no item form.
 - Christmas grass and mycelium spread on both vanilla dirt and Christmas dirt; the Christmas copies revert to Christmas dirt when they lose the required light.
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
-- Dyeing Christmas gifts and stockings preserves the Christmas item and all its stack contents/components while changing to the matching Christmas color.
+- Christmas gifts and stockings are included in vanilla's `minecraft:shulker_boxes` and `minecraft:bundles` item tags, so the normal dyeing recipes accept them. Dyeing keeps the Christmas item type and all stack contents/components, changing to the matching Christmas-colored gift or stocking.
 - The cocoa plant block uses the same `christmas_cocoa_beans` item as its placeable cocoa beans, so only one usable cocoa item appears in the creative tab.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.
 - No new biome generation is added; planted Christmas saplings grow their corresponding vanilla tree shapes with Christmas foliage.
@@ -20,7 +20,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The current main build is [`christmas-collection-2.0.11.jar`](christmas-collection-2.0.11.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.10`](archive/christmas-collection-2.0.10.jar), [`2.0.9`](archive/christmas-collection-2.0.9.jar), [`2.0.8`](archive/christmas-collection-2.0.8.jar), [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.12.jar`](christmas-collection-2.0.12.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.11`](archive/christmas-collection-2.0.11.jar), [`2.0.10`](archive/christmas-collection-2.0.10.jar), [`2.0.9`](archive/christmas-collection-2.0.9.jar), [`2.0.8`](archive/christmas-collection-2.0.8.jar), [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
 
 ## Testing status
 
@@ -28,7 +28,7 @@ The complete block/item inventory and the per-object in-game testing checklist a
 
 ## JAR versioning
 
-Only the main remapped JAR filename receives a release version (`2.0.11`, `2.0.11`, `2.0.12`, ...). The version embedded in `fabric.mod.json` is intentionally independent and remains `2.0.0` unless explicitly changed for a separate reason.
+Only the main remapped JAR filename receives a release version (`2.0.12`, `2.0.13`, `2.0.14`, ...). The version embedded in `fabric.mod.json` is intentionally independent and remains `2.0.0` unless explicitly changed for a separate reason.
 
 ## Resource generation
 

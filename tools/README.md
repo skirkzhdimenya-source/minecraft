@@ -8,12 +8,14 @@ The source pack is committed in the repository and used directly by GitHub Actio
 The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources.
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
+- `add_dyeable_item_tags.py` appends all 17 Christmas stockings to the generated vanilla `minecraft:bundles` tag and all 17 Christmas gifts to `minecraft:shulker_boxes`. It edits the resource-pack-generated files in place, keeping all vanilla entries and setting `replace: false`.
 
 - `add_flower_recipes.py` creates forward recipes that combine one snowball with the matching vanilla flower, plus reverse 1:1 recipes from Christmas flowers back to their vanilla versions.
 - `normalize_cocoa_loot.py` redirects cocoa plant drops to the one canonical `christmas_cocoa_beans` item.
 - `add_transmute_recipes.py` creates visible shapeless conversions for every untested copy with a unique standalone item: 39 block items and 33 other items (144 recipes). It adds a snowball to the forward recipe for cocoa beans, sugar cane, slime blocks, pink petals, peonies, lilacs, rose bushes, sunflowers and wildflowers because those vanilla items already have single-input crafting recipes. Reverse conversions remain 1:1.
 - `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed, natural display names for all 91 block copies and 34 registered item IDs. It runs after ordinary, chest and shulker resources are generated.
 - `TransmuteRecipeMixin` keeps dyed Christmas shulker gifts and bundle stockings as their matching Christmas color variants instead of returning vanilla items; stack components and contents are preserved.
+- `src/main/resources/data/minecraft/tags/item/bundles.json` adds all 17 Christmas stockings to `minecraft:bundles`, and `shulker_boxes.json` adds all 17 Christmas gifts to `minecraft:shulker_boxes`. Both use `replace: false` to extend, not overwrite, vanilla membership so the native 26.3 dyeing recipes accept the modded items.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.

@@ -707,8 +707,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.16.jar",
-                "Built JAR does not use the christmas-collection 2.0.16 release artifact name")
+        require(jar.name == "christmas-collection-2.0.17.jar",
+                "Built JAR does not use the christmas-collection 2.0.17 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")

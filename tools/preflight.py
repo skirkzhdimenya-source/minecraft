@@ -421,6 +421,7 @@ def validate(args):
     beacon_renderer_source = (java / "ChristmasBeaconRenderer.java").read_text(encoding="utf-8")
     client_source = (java / "ChristmasLeavesClient.java").read_text(encoding="utf-8")
     require("extends BeaconRenderer<BeaconBlockEntity>" in beacon_renderer_source
+            and 'ChristmasLeaves.id("textures/entity/beacon_beam.png")' in beacon_renderer_source
             and "BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source
             and "super.submit(state, poseStack, submitNodeCollector, camera)" in beacon_renderer_source
             and "context -> new ChristmasBeaconRenderer()" in client_source,

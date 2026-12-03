@@ -406,6 +406,24 @@ def validate(args):
     require(elytra_texture_path.read_bytes() == original_elytra_texture,
             "Worn Christmas elytra texture differs from the original resource-pack PNG bytes")
 
+    beacon_texture_path = assets / MOD_ID / "textures/entity/beacon_beam.png"
+    with zipfile.ZipFile(source_pack) as pack:
+        original_beacon_texture = pack.read("assets/minecraft/textures/entity/beacon_beam.png")
+    beacon_texture = beacon_texture_path.read_bytes()
+    require(beacon_texture == original_beacon_texture,
+            "Christmas beacon beam texture differs from the original resource-pack PNG bytes")
+    require(len(beacon_texture) >= 24 and beacon_texture[:8] == bytes.fromhex("89504e470d0a1a0a")
+            and beacon_texture[12:16] == b"IHDR"
+            and (int.from_bytes(beacon_texture[16:20], "big"), int.from_bytes(beacon_texture[20:24], "big")) == (16, 16),
+            "Christmas beacon beam texture must be a valid 16x16 PNG")
+    beacon_renderer_source = (java / "ChristmasBeaconRenderer.java").read_text(encoding="utf-8")
+    client_source = (java / "ChristmasLeavesClient.java").read_text(encoding="utf-8")
+    require("extends BeaconRenderer<BeaconBlockEntity>" in beacon_renderer_source
+            and "BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source
+            and "super.submit(state, poseStack, submitNodeCollector, camera)" in beacon_renderer_source
+            and "context -> new ChristmasBeaconRenderer()" in client_source,
+            "Christmas beacon renderer must reuse vanilla beam geometry and keep vanilla rendering as fallback")
+
     cocoa_item_definition = json_file(item_defs / "christmas_cocoa_beans.json")
     require(
         cocoa_item_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
@@ -601,6 +619,8 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
+            "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
+            f"assets/{MOD_ID}/textures/entity/beacon_beam.png",
             "com/den919191/christmasleaves/ModGarland.class",
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
@@ -748,8 +768,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.20.jar",
-                "Built JAR does not use the christmas-collection 2.0.20 release artifact name")
+        require(jar.name == "christmas-collection-2.0.21.jar",
+                "Built JAR does not use the christmas-collection 2.0.21 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -764,9 +784,17 @@ def check_jar(args):
         }, "Built JAR has an invalid custom elytra equipment layer")
         with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
             source_elytra_texture = source_pack.read("assets/minecraft/textures/entity/elytra.png")
+            source_beacon_texture = source_pack.read("assets/minecraft/textures/entity/beacon_beam.png")
         require(archive.read(f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png")
                 == source_elytra_texture,
                 "Built JAR worn-elytra texture differs from the source pack PNG bytes")
+        require(archive.read(f"assets/{MOD_ID}/textures/entity/beacon_beam.png") == source_beacon_texture,
+                "Built JAR beacon beam texture differs from the source pack PNG bytes")
+        beacon_renderer_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasBeaconRenderer.java").read_text(encoding="utf-8")
+        client_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasLeavesClient.java").read_text(encoding="utf-8")
+        require("BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source
+                and "context -> new ChristmasBeaconRenderer()" in client_source,
+                "Built mod source does not register the Christmas beacon beam renderer")
         item_cloner_source = (
             ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
         ).read_text(encoding="utf-8")

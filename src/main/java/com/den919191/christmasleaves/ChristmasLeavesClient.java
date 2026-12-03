@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,6 +22,16 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
         registerChestRenderer("chest");
         registerChestRenderer("trapped_chest");
         registerChestRenderer("ender_chest");
+        registerBeaconRenderer();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerBeaconRenderer() {
+        BlockEntityType<BeaconBlockEntity> type =
+            (BlockEntityType<BeaconBlockEntity>) (Object) BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(
+                Identifier.fromNamespaceAndPath("minecraft", "beacon")
+            );
+        BlockEntityRenderers.register(type, context -> new ChristmasBeaconRenderer());
     }
 
     @SuppressWarnings("unchecked")

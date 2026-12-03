@@ -183,8 +183,11 @@ public final class ModBlocks {
         for (String id : LEAVES) addFlammable(registry, id, 30, 60);
         for (String id : SAPLINGS) addFlammable(registry, id, 60, 100);
         for (String id : new String[]{"oak_door", "spruce_door", "birch_door", "jungle_door", "acacia_door", "dark_oak_door", "mangrove_door", "cherry_door", "bamboo_door"}) addFlammable(registry, id, 5, 20);
-        for (String id : new String[]{"bookshelf", "lectern"}) addFlammable(registry, id, 5, 20);
-        for (String id : new String[]{"fern", "short_grass", "tall_grass", "large_fern", "bush", "vine", "sugar_cane", "leaf_litter", "pink_petals", "wildflowers"}) addFlammable(registry, id, 60, 100);
+        for (String id : new String[]{"bookshelf", "lectern"}) addFlammable(registry, id, 30, 20);
+        for (String id : FLOWERS) addFlammable(registry, id, 60, 100);
+        for (String id : new String[]{"peony", "lilac", "rose_bush", "sunflower"}) addFlammable(registry, id, 60, 100);
+        for (String id : new String[]{"fern", "short_grass", "tall_grass", "large_fern", "bush", "sugar_cane", "leaf_litter", "pink_petals", "wildflowers"}) addFlammable(registry, id, 60, 100);
+        addFlammable(registry, "vine", 15, 100);
     }
 
     private static void addFlammable(FlammableBlockRegistry registry, String vanillaId, int burn, int spread) {

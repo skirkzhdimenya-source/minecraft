@@ -24,42 +24,23 @@ public final class ModTransmute {
         "red_bundle", "black_bundle"
     };
 
-    private static final Set<String> BLOCKS_WITH_SNOWBALL_RECIPES = Set.of(
-        "cocoa", "sugar_cane", "slime_block", "pink_petals", "wildflowers",
-        "peony", "lilac", "rose_bush", "sunflower"
-    );
-
     public static void initialize() {
         registerBlockPairs(ModBlocks.LEAVES);
-        registerBlockPairs(ModBlocks.SAPLINGS);
         registerBlockPairs(ModBlocks.DOORS);
         registerBlockPairs(ModBlocks.CHESTS);
         registerBlockPairs(ModBlocks.SHULKER_BOXES);
-        registerBlockPairs(ModBlocks.OTHER_BLOCKS);
-        registerItemPairs(ModItems.CLONED_ITEMS);
         registerDyeableBlockPairs(ModBlocks.SHULKER_BOXES);
         registerDyeableItemPairs(DYEABLE_BUNDLES);
     }
 
     private static void registerBlockPairs(String[] vanillaIds) {
         for (String vanillaId : vanillaIds) {
-            if (BLOCKS_WITH_SNOWBALL_RECIPES.contains(vanillaId)) continue;
             Block originalBlock = BuiltInRegistries.BLOCK.getValue(
                 Identifier.fromNamespaceAndPath("minecraft", vanillaId)
             );
             Item christmasItem = ModBlocks.getChristmasBlockItem(vanillaId);
             Item originalItem = originalBlock == null ? null : originalBlock.asItem();
             addPair(originalItem, christmasItem);
-        }
-    }
-
-    private static void registerItemPairs(String[] vanillaIds) {
-        for (String vanillaId : vanillaIds) {
-            if ("cocoa_beans".equals(vanillaId)) continue;
-            Item original = BuiltInRegistries.ITEM.getValue(
-                Identifier.fromNamespaceAndPath("minecraft", vanillaId)
-            );
-            addPair(original, ModItems.getChristmasItem(vanillaId));
         }
     }
 

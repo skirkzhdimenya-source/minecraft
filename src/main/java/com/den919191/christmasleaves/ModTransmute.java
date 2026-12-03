@@ -29,6 +29,7 @@ public final class ModTransmute {
         registerBlockPairs(ModBlocks.DOORS);
         registerBlockPairs(ModBlocks.CHESTS);
         registerBlockPairs(ModBlocks.SHULKER_BOXES);
+        registerDyeableBlockPairs(ModBlocks.SHULKER_BOXES);
         registerDyeableItemPairs(DYEABLE_BUNDLES);
     }
 
@@ -43,17 +44,32 @@ public final class ModTransmute {
         }
     }
 
+    private static void registerDyeableBlockPairs(String[] vanillaIds) {
+        for (String vanillaId : vanillaIds) {
+            Block originalBlock = BuiltInRegistries.BLOCK.getValue(
+                Identifier.fromNamespaceAndPath("minecraft", vanillaId)
+            );
+            Item original = originalBlock == null ? null : originalBlock.asItem();
+            Item christmas = ModBlocks.getChristmasBlockItem(vanillaId);
+            registerDyeablePair(original, christmas);
+        }
+    }
+
     private static void registerDyeableItemPairs(String[] vanillaIds) {
         for (String vanillaId : vanillaIds) {
             Item original = BuiltInRegistries.ITEM.getValue(
                 Identifier.fromNamespaceAndPath("minecraft", vanillaId)
             );
             Item christmas = ModItems.getChristmasItem(vanillaId);
-            if (original == null || original == Items.AIR || christmas == null) continue;
-            DYEABLE_COUNTERPARTS.put(original, christmas);
-            DYEABLE_COUNTERPARTS.put(christmas, original);
-            CHRISTMAS_ITEMS.add(christmas);
+            registerDyeablePair(original, christmas);
         }
+    }
+
+    private static void registerDyeablePair(Item original, Item christmas) {
+        if (original == null || original == Items.AIR || christmas == null) return;
+        DYEABLE_COUNTERPARTS.put(original, christmas);
+        DYEABLE_COUNTERPARTS.put(christmas, original);
+        CHRISTMAS_ITEMS.add(christmas);
     }
 
     private static void addPair(Item original, Item christmas) {

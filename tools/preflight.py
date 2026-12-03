@@ -15,6 +15,8 @@ MOD_ID = "christmas_leaves"
 BLOCK_ARRAYS = ("LEAVES", "SAPLINGS", "DOORS", "CHESTS", "SHULKER_BOXES", "FLOWERS", "OTHER_BLOCKS")
 SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
+CHEST_BOAT_TEXTURES = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry")
+CHEST_RAFT_TEXTURE = "bamboo"
 TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
@@ -424,6 +426,38 @@ def validate(args):
             and "context -> new ChristmasBeaconRenderer()" in client_source,
             "Christmas beacon renderer must reuse vanilla beam geometry and keep vanilla rendering as fallback")
 
+    boat_entity_source = (java / "ModBoatEntities.java").read_text(encoding="utf-8")
+    boat_renderer_source = (java / "ChristmasBoatRenderers.java").read_text(encoding="utf-8")
+    item_registration_source = (java / "ModItems.java").read_text(encoding="utf-8")
+    main_source = (java / "ChristmasLeaves.java").read_text(encoding="utf-8")
+    require("new ChestBoat(" in boat_entity_source and "new ChestRaft(" in boat_entity_source
+            and "pale_oak_chest_boat" in boat_entity_source
+            and "ModBoatEntities.initialize()" in main_source,
+            "Christmas chest boats and bamboo chest raft must use dedicated registered entity types")
+    require("new BoatItem(boatType, properties)" in item_registration_source
+            and "ModBoatEntities.get(vanillaId)" in item_registration_source,
+            "Christmas boat items must spawn their dedicated Christmas entity type")
+    require("ModelLayerRegistry.registerModelLayer(" in boat_renderer_source
+            and "BoatModel::createChestBoatModel" in boat_renderer_source
+            and "RaftModel::createChestRaftModel" in boat_renderer_source
+            and "EntityRenderers.register(" in boat_renderer_source
+            and '"minecraft", "chest_boat/pale_oak"' in boat_renderer_source,
+            "Christmas boat and raft renderers must use chest geometry and vanilla Pale Oak texture fallback")
+
+    with zipfile.ZipFile(source_pack) as pack:
+        for wood in CHEST_BOAT_TEXTURES:
+            source_path = f"assets/minecraft/textures/entity/chest_boat/{wood}.png"
+            target_path = assets / MOD_ID / "textures/entity/chest_boat" / f"{wood}.png"
+            texture = pack.read(source_path)
+            require(target_path.is_file() and target_path.read_bytes() == texture,
+                    f"Christmas {wood} chest-boat texture differs from the original PNG bytes")
+            require((int.from_bytes(texture[16:20], "big"), int.from_bytes(texture[20:24], "big")) == (128, 128),
+                    f"Christmas {wood} chest-boat texture must be 128x128")
+        raft_source = pack.read(f"assets/minecraft/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png")
+        raft_target = assets / MOD_ID / "textures/entity/chest_boat" / f"{CHEST_RAFT_TEXTURE}.png"
+        require(raft_target.is_file() and raft_target.read_bytes() == raft_source,
+                "Christmas bamboo chest-raft texture differs from the original PNG bytes")
+
     cocoa_item_definition = json_file(item_defs / "christmas_cocoa_beans.json")
     require(
         cocoa_item_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
@@ -620,7 +654,11 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
+            "com/den919191/christmasleaves/ModBoatEntities.class",
+            "com/den919191/christmasleaves/ChristmasBoatRenderers.class",
             f"assets/{MOD_ID}/textures/entity/beacon_beam.png",
+            *[f"assets/{MOD_ID}/textures/entity/chest_boat/{wood}.png" for wood in CHEST_BOAT_TEXTURES],
+            f"assets/{MOD_ID}/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png",
             "com/den919191/christmasleaves/ModGarland.class",
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
@@ -768,8 +806,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.21.jar",
-                "Built JAR does not use the christmas-collection 2.0.21 release artifact name")
+        require(jar.name == "christmas-collection-2.0.22.jar",
+                "Built JAR does not use the christmas-collection 2.0.22 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -785,11 +823,32 @@ def check_jar(args):
         with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
             source_elytra_texture = source_pack.read("assets/minecraft/textures/entity/elytra.png")
             source_beacon_texture = source_pack.read("assets/minecraft/textures/entity/beacon_beam.png")
+            source_boat_textures = {
+                wood: source_pack.read(f"assets/minecraft/textures/entity/chest_boat/{wood}.png")
+                for wood in CHEST_BOAT_TEXTURES
+            }
+            source_raft_texture = source_pack.read(f"assets/minecraft/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png")
         require(archive.read(f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png")
                 == source_elytra_texture,
                 "Built JAR worn-elytra texture differs from the source pack PNG bytes")
         require(archive.read(f"assets/{MOD_ID}/textures/entity/beacon_beam.png") == source_beacon_texture,
                 "Built JAR beacon beam texture differs from the source pack PNG bytes")
+        for wood, source_texture in source_boat_textures.items():
+            texture_path = f"assets/{MOD_ID}/textures/entity/chest_boat/{wood}.png"
+            require(archive.read(texture_path) == source_texture,
+                    f"Built JAR {wood} chest-boat texture differs from the source pack PNG bytes")
+        raft_texture_path = f"assets/{MOD_ID}/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png"
+        require(archive.read(raft_texture_path) == source_raft_texture,
+                "Built JAR bamboo chest-raft texture differs from the source pack PNG bytes")
+        boat_entity_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBoatEntities.java").read_text(encoding="utf-8")
+        boat_renderer_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasBoatRenderers.java").read_text(encoding="utf-8")
+        item_registration_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
+        main_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasLeaves.java").read_text(encoding="utf-8")
+        require("new ChestBoat(" in boat_entity_source and "new ChestRaft(" in boat_entity_source
+                and "ModBoatEntities.initialize()" in main_source
+                and "new BoatItem(boatType, properties)" in item_registration_source
+                and "EntityRenderers.register(" in boat_renderer_source,
+                "Built mod source does not wire the custom boat entities, items and renderers together")
         beacon_renderer_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasBeaconRenderer.java").read_text(encoding="utf-8")
         client_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasLeavesClient.java").read_text(encoding="utf-8")
         require("BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source

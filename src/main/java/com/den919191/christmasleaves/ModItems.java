@@ -10,6 +10,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,7 +64,10 @@ public final class ModItems {
             }
             ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
             Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
-            Item copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
+            EntityType<? extends AbstractBoat> boatType = ModBoatEntities.get(vanillaId);
+            Item copy = boatType != null && original instanceof BoatItem
+                ? new BoatItem(boatType, properties)
+                : (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
             Registry.register(BuiltInRegistries.ITEM, itemKey, copy);
             ITEMS.put(vanillaId, copy);
             LOGGER.info("Registered Christmas copy of item {}", vanillaId);

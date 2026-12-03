@@ -23,6 +23,7 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
         registerChestRenderer("trapped_chest");
         registerChestRenderer("ender_chest");
         registerBeaconRenderer();
+        ChristmasBoatRenderers.register();
     }
 
     @SuppressWarnings("unchecked")

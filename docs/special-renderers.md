@@ -46,9 +46,17 @@ Chest rendering is implemented at source level and still needs client testing. S
 - `ChristmasBeaconRenderer` reuses vanilla beam extraction, geometry, animation and both render layers. It selects the pack texture only for the Christmas beacon and delegates original beacons to vanilla rendering.
 - The code path is implemented; the beam still needs client testing, including shader compatibility.
 
+### Chest boats and bamboo chest raft
+
+- The committed pack contains eight custom chest-boat PNGs (`oak`, `spruce`, `birch`, `jungle`, `acacia`, `dark_oak`, `mangrove`, `cherry`) plus `bamboo` for the chest raft. All nine 128×128 files are copied byte-for-byte by `generate_special_entity_assets.py`.
+- `ModBoatEntities` registers nine dedicated `ChestBoat` entity types and one dedicated `ChestRaft` entity type. Their entity drop/pick supplier returns the matching Christmas item.
+- `ModItems` creates `BoatItem` copies that point to those dedicated entity types, instead of cloning the vanilla entity-type field. Placing a Christmas boat therefore creates a Christmas entity, not a vanilla one.
+- `ChristmasBoatRenderers` registers the corresponding vanilla chest-boat/raft model layers, but points eight chest boats and the bamboo raft at the copied resource-pack textures. Pale Oak also has a dedicated entity and reuses the vanilla `minecraft:textures/entity/chest_boat/pale_oak.png`, because the committed pack contains no custom Pale Oak PNG.
+- Original vanilla boat entity types/renderers remain untouched. Dedicated entities, item placement, riding, chest inventory, drop/pick, save/load and multiplayer synchronization still need client/server testing.
+
 ## Remaining special texture groups
 
-1. **Chest boats:** nine entity textures exist. The item copies are registered, but placed boat entities still need custom texture selection.
+No additional special entity-texture groups have been identified in the committed pack beyond chest boats/raft, the beacon beam and worn elytra.
 
 ## Runtime test checklist
 

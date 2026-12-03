@@ -136,7 +136,7 @@ def validate(args):
 
     bundle_ids = [item_id for item_id in item_ids if item_id == "bundle" or item_id.endswith("_bundle")]
     shulker_ids = java_array(blocks_source, "SHULKER_BOXES")
-    minecraft_item_tags = resources / "data/minecraft/tags/item"
+    minecraft_item_tags = data / "minecraft/tags/item"
     for tag_name, expected_ids, label in (
         ("bundles.json", bundle_ids, "Christmas stockings"),
         ("shulker_boxes.json", shulker_ids, "Christmas gift boxes"),
@@ -146,7 +146,14 @@ def validate(args):
         expected_values = {f"{MOD_ID}:christmas_{item_id}" for item_id in expected_ids}
         require(tag_doc.get("replace") is False,
                 f"Minecraft {label} item tag must merge with the vanilla tag")
-        actual_values = set(tag_doc.get("values", []))
+        actual_values = {
+            entry if isinstance(entry, str) else entry.get("id")
+            for entry in tag_doc.get("values", [])
+            if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
+        }
+        vanilla_base_item = "minecraft:bundle" if tag_name == "bundles.json" else "minecraft:shulker_box"
+        require(vanilla_base_item in actual_values,
+                f"Minecraft {label} item tag lost its vanilla base item")
         require(expected_values.issubset(actual_values),
                 f"Minecraft {label} item tag is missing Christmas dyeable items: "
                 + ", ".join(sorted(expected_values - actual_values)))
@@ -487,7 +494,15 @@ def check_jar(args):
             tag_doc = json.loads(archive.read(tag_path))
             require(tag_doc.get("replace") is False,
                     f"Built JAR replaces the vanilla item tag instead of extending it: {tag_path}")
-            require(expected_values.issubset(set(tag_doc.get("values", []))),
+            actual_values = {
+                entry if isinstance(entry, str) else entry.get("id")
+                for entry in tag_doc.get("values", [])
+                if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
+            }
+            vanilla_base_item = "minecraft:bundle" if tag_path.endswith("bundles.json") else "minecraft:shulker_box"
+            require(vanilla_base_item in actual_values,
+                    f"Built JAR lost vanilla item tag membership in {tag_path}")
+            require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
         require(jar.name == "christmas-collection-2.0.12.jar",
                 "Built JAR does not use the christmas-collection 2.0.12 release artifact name")

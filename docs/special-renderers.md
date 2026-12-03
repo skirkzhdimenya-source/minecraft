@@ -6,11 +6,13 @@ This document tracks pack targets whose appearance or behavior is not covered by
 
 ### Wall-mounted Christmas garland
 
-- `oeoqf.bbmodel` is the source of the 59-cube model and its embedded 128×128 texture.
+- `oeoqf.bbmodel` is the source of the 59-cube model, its embedded 128×128 base texture and 128×128 LabPBR `texture_s.png` map.
 - The 35 cubes named `light` use per-element `light_emission: 15`; the remaining 24 cubes use `0`.
-- The model is anchored against its `X=0` side (bounds `X=0..2`, `Z=0..16`). Four horizontal-facing blockstate variants rotate that attachment side to each vertical wall.
-- The custom block only places on a sturdy horizontal face, emits block light level 15, and drops if its support block is removed.
-- Client-side placement, four rotations, dropped-item view and lighting still require in-game confirmation.
+- Five shared 4×4 UV islands on the LabPBR map describe the lamp faces; the same authored map is packed as `christmas_garland_s.png` alongside `christmas_garland.png`.
+- The model is anchored at the thin X edge (bounds `X=0..2`, `Z=0..16`). Four horizontal-facing blockstate variants rotate that edge so it stays on the side opposite the player's horizontal facing direction.
+- The block is freely placeable in any normal block-placement position, without requiring a supporting block. Clicking a floor or ceiling still places an upright model; it does not pitch the model vertically. It emits world light level 15.
+- Corner/junction-specific geometry is deferred for a future model variant.
+- Client-side orientation, chain placement, LabPBR emission and lighting still require in-game confirmation.
 
 ### Shulker boxes
 

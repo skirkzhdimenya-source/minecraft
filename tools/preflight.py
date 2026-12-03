@@ -418,6 +418,11 @@ def check_jar(args):
                         "count": 1,
                     }, f"Built JAR has an invalid reverse Christmas flower recipe: {flower_id}")
         items_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
+        bundle_ids = [
+            item_id for item_id in java_array(items_source, "CLONED_ITEMS")
+            if item_id == "bundle" or item_id.endswith("_bundle")
+        ]
+        shulker_ids = java_array(blocks_source, "SHULKER_BOXES")
         transmute_specs = transmute_recipe_specs(
             java_array(blocks_source, "SAPLINGS") + java_array(blocks_source, "OTHER_BLOCKS"),
             java_array(items_source, "CLONED_ITEMS"),

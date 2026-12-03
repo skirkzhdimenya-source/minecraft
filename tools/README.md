@@ -13,9 +13,12 @@ After ordinary resources are generated, `add_chest_mining_tags.py` merges the Ch
 - `add_flower_recipes.py` creates forward recipes that combine one snowball with the matching vanilla flower, plus reverse 1:1 recipes from Christmas flowers back to their vanilla versions.
 - `normalize_cocoa_loot.py` redirects cocoa plant drops to the one canonical `christmas_cocoa_beans` item.
 - `add_transmute_recipes.py` creates visible shapeless conversions for every untested copy with a unique standalone item: 39 block items and 33 other items (144 recipes). It adds a snowball to the forward recipe for cocoa beans, sugar cane, slime blocks, pink petals, peonies, lilacs, rose bushes, sunflowers and wildflowers because those vanilla items already have single-input crafting recipes. Reverse conversions remain 1:1.
-- `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed, natural display names for all 91 block copies and 34 registered item IDs. It runs after ordinary, chest and shulker resources are generated.
+- `generate_garland_assets.py` converts the committed `oeoqf.bbmodel` project into the standalone wall-mounted garland block model, extracts its embedded PNG, marks only the 35 `light` cubes with `light_emission: 15`, and generates four directional blockstate variants, the item definition and the block loot table.
+- `set_christmas_names.py` replaces fallback names in both `en_us` and `ru_ru` with reviewed, natural display names for all 91 block copies and 34 registered item IDs, and adds the separate wall-garland name. It runs after ordinary, chest, shulker and garland resources are generated.
 - `TransmuteRecipeMixin` keeps dyed Christmas shulker gifts and bundle stockings as their matching Christmas color variants instead of returning vanilla items; stack components and contents are preserved.
 - `src/main/resources/data/minecraft/tags/item/bundles.json` adds all 17 Christmas stockings to `minecraft:bundles`, and `shulker_boxes.json` adds all 17 Christmas gifts to `minecraft:shulker_boxes`. Both use `replace: false` to extend, not overwrite, vanilla membership so the native 26.3 dyeing recipes accept the modded items.
+
+The standalone garland uses the model project `oeoqf.bbmodel` directly; its texture is embedded in that project, so no separately maintained PNG source is needed.
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.

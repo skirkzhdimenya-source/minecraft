@@ -1,4 +1,5 @@
 import argparse
+import base64
 import json
 import queue
 import re
@@ -50,6 +51,25 @@ def json_file(path):
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception as error:
         raise SystemExit(f"Invalid JSON {path}: {error}") from error
+
+
+def embedded_texture_bytes(project, texture_name):
+    textures = [texture for texture in project.get("textures", [])
+                if texture.get("name") == texture_name]
+    require(len(textures) == 1,
+            f"Blockbench project must contain exactly one texture named {texture_name}")
+    texture = textures[0]
+    candidates = [
+        texture.get("source"),
+        *[layer.get("data_url") for layer in texture.get("layers", [])],
+    ]
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate.startswith("data:image/png;base64,"):
+            try:
+                return base64.b64decode(candidate.split(",", 1)[1], validate=True)
+            except Exception as error:
+                raise SystemExit(f"Invalid embedded Blockbench texture {texture_name}: {error}") from error
+    raise SystemExit(f"Blockbench project is missing embedded PNG data for {texture_name}")
 
 
 def java_array(source, name):
@@ -229,6 +249,10 @@ def validate(args):
     require((texture_width, texture_height) == (128, 128),
             f"Wall-garland texture must remain 128x128, found {texture_width}x{texture_height}")
 
+    blockbench_project = json_file(ROOT / "oeoqf.bbmodel")
+    require(texture_bytes == embedded_texture_bytes(blockbench_project, "texture"),
+            "Generated garland base texture differs from the original Blockbench texture bytes")
+
     specular_texture_bytes = garland_specular_texture_path.read_bytes()
     require(len(specular_texture_bytes) >= 24
             and specular_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
@@ -238,6 +262,8 @@ def validate(args):
     specular_height = int.from_bytes(specular_texture_bytes[20:24], "big")
     require((specular_width, specular_height) == (128, 128),
             f"Wall-garland LabPBR _s texture must remain 128x128, found {specular_width}x{specular_height}")
+    require(specular_texture_bytes == embedded_texture_bytes(blockbench_project, "texture_s.png"),
+            "Generated garland LabPBR texture differs from the original Blockbench texture bytes")
 
     garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     garland_registration_source = (java / "ModGarland.java").read_text(encoding="utf-8")
@@ -621,8 +647,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.14.jar",
-                "Built JAR does not use the christmas-collection 2.0.14 release artifact name")
+        require(jar.name == "christmas-collection-2.0.15.jar",
+                "Built JAR does not use the christmas-collection 2.0.15 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")
@@ -636,13 +662,20 @@ def check_jar(args):
                 and sum(1 for element in garland_elements if element.get("light_emission") == 15) == 35
                 and sum(1 for element in garland_elements if element.get("light_emission") == 0) == 24,
                 "Built JAR has incorrect wall-garland element counts or emission values")
-        for texture_name in ("christmas_garland.png", "christmas_garland_s.png"):
+        blockbench_project = json_file(ROOT / "oeoqf.bbmodel")
+        expected_texture_bytes = {
+            "christmas_garland.png": embedded_texture_bytes(blockbench_project, "texture"),
+            "christmas_garland_s.png": embedded_texture_bytes(blockbench_project, "texture_s.png"),
+        }
+        for texture_name, source_texture_bytes in expected_texture_bytes.items():
             garland_texture = archive.read(f"assets/{MOD_ID}/textures/block/{texture_name}")
             require(garland_texture[:8] == bytes.fromhex("89504e470d0a1a0a")
                     and garland_texture[12:16] == b"IHDR"
                     and int.from_bytes(garland_texture[16:20], "big") == 128
                     and int.from_bytes(garland_texture[20:24], "big") == 128,
                     f"Built JAR does not contain a valid 128x128 garland texture: {texture_name}")
+            require(garland_texture == source_texture_bytes,
+                    f"Built JAR modified the original Blockbench texture bytes: {texture_name}")
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(set(garland_blockstate.get("variants", {})) == {
             "facing=east", "facing=south", "facing=west", "facing=north"

@@ -34,11 +34,16 @@ This document tracks pack targets whose appearance or behavior is not covered by
 
 Chest rendering is implemented at source level and still needs client testing. Shulker visual appearance has been checked by the user; remaining behaviour checks are listed in `implementation-status.md`.
 
+### Worn elytra
+
+- The copied elytra now carries the chest-slot `minecraft:equippable` component with a mod-specific equipment asset and the `minecraft:glider` component.
+- `generate_special_equipment_assets.py` copies the pack's 64×32 `entity/elytra.png` byte-for-byte into the 26.3 equipment wing texture path and writes `assets/christmas_leaves/equipment/christmas_elytra.json`.
+- The item still uses the pack's inventory/broken elytra icons. The worn wings and actual gliding behavior need confirmation in a client.
+
 ## Remaining special texture groups
 
 1. **Chest boats:** nine entity textures exist. The item copies are registered, but placed boat entities still need custom texture selection.
 2. **Beacon beam:** the copied beacon block exists, but its beam uses a separate renderer texture path.
-3. **Worn elytra:** the copied item exists, but the worn player equipment layer is separate from the inventory item texture.
 
 ## Runtime test checklist
 
@@ -49,3 +54,4 @@ Chest rendering is implemented at source level and still needs client testing. S
 - Ender chest interaction, Silk Touch drops and eight-obsidian drops work.
 - Shulker inventory, custom name, lock, loot table and contents survive opening, breaking and conversion.
 - Both directions of the shapeless 1:1 conversion preserve item components.
+- The Christmas elytra equips in the chest slot, glides, uses its custom worn-wing texture, and keeps normal durability/broken-item behavior.

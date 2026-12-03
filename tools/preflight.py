@@ -813,8 +813,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.22.jar",
-                "Built JAR does not use the christmas-collection 2.0.22 release artifact name")
+        require(jar.name == "christmas-collection-2.0.23.jar",
+                "Built JAR does not use the christmas-collection 2.0.23 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

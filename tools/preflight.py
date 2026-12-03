@@ -407,6 +407,12 @@ def validate(args):
         original_elytra_texture = pack.read("assets/minecraft/textures/entity/elytra.png")
     require(elytra_texture_path.read_bytes() == original_elytra_texture,
             "Worn Christmas elytra texture differs from the original resource-pack PNG bytes")
+    item_cloner_source = (java / "ItemCloner.java").read_text(encoding="utf-8")
+    require('if (path.equals("elytra"))' in item_cloner_source
+            and "properties.stacksTo(1).durability(432)" in item_cloner_source
+            and "DataComponents.EQUIPPABLE" in item_cloner_source
+            and "DataComponents.GLIDER" in item_cloner_source,
+            "Christmas elytra must keep the vanilla single-item stack size, chest equipment asset and glider component")
 
     beacon_texture_path = assets / MOD_ID / "textures/entity/beacon_beam.png"
     with zipfile.ZipFile(source_pack) as pack:

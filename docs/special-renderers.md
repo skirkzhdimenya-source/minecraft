@@ -21,7 +21,10 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - The copies are added to the vanilla shulker block-entity type with Fabric's valid-block compatibility method.
 - `ChristmasShulkerBoxRenderer` selects a mod-namespace sprite for copied blocks and delegates to the vanilla renderer for original blocks.
 - The generated resources include special item definitions, all 17 original shulker sprites from the committed pack in the vanilla shulker atlas, blockstate/model resources, loot tables and block/item tags.
-- The user previously confirmed the basic appearance of all 17 variants in-game. A later shader-only bug was reported: some placed copies turn fully black, and placing another box can cause a different one to turn black. All 17 source PNGs and atlas sprite entries pass exact validation. Sodium's `CubeMixin` replaces the base `ModelPart.Cube.compile()` implementation with a constructor-derived cuboid; `CemFaceCube` overrides `compile()` and emits its own stored polygons without calling `super.compile()`, so that specific Sodium fast path should be bypassed for these faces. This rules out one suspected UV-replacement path but does not explain the shader-only blackening; Iris shader-pass / vertex-consumer compatibility still needs investigation. Container interactions and persistence still have separate unchecked tests in `implementation-status.md`.
+- The user previously confirmed the basic appearance of all 17 variants in-game. A later shader-only bug was reported: some placed copies turn fully black, and placing another box can cause a different one to turn black. All 17 source PNGs and atlas sprite entries pass exact validation.
+- A source comparison against Minecraft 26.3's `ModelPart.Cube.compile()` shows that `CemFaceCube.compile()` follows the same vertex path: it transforms the face normal, uses each vertex's `worldX/Y/Z`, and submits color, UV, overlay, light and normals in the same order. It also matches EMF's custom-UV CEM cube path. Each custom face deliberately has a one-element polygon array, matching the `Set.of(renderFace)` passed to the cube constructor.
+- The renderer's `submitModel` and crumbling-overlay submissions also match vanilla `ShulkerBoxRenderer`; its `entityCutout` render type and `Sheets.SHULKER_MAPPER` atlas mapping are the same vanilla mechanisms. This audit has not found a demonstrated source-level mismatch to fix safely. The remaining shader-only blackening needs controlled client diagnosis; do not rewrite UVs or replace the CEM vertex path speculatively.
+- Container interactions, breaking, contents, lock/name preservation and conversion still have separate unchecked tests in `implementation-status.md`.
 
 ### Chests
 
@@ -31,8 +34,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - The renderer uses the same three vanilla chest model layers, preserving double-chest geometry.
 - The generated item definitions use Minecraft's built-in `minecraft:chest` special model type. The chest atlas retains the vanilla entity/chest directory source and adds the seven mod textures.
 - The ender-chest loot table is intended to preserve vanilla Silk Touch behavior: the copied chest drops with Silk Touch, otherwise eight obsidian.
-
-Chest rendering is implemented at source level and still needs client testing. Shulker visual appearance has been checked by the user; remaining behaviour checks are listed in `implementation-status.md`.
+- The user has confirmed that the three chest types now work correctly in-game, including the previously fixed mining-speed and ender-chest lid-animation problems. See `implementation-status.md` for the recorded 2.0.7 checks; no further chest test is currently pending.
 
 ### Worn elytra
 
@@ -62,9 +64,11 @@ No additional special entity-texture groups have been identified in the committe
 
 - Original vanilla chest, trapped chest, ender chest and shulker boxes keep their normal appearance.
 - Copied items look correct in the creative tab, inventory, hand and dropped-item view.
-- Placed copies use the seven chest textures / seventeen shulker textures.
-- Chest lids animate; normal and trapped double chests use the correct left/right half.
-- Ender chest interaction, Silk Touch drops and eight-obsidian drops work.
+- Placed copies use all seventeen shulker textures.
 - Shulker inventory, custom name, lock, loot table and contents survive opening, breaking and conversion.
 - Both directions of the shapeless 1:1 conversion preserve item components.
 - The Christmas elytra equips in the chest slot, glides, uses its custom worn-wing texture, and keeps normal durability/broken-item behavior.
+- The beacon beam uses the copied texture, preserves its height/color/animation and both glow layers with shaders off and on.
+- Chest boats and the bamboo raft place as the dedicated entities, use the expected textures, can be ridden, retain their chest inventory, and have correct drop/pick and save/load behavior.
+- Test multiplayer entity synchronization when a second client is available.
+- For the reported shulker issue, place several Christmas boxes with shaders enabled, note whether a different existing box blacks out when a new one is placed, and compare the same scene with shaders disabled. Record exact Sodium/Iris versions and shader pack if the issue persists.

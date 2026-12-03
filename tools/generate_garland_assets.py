@@ -6,6 +6,8 @@ from pathlib import Path
 MOD_ID = "christmas_leaves"
 BLOCK_ID = "christmas_garland"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
+BASE_TEXTURE_NAME = "texture"
+LABPBR_TEXTURE_NAME = "texture_s.png"
 
 
 def write_json(path, value):
@@ -16,12 +18,7 @@ def write_json(path, value):
     )
 
 
-def texture_bytes(model):
-    textures = model.get("textures", [])
-    if len(textures) != 1:
-        raise SystemExit(f"Expected exactly one embedded texture, found {len(textures)}")
-
-    texture = textures[0]
+def texture_bytes(texture, label):
     candidates = [
         texture.get("source"),
         *[layer.get("data_url") for layer in texture.get("layers", [])],
@@ -32,12 +29,16 @@ def texture_bytes(model):
         try:
             content = base64.b64decode(candidate.split(",", 1)[1], validate=True)
         except Exception as error:
-            raise SystemExit(f"Could not decode embedded garland PNG: {error}") from error
-        if not content.startswith(bytes.fromhex("89504e470d0a1a0a")):
-            raise SystemExit("Embedded garland texture is not a valid PNG")
+            raise SystemExit(f"Could not decode embedded {label} PNG: {error}") from error
+        if len(content) < 24 or content[:8] != bytes.fromhex("89504e470d0a1a0a") or content[12:16] != b"IHDR":
+            raise SystemExit(f"Embedded {label} texture is not a valid PNG")
+        width = int.from_bytes(content[16:20], "big")
+        height = int.from_bytes(content[20:24], "big")
+        if (width, height) != (128, 128):
+            raise SystemExit(f"Embedded {label} texture must be 128x128, found {width}x{height}")
         return content
 
-    raise SystemExit("The Blockbench project does not contain an embedded PNG texture")
+    raise SystemExit(f"The Blockbench project does not contain an embedded {label} PNG")
 
 
 def convert_model(source):
@@ -46,18 +47,31 @@ def convert_model(source):
     if source.get("meta", {}).get("model_format") != "java_block":
         raise SystemExit("The garland source must be a Minecraft Java Block model")
 
-    texture = source["textures"][0]
-    uv_width = float(texture.get("uv_width", source["resolution"]["width"]))
-    uv_height = float(texture.get("uv_height", source["resolution"]["height"]))
-    if uv_width <= 0 or uv_height <= 0:
-        raise SystemExit("The Blockbench texture UV dimensions must be positive")
+    textures = source.get("textures", [])
+    texture_by_name = {texture.get("name"): (index, texture) for index, texture in enumerate(textures)}
+    if set(texture_by_name) != {BASE_TEXTURE_NAME, LABPBR_TEXTURE_NAME} or len(textures) != 2:
+        raise SystemExit(
+            "The Blockbench project must contain exactly two embedded textures: "
+            "'texture' and 'texture_s.png'"
+        )
+
+    base_index, base_texture = texture_by_name[BASE_TEXTURE_NAME]
+    _, labpbr_texture = texture_by_name[LABPBR_TEXTURE_NAME]
+    base_uv_width = float(base_texture.get("uv_width", source["resolution"]["width"]))
+    base_uv_height = float(base_texture.get("uv_height", source["resolution"]["height"]))
+    labpbr_uv_width = float(labpbr_texture.get("uv_width", source["resolution"]["width"]))
+    labpbr_uv_height = float(labpbr_texture.get("uv_height", source["resolution"]["height"]))
+    if base_uv_width <= 0 or base_uv_height <= 0:
+        raise SystemExit("The Blockbench base texture UV dimensions must be positive")
+    if (base_uv_width, base_uv_height) != (labpbr_uv_width, labpbr_uv_height):
+        raise SystemExit("The base and LabPBR textures must use identical UV dimensions")
 
     elements = []
     for element in source.get("elements", []):
         if not element.get("export", True):
             continue
         if element.get("type") != "cube":
-            raise SystemExit(f"Unsupported exported element type: {element.get('type')}")
+            raise SystemExit(f"Unsupported exported element type: {element.get('name')}")
         if "from" not in element or "to" not in element:
             raise SystemExit(f"Element is missing its bounds: {element.get('name')}")
 
@@ -87,8 +101,11 @@ def convert_model(source):
         for face_name, face in element.get("faces", {}).items():
             if face.get("texture") is None:
                 continue
-            if face.get("texture") != 0:
-                raise SystemExit(f"Unexpected texture index on {element.get('name')}: {face.get('texture')}")
+            if face.get("texture") != base_index:
+                raise SystemExit(
+                    f"Model face must use the base texture, not the LabPBR map: "
+                    f"{element.get('name')} ({face_name})"
+                )
 
             uv = face.get("uv")
             if not isinstance(uv, list) or len(uv) != 4:
@@ -96,10 +113,10 @@ def convert_model(source):
 
             face_output = {
                 "uv": [
-                    uv[0] * 16.0 / uv_width,
-                    uv[1] * 16.0 / uv_height,
-                    uv[2] * 16.0 / uv_width,
-                    uv[3] * 16.0 / uv_height,
+                    uv[0] * 16.0 / base_uv_width,
+                    uv[1] * 16.0 / base_uv_height,
+                    uv[2] * 16.0 / base_uv_width,
+                    uv[3] * 16.0 / base_uv_height,
                 ],
                 "texture": "#0",
             }
@@ -141,7 +158,7 @@ def convert_model(source):
     }
     if source.get("display"):
         model["display"] = source["display"]
-    return model
+    return model, base_texture, labpbr_texture
 
 
 def main():
@@ -157,14 +174,17 @@ def main():
     except Exception as error:
         raise SystemExit(f"Could not read Blockbench project {source_path}: {error}") from error
 
+    model, base_texture, labpbr_texture = convert_model(source)
+    base_png = texture_bytes(base_texture, "base")
+    labpbr_png = texture_bytes(labpbr_texture, "LabPBR")
+
     assets = output / "assets" / MOD_ID
     data = output / "data" / MOD_ID
+    texture_dir = assets / "textures" / "block"
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    (texture_dir / f"{BLOCK_ID}.png").write_bytes(base_png)
+    (texture_dir / f"{BLOCK_ID}_s.png").write_bytes(labpbr_png)
 
-    texture_path = assets / "textures" / "block" / f"{BLOCK_ID}.png"
-    texture_path.parent.mkdir(parents=True, exist_ok=True)
-    texture_path.write_bytes(texture_bytes(source))
-
-    model = convert_model(source)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
 
     blockstate = {
@@ -202,8 +222,9 @@ def main():
 
     print(
         f"Generated {BLOCK_ID}: {len(model['elements'])} cubes, "
-        "35 emissive light cubes at level 15, one embedded 128x128 texture, "
-        "four wall-facing variants, block item and loot table"
+        "35 emissive model cubes at level 15, "
+        "embedded 128x128 base and LabPBR _s textures, "
+        "four horizontal player-facing orientations, block item and loot table"
     )
 
 

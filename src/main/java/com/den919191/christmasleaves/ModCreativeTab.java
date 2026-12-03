@@ -22,6 +22,7 @@ public final class ModCreativeTab {
         .title(Component.translatable("itemGroup.christmas_leaves.collection"))
         .displayItems((params, output) -> {
             ModBlocks.allBlockItems().values().forEach(output::accept);
+            output.accept(ModGarland.ITEM);
             ModItems.allItems().values().forEach(output::accept);
         })
         .build();

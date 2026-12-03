@@ -4,6 +4,14 @@ This document tracks pack targets whose appearance or behavior is not covered by
 
 ## Implemented code paths
 
+### Wall-mounted Christmas garland
+
+- `oeoqf.bbmodel` is the source of the 59-cube model and its embedded 128×128 texture.
+- The 35 cubes named `light` use per-element `light_emission: 15`; the remaining 24 cubes use `0`.
+- The model is anchored against its `X=0` side (bounds `X=0..2`, `Z=0..16`). Four horizontal-facing blockstate variants rotate that attachment side to each vertical wall.
+- The custom block only places on a sturdy horizontal face, emits block light level 15, and drops if its support block is removed.
+- Client-side placement, four rotations, dropped-item view and lighting still require in-game confirmation.
+
 ### Shulker boxes
 
 - All 17 vanilla shulker box blocks/items are copied and registered.

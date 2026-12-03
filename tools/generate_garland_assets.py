@@ -5,7 +5,7 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 BLOCK_ID = "christmas_garland"
-CORNER_BLOCK_ID = f"{BLOCK_ID}_outer_corner"
+CORNER_BLOCK_ID = "christmas_garland_outer_corner"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
 CORNER_TEXTURE_ID = f"{MOD_ID}:block/{CORNER_BLOCK_ID}"
 BASE_TEXTURE_NAME = "texture"
@@ -162,13 +162,14 @@ def convert_model(source):
         "elements": elements,
     }
     display = dict(source.get("display") or {})
-    display.setdefault("gui", {
-        "rotation": [22.5, 45.0, 0.0],
+    display["gui"] = {
+        "rotation": [22.5, 300.0, 0.0],
         "translation": [0.0, 0.0, 0.0],
         "scale": [0.7, 0.7, 0.7],
-    })
+    }
     model["display"] = display
     return model, base_texture, labpbr_texture
+
 
 
 
@@ -177,7 +178,6 @@ def convert_corner_model(source):
         raise SystemExit("The outer-corner Blockbench project must target Minecraft Java 26.3")
     if source.get("meta", {}).get("model_format") != "java_block":
         raise SystemExit("The outer-corner source must be a Minecraft Java Block model")
-
     textures = source.get("textures", [])
     if len(textures) != 1 or textures[0].get("name") != "texture":
         raise SystemExit("The outer-corner project must contain exactly one texture named 'texture'")
@@ -186,7 +186,6 @@ def convert_corner_model(source):
     uv_height = float(texture.get("uv_height", source["resolution"]["height"]))
     if uv_width <= 0 or uv_height <= 0:
         raise SystemExit("The outer-corner Blockbench texture UV dimensions must be positive")
-
     elements = [element for element in source.get("elements", []) if element.get("export", True)]
     if len(elements) != 1:
         raise SystemExit(f"Expected one exported outer-corner cube, found {len(elements)}")
@@ -196,7 +195,7 @@ def convert_corner_model(source):
     if element.get("from") != [0, 15, -1] or element.get("to") != [1, 16, 0]:
         raise SystemExit("The outer-corner cube bounds changed; expected [0,15,-1] to [1,16,0]")
 
-    output = {"from": element["from"], "to": element["to"], "light_emission": 0, "faces": {}}
+    faces = {}
     for face_name, face in element.get("faces", {}).items():
         if face.get("texture") is None:
             continue
@@ -220,24 +219,25 @@ def convert_corner_model(source):
             face_output["cullface"] = face["cullface"]
         if face.get("tintindex") is not None:
             face_output["tintindex"] = face["tintindex"]
-        output["faces"][face_name] = face_output
-
-    if set(output["faces"]) != {"north", "east", "south", "west", "up", "down"}:
+        faces[face_name] = face_output
+    if set(faces) != {"north", "east", "south", "west", "up", "down"}:
         raise SystemExit("The outer-corner cube must have all six textured faces")
-
-    model = {
+    return {
         "credit": "Generated from the Blockbench project garland_outer_corner.bbmodel",
         "ambientocclusion": bool(source.get("ambientocclusion", True)),
         "textures": {"0": CORNER_TEXTURE_ID, "particle": "#0"},
-        "elements": [output],
-    }
-    return model, texture
+        "elements": [{
+            "from": element["from"],
+            "to": element["to"],
+            "light_emission": 0,
+            "faces": faces,
+        }],
+    }, texture
 
 
 def make_garland_blockstate():
     multipart = []
-    rotations = (("east", 0), ("south", 90), ("west", 180), ("north", 270))
-    for facing, rotation in rotations:
+    for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
         main_apply = {"model": f"{MOD_ID}:block/{BLOCK_ID}"}
         corner_apply = {"model": f"{MOD_ID}:block/{CORNER_BLOCK_ID}"}
         if rotation:
@@ -268,7 +268,6 @@ def main():
     model, base_texture, labpbr_texture = convert_model(source)
     base_png = texture_bytes(base_texture, "base", (128, 128))
     labpbr_png = texture_bytes(labpbr_texture, "LabPBR", (128, 128))
-
     corner_source_path = Path(args.corner_model)
     try:
         corner_source = json.loads(corner_source_path.read_text(encoding="utf-8"))
@@ -287,7 +286,6 @@ def main():
     (texture_dir / f"{BLOCK_ID}.png").write_bytes(base_png)
     (texture_dir / f"{BLOCK_ID}_s.png").write_bytes(labpbr_png)
     (texture_dir / f"{CORNER_BLOCK_ID}.png").write_bytes(corner_png)
-
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
@@ -319,8 +317,8 @@ def main():
         f"Generated {BLOCK_ID}: {len(model['elements'])} cubes, "
         "35 emissive model cubes at level 15, "
         "embedded 128x128 base and LabPBR _s textures, "
-        "four horizontal player-facing orientations, conditional outer-corner model, "
-        "particle texture, angled GUI display, block item and loot table"
+        "four horizontal player-facing orientations, conditional outer-corner geometry, "
+        "particle texture, angled inventory display, block item and loot table"
     )
 
 

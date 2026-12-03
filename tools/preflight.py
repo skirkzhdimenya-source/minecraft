@@ -737,9 +737,36 @@ def check_jar(args):
             require(garland_texture == source_texture_bytes,
                     f"Built JAR modified the original Blockbench texture bytes: {texture_name}")
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
-        require(set(garland_blockstate.get("variants", {})) == {
-            "facing=east", "facing=south", "facing=west", "facing=north"
-        }, "Built JAR does not contain all four wall-garland orientations")
+        expected_garland_multipart = []
+        for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+            main_apply = {"model": f"{MOD_ID}:block/christmas_garland"}
+            corner_apply = {"model": f"{MOD_ID}:block/christmas_garland_outer_corner"}
+            if rotation:
+                main_apply["y"] = rotation
+                corner_apply["y"] = rotation
+            expected_garland_multipart.append({"when": {"facing": facing}, "apply": main_apply})
+            expected_garland_multipart.append({
+                "when": {"facing": facing, "outer_corner": "true"},
+                "apply": corner_apply,
+            })
+        require(garland_blockstate.get("multipart") == expected_garland_multipart
+                and "variants" not in garland_blockstate,
+                "Built JAR does not contain all four orientations and conditional outer-corner geometry")
+        require("gui" in garland_model.get("display", {})
+                and garland_model["display"]["gui"].get("rotation") == [22.5, 45.0, 0.0],
+                "Built JAR wall-garland item is missing its angled inventory transform")
+        corner_project = json_file(ROOT / "garland_outer_corner.bbmodel")
+        corner_source_bytes = embedded_texture_bytes(corner_project, "texture")
+        corner_texture = archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png")
+        corner_width = int.from_bytes(corner_texture[16:20], "big")
+        corner_height = int.from_bytes(corner_texture[20:24], "big")
+        corner_expected_width = int(corner_project["textures"][0].get("width", 0))
+        corner_expected_height = int(corner_project["textures"][0].get("height", 0))
+        require(corner_texture[:8] == bytes.fromhex("89504e470d0a1a0a")
+                and corner_texture[12:16] == b"IHDR"
+                and (corner_width, corner_height) == (corner_expected_width, corner_expected_height)
+                and corner_texture == corner_source_bytes,
+                "Built JAR outer-corner texture differs from its original Blockbench source")
         require(f"assets/{MOD_ID}/items/christmas_garland.json" in names
                 and f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json" in names,
                 "Built JAR is missing wall-garland item or loot-table resources")

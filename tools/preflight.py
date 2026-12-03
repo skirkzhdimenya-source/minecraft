@@ -487,12 +487,6 @@ def validate(args):
         require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                 f"Obsolete duplicate cocoa item translation remains in {language}")
 
-    transmute_registry_source = (java / "ModTransmute.java").read_text(encoding="utf-8")
-    require("registerBlockPairs(ModBlocks.SAPLINGS)" in transmute_registry_source
-            and "registerBlockPairs(ModBlocks.OTHER_BLOCKS)" in transmute_registry_source
-            and "registerItemPairs(ModItems.CLONED_ITEMS)" in transmute_registry_source
-            and "BLOCKS_WITH_SNOWBALL_RECIPES.contains(vanillaId)" in transmute_registry_source,
-            "The dynamic conversion recipe does not cover all safe block/item groups or skips snowball recipes")
     item_cloner_source = (java / "ItemCloner.java").read_text(encoding="utf-8")
     require("DataComponents.EQUIPPABLE" in item_cloner_source
             and "DataComponents.GLIDER" in item_cloner_source

@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "christmas_leaves:christmas_bundle",
+    "christmas_leaves:christmas_white_bundle",
+    "christmas_leaves:christmas_orange_bundle",
+    "christmas_leaves:christmas_magenta_bundle",
+    "christmas_leaves:christmas_light_blue_bundle",
+    "christmas_leaves:christmas_yellow_bundle",
+    "christmas_leaves:christmas_lime_bundle",
+    "christmas_leaves:christmas_pink_bundle",
+    "christmas_leaves:christmas_gray_bundle",
+    "christmas_leaves:christmas_light_gray_bundle",
+    "christmas_leaves:christmas_cyan_bundle",
+    "christmas_leaves:christmas_purple_bundle",
+    "christmas_leaves:christmas_blue_bundle",
+    "christmas_leaves:christmas_brown_bundle",
+    "christmas_leaves:christmas_green_bundle",
+    "christmas_leaves:christmas_red_bundle",
+    "christmas_leaves:christmas_black_bundle"
+  ]
+}

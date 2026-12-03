@@ -46,7 +46,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 
 - `generate_special_entity_assets.py` copies `assets/minecraft/textures/entity/beacon_beam.png` byte-for-byte from the committed pack and validates its 16×16 PNG dimensions.
 - `ChristmasBeaconRenderer` reuses vanilla beam extraction, geometry, animation and both render layers. It selects the pack texture only for the Christmas beacon and delegates original beacons to vanilla rendering.
-- The code path is implemented; the beam still needs client testing, including shader compatibility.
+- The renderer now passes the full `christmas_leaves:textures/entity/beacon_beam.png` identifier, matching the generated PNG path; `tools/preflight.py` guards this exact path. The code has passed the 2.0.23 build and server smoke-test, but the beam still needs client testing, including shader compatibility.
 
 ### Chest boats and bamboo chest raft
 

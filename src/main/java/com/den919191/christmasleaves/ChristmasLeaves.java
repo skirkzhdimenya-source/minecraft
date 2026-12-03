@@ -10,6 +10,7 @@ public final class ChristmasLeaves implements ModInitializer {
     public void onInitialize() {
         ModBlocks.initialize();
         ModItems.initialize();
+        ModGarland.initialize();
         ModTransmute.initialize();
         ModRecipes.initialize();
         ModCreativeTab.initialize();

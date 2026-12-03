@@ -19,6 +19,11 @@ After ordinary resources are generated, `add_chest_mining_tags.py` merges the Ch
 - `src/main/resources/data/minecraft/tags/item/bundles.json` adds all 17 Christmas stockings to `minecraft:bundles`, and `shulker_boxes.json` adds all 17 Christmas gifts to `minecraft:shulker_boxes`. Both use `replace: false` to extend, not overwrite, vanilla membership so the native 26.3 dyeing recipes accept the modded items.
 
 The standalone garland uses the model project `oeoqf.bbmodel` directly; its texture is embedded in that project, so no separately maintained PNG source is needed.
+To generate the garland assets locally:
+
+```bash
+python3 tools/generate_garland_assets.py --model oeoqf.bbmodel --output src/generated/resources
+```
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.

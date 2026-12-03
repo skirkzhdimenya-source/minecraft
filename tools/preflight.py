@@ -169,12 +169,13 @@ def validate(args):
     garland_block_id = "christmas_garland"
     garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
     garland_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}.png"
+    garland_specular_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}_s.png"
     garland_blockstate_path = assets / MOD_ID / "blockstates" / f"{garland_block_id}.json"
     garland_item_path = assets / MOD_ID / "items" / f"{garland_block_id}.json"
     garland_loot_path = data / MOD_ID / "loot_table/blocks" / f"{garland_block_id}.json"
     for required_path in (
-        garland_model_path, garland_texture_path, garland_blockstate_path,
-        garland_item_path, garland_loot_path,
+        garland_model_path, garland_texture_path, garland_specular_texture_path,
+        garland_blockstate_path, garland_item_path, garland_loot_path,
     ):
         require(required_path.is_file(),
                 f"Missing generated wall-garland asset: {required_path.relative_to(ROOT)}")
@@ -228,15 +229,27 @@ def validate(args):
     require((texture_width, texture_height) == (128, 128),
             f"Wall-garland texture must remain 128x128, found {texture_width}x{texture_height}")
 
+    specular_texture_bytes = garland_specular_texture_path.read_bytes()
+    require(len(specular_texture_bytes) >= 24
+            and specular_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
+            and specular_texture_bytes[12:16] == b"IHDR",
+            "Wall-garland LabPBR _s texture is not a valid PNG")
+    specular_width = int.from_bytes(specular_texture_bytes[16:20], "big")
+    specular_height = int.from_bytes(specular_texture_bytes[20:24], "big")
+    require((specular_width, specular_height) == (128, 128),
+            f"Wall-garland LabPBR _s texture must remain 128x128, found {specular_width}x{specular_height}")
+
     garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     garland_registration_source = (java / "ModGarland.java").read_text(encoding="utf-8")
     main_source = (java / "ChristmasLeaves.java").read_text(encoding="utf-8")
     creative_source = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
     require("extends HorizontalDirectionalBlock" in garland_block_source
-            and "context.getClickedFace()" in garland_block_source
-            and "isFaceSturdy(level, supportPos, facing)" in garland_block_source
-            and "return Blocks.AIR.defaultBlockState()" in garland_block_source,
-            "Wall-garland placement must attach to a sturdy wall face and break when unsupported")
+            and "context.getHorizontalDirection().getOpposite()" in garland_block_source
+            and "setValue(FACING, facing)" in garland_block_source
+            and "canSurvive(" not in garland_block_source
+            and "isFaceSturdy(" not in garland_block_source
+            and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,
+            "Wall-garland must be freely placeable with a horizontal orientation based on the player's facing direction")
     require('ChristmasLeaves.id("christmas_garland")' in garland_registration_source
             and ".lightLevel(state -> 15)" in garland_registration_source
             and "new ChristmasGarlandBlock(blockProperties)" in garland_registration_source,
@@ -467,6 +480,7 @@ def check_jar(args):
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
             f"assets/{MOD_ID}/textures/block/christmas_garland.png",
+            f"assets/{MOD_ID}/textures/block/christmas_garland_s.png",
             f"assets/{MOD_ID}/items/christmas_garland.json",
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
@@ -607,8 +621,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.13.jar",
-                "Built JAR does not use the christmas-collection 2.0.13 release artifact name")
+        require(jar.name == "christmas-collection-2.0.14.jar",
+                "Built JAR does not use the christmas-collection 2.0.14 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")
@@ -622,11 +636,13 @@ def check_jar(args):
                 and sum(1 for element in garland_elements if element.get("light_emission") == 15) == 35
                 and sum(1 for element in garland_elements if element.get("light_emission") == 0) == 24,
                 "Built JAR has incorrect wall-garland element counts or emission values")
-        garland_texture = archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland.png")
-        require(garland_texture[12:16] == b"IHDR"
-                and int.from_bytes(garland_texture[16:20], "big") == 128
-                and int.from_bytes(garland_texture[20:24], "big") == 128,
-                "Built JAR does not contain the original 128x128 garland texture")
+        for texture_name in ("christmas_garland.png", "christmas_garland_s.png"):
+            garland_texture = archive.read(f"assets/{MOD_ID}/textures/block/{texture_name}")
+            require(garland_texture[:8] == bytes.fromhex("89504e470d0a1a0a")
+                    and garland_texture[12:16] == b"IHDR"
+                    and int.from_bytes(garland_texture[16:20], "big") == 128
+                    and int.from_bytes(garland_texture[20:24], "big") == 128,
+                    f"Built JAR does not contain a valid 128x128 garland texture: {texture_name}")
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(set(garland_blockstate.get("variants", {})) == {
             "facing=east", "facing=south", "facing=west", "facing=north"

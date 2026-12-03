@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class ChristmasBeaconRenderer extends BeaconRenderer<BeaconBlockEntity> {
     private static final Identifier CHRISTMAS_BEAM_TEXTURE =
-        ChristmasLeaves.id("textures/entity/beacon_beam");
+        ChristmasLeaves.id("textures/entity/beacon_beam.png");
 
     @Override
     public BeaconRenderState createRenderState() {

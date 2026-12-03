@@ -190,11 +190,14 @@ def validate(args):
     garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
     garland_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}.png"
     garland_specular_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}_s.png"
+    garland_corner_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}_outer_corner.json"
+    garland_corner_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}_outer_corner.png"
     garland_blockstate_path = assets / MOD_ID / "blockstates" / f"{garland_block_id}.json"
     garland_item_path = assets / MOD_ID / "items" / f"{garland_block_id}.json"
     garland_loot_path = data / MOD_ID / "loot_table/blocks" / f"{garland_block_id}.json"
     for required_path in (
         garland_model_path, garland_texture_path, garland_specular_texture_path,
+        garland_corner_model_path, garland_corner_texture_path,
         garland_blockstate_path, garland_item_path, garland_loot_path,
     ):
         require(required_path.is_file(),
@@ -210,8 +213,12 @@ def validate(args):
         emission_counts[emission] = emission_counts.get(emission, 0) + 1
     require(emission_counts == {15: 35, 0: 24},
             f"Wall-garland per-cube light emission mismatch: {emission_counts}")
-    require(garland_model.get("textures", {}).get("0") == f"{MOD_ID}:block/{garland_block_id}",
-            "Wall-garland model is not using its generated texture")
+    require(garland_model.get("textures", {}).get("0") == f"{MOD_ID}:block/{garland_block_id}"
+            and garland_model.get("textures", {}).get("particle") == "#0",
+            "Wall-garland model must use its texture for both faces and block-break particles")
+    require("gui" in garland_model.get("display", {})
+            and garland_model["display"]["gui"].get("rotation") == [22.5, 45.0, 0.0],
+            "Wall-garland inventory model must use the angled GUI transform")
     element_from = [element["from"] for element in garland_elements]
     element_to = [element["to"] for element in garland_elements]
     bounds = (
@@ -223,14 +230,51 @@ def validate(args):
             f"Wall-garland attachment geometry changed: {bounds}")
 
     garland_blockstate = json_file(garland_blockstate_path)
-    expected_garland_variants = {
-        "facing=east": {"model": f"{MOD_ID}:block/{garland_block_id}"},
-        "facing=south": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 90},
-        "facing=west": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 180},
-        "facing=north": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 270},
-    }
-    require(garland_blockstate.get("variants") == expected_garland_variants,
-            "Wall-garland blockstate must provide all four correctly rotated wall directions")
+    expected_garland_multipart = []
+    for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+        main_apply = {"model": f"{MOD_ID}:block/{garland_block_id}"}
+        corner_apply = {"model": f"{MOD_ID}:block/{garland_block_id}_outer_corner"}
+        if rotation:
+            main_apply["y"] = rotation
+            corner_apply["y"] = rotation
+        expected_garland_multipart.append({"when": {"facing": facing}, "apply": main_apply})
+        expected_garland_multipart.append({
+            "when": {"facing": facing, "outer_corner": "true"},
+            "apply": corner_apply,
+        })
+    require(garland_blockstate.get("multipart") == expected_garland_multipart
+            and "variants" not in garland_blockstate,
+            "Wall-garland blockstate must render the corner cube only for a matching outer-corner connection")
+
+    corner_model = json_file(garland_corner_model_path)
+    corner_elements = corner_model.get("elements", [])
+    require(len(corner_elements) == 1
+            and corner_elements[0].get("from") == [0, 15, -1]
+            and corner_elements[0].get("to") == [1, 16, 0],
+            "Outer-corner model must preserve its single one-pixel cube")
+    require(corner_model.get("textures", {}).get("0") == f"{MOD_ID}:block/{garland_block_id}_outer_corner"
+            and corner_model.get("textures", {}).get("particle") == "#0",
+            "Outer-corner model must use its own texture for faces and particles")
+
+    corner_texture_bytes = garland_corner_texture_path.read_bytes()
+    require(len(corner_texture_bytes) >= 24
+            and corner_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
+            and corner_texture_bytes[12:16] == b"IHDR",
+            "Outer-corner texture is not a valid PNG")
+    corner_project = json_file(ROOT / "garland_outer_corner.bbmodel")
+    corner_source_texture = corner_project["textures"][0]
+    corner_expected_size = (
+        int(corner_source_texture.get("width", 0)),
+        int(corner_source_texture.get("height", 0)),
+    )
+    corner_actual_size = (
+        int.from_bytes(corner_texture_bytes[16:20], "big"),
+        int.from_bytes(corner_texture_bytes[20:24], "big"),
+    )
+    require(corner_expected_size == corner_actual_size,
+            f"Outer-corner texture dimensions changed: expected {corner_expected_size}, found {corner_actual_size}")
+    require(corner_texture_bytes == embedded_texture_bytes(corner_project, "texture"),
+            "Generated outer-corner texture differs from the original Blockbench texture bytes")
     garland_item = json_file(garland_item_path)
     require(garland_item.get("model", {}).get("model") == f"{MOD_ID}:block/{garland_block_id}",
             "Wall-garland item definition must reuse its block model")
@@ -272,6 +316,10 @@ def validate(args):
     require("extends HorizontalDirectionalBlock" in garland_block_source
             and "context.getHorizontalDirection().getOpposite()" in garland_block_source
             and "setValue(FACING, facing)" in garland_block_source
+            and 'BooleanProperty.create("outer_corner")' in garland_block_source
+            and "updateShape(" in garland_block_source
+            and "setPlacedBy(" in garland_block_source
+            and "hasOuterCorner(" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "isFaceSturdy(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,
@@ -505,7 +553,9 @@ def check_jar(args):
             "com/den919191/christmasleaves/ModGarland.class",
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
+            f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json",
             f"assets/{MOD_ID}/textures/block/christmas_garland.png",
+            f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_s.png",
             f"assets/{MOD_ID}/items/christmas_garland.json",
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
@@ -517,6 +567,16 @@ def check_jar(args):
             "com/den919191/christmasleaves/TreeFoliageReplacement$ChristmasFoliageSetter.class",
         ):
             require(required in names, f"Built JAR is missing {required}")
+        garland_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland.json"))
+        corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
+        garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
+        require(garland_model.get("textures", {}).get("particle") == "#0",
+                "Built JAR wall-garland model is missing its particle texture")
+        require(corner_model.get("textures", {}).get("particle") == "#0",
+                "Built JAR outer-corner model is missing its particle texture")
+        require(any(part.get("when", {}).get("outer_corner") == "true"
+                    for part in garland_blockstate.get("multipart", [])),
+                "Built JAR wall-garland blockstate is missing its conditional outer-corner model")
         language_docs = {
             language: json.loads(archive.read(f"assets/{MOD_ID}/lang/{language}.json"))
             for language in ("en_us", "ru_ru")

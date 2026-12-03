@@ -322,9 +322,10 @@ def validate(args):
             and "setValue(FACING, facing)" in garland_block_source
             and "facing.getCounterClockWise()" in garland_block_source
             and "diagonalGarlandPos" in garland_block_source
-            and "supportState.isFaceSturdy(level, supportPos, facing)" in garland_block_source
-            and "supportState.isFaceSturdy(level, supportPos, cornerDirection)" in garland_block_source
+            and "!supportState.isAir()" in garland_block_source
             and "diagonalGarlandState.getValue(FACING) == cornerDirection" in garland_block_source
+            and "getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos)" in garland_block_source
+            and "isFaceSturdy" not in garland_block_source
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
             and "level.updateNeighborsAt(getSupportPos(pos, state), this)" in garland_block_source

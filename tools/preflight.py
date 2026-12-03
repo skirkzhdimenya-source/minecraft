@@ -151,9 +151,10 @@ def validate(args):
             for entry in tag_doc.get("values", [])
             if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
         }
-        vanilla_base_item = "minecraft:bundle" if tag_name == "bundles.json" else "minecraft:shulker_box"
-        require(vanilla_base_item in actual_values,
-                f"Minecraft {label} item tag lost its vanilla base item")
+        expected_vanilla_values = {f"minecraft:{item_id}" for item_id in expected_ids}
+        require(expected_vanilla_values.issubset(actual_values),
+                f"Minecraft {label} item tag lost vanilla entries: "
+                + ", ".join(sorted(expected_vanilla_values - actual_values)))
         require(expected_values.issubset(actual_values),
                 f"Minecraft {label} item tag is missing Christmas dyeable items: "
                 + ", ".join(sorted(expected_values - actual_values)))
@@ -499,9 +500,12 @@ def check_jar(args):
                 for entry in tag_doc.get("values", [])
                 if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
             }
-            vanilla_base_item = "minecraft:bundle" if tag_path.endswith("bundles.json") else "minecraft:shulker_box"
-            require(vanilla_base_item in actual_values,
-                    f"Built JAR lost vanilla item tag membership in {tag_path}")
+            expected_vanilla_values = {
+                f"minecraft:{item_id}" for item_id in
+                (bundle_ids if tag_path.endswith("bundles.json") else shulker_ids)
+            }
+            require(expected_vanilla_values.issubset(actual_values),
+                    f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
         require(jar.name == "christmas-collection-2.0.12.jar",

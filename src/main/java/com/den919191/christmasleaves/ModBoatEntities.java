@@ -34,7 +34,7 @@ public final class ModBoatEntities {
             BuiltInRegistries.ENTITY_TYPE.key(),
             ChristmasLeaves.id("christmas_" + itemId)
         );
-        EntityType<ChestBoat> type = EntityType.Builder.of(
+        EntityType<ChestBoat> type = EntityType.Builder.<ChestBoat>of(
             (entityType, level) -> new ChestBoat(
                 entityType, level, () -> ModItems.getChristmasItem(itemId)
             ),
@@ -49,7 +49,7 @@ public final class ModBoatEntities {
             BuiltInRegistries.ENTITY_TYPE.key(),
             ChristmasLeaves.id("christmas_" + itemId)
         );
-        EntityType<ChestRaft> type = EntityType.Builder.of(
+        EntityType<ChestRaft> type = EntityType.Builder.<ChestRaft>of(
             (entityType, level) -> new ChestRaft(
                 entityType, level, () -> ModItems.getChristmasItem(itemId)
             ),

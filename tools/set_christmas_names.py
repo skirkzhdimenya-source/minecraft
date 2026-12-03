@@ -192,6 +192,13 @@ def main():
         apply_names(translations, "block", block_ids, BLOCK_NAMES, language)
         apply_names(translations, "item", item_ids, ITEM_NAMES, language)
 
+        custom_garland_name = (
+            "Christmas Wall Garland"
+            if language == "en_us"
+            else "Настенная рождественская гирлянда"
+        )
+        translations[f"block.{MOD_ID}.christmas_garland"] = custom_garland_name
+
         path.write_text(
             json.dumps(translations, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",

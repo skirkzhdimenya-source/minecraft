@@ -166,6 +166,92 @@ def validate(args):
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
+    garland_block_id = "christmas_garland"
+    garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
+    garland_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}.png"
+    garland_blockstate_path = assets / MOD_ID / "blockstates" / f"{garland_block_id}.json"
+    garland_item_path = assets / MOD_ID / "items" / f"{garland_block_id}.json"
+    garland_loot_path = data / MOD_ID / "loot_table/blocks" / f"{garland_block_id}.json"
+    for required_path in (
+        garland_model_path, garland_texture_path, garland_blockstate_path,
+        garland_item_path, garland_loot_path,
+    ):
+        require(required_path.is_file(),
+                f"Missing generated wall-garland asset: {required_path.relative_to(ROOT)}")
+
+    garland_model = json_file(garland_model_path)
+    garland_elements = garland_model.get("elements", [])
+    require(len(garland_elements) == 59,
+            f"Wall-garland model must contain 59 cubes, found {len(garland_elements)}")
+    emission_counts = {}
+    for element in garland_elements:
+        emission = element.get("light_emission", 0)
+        emission_counts[emission] = emission_counts.get(emission, 0) + 1
+    require(emission_counts == {15: 35, 0: 24},
+            f"Wall-garland per-cube light emission mismatch: {emission_counts}")
+    require(garland_model.get("textures", {}).get("0") == f"{MOD_ID}:block/{garland_block_id}",
+            "Wall-garland model is not using its generated texture")
+    element_from = [element["from"] for element in garland_elements]
+    element_to = [element["to"] for element in garland_elements]
+    bounds = (
+        min(value[0] for value in element_from), max(value[0] for value in element_to),
+        min(value[1] for value in element_from), max(value[1] for value in element_to),
+        min(value[2] for value in element_from), max(value[2] for value in element_to),
+    )
+    require(bounds == (0, 2, 2.75, 16, 0, 16),
+            f"Wall-garland attachment geometry changed: {bounds}")
+
+    garland_blockstate = json_file(garland_blockstate_path)
+    expected_garland_variants = {
+        "facing=east": {"model": f"{MOD_ID}:block/{garland_block_id}"},
+        "facing=south": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 90},
+        "facing=west": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 180},
+        "facing=north": {"model": f"{MOD_ID}:block/{garland_block_id}", "y": 270},
+    }
+    require(garland_blockstate.get("variants") == expected_garland_variants,
+            "Wall-garland blockstate must provide all four correctly rotated wall directions")
+    garland_item = json_file(garland_item_path)
+    require(garland_item.get("model", {}).get("model") == f"{MOD_ID}:block/{garland_block_id}",
+            "Wall-garland item definition must reuse its block model")
+    garland_loot = json_file(garland_loot_path)
+    garland_loot_items = {
+        node["name"] for node in nested(garland_loot) if isinstance(node.get("name"), str)
+    }
+    require(f"{MOD_ID}:{garland_block_id}" in garland_loot_items,
+            "Wall-garland loot table must drop the custom block item")
+
+    texture_bytes = garland_texture_path.read_bytes()
+    require(len(texture_bytes) >= 24 and texture_bytes[12:16] == b"IHDR",
+            "Wall-garland PNG has an invalid IHDR chunk")
+    texture_width = int.from_bytes(texture_bytes[16:20], "big")
+    texture_height = int.from_bytes(texture_bytes[20:24], "big")
+    require((texture_width, texture_height) == (128, 128),
+            f"Wall-garland texture must remain 128x128, found {texture_width}x{texture_height}")
+
+    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+    garland_registration_source = (java / "ModGarland.java").read_text(encoding="utf-8")
+    main_source = (java / "ChristmasLeaves.java").read_text(encoding="utf-8")
+    creative_source = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
+    require("extends HorizontalDirectionalBlock" in garland_block_source
+            and "context.getClickedFace()" in garland_block_source
+            and "isFaceSturdy(level, supportPos, facing)" in garland_block_source
+            and "return Blocks.AIR.defaultBlockState()" in garland_block_source,
+            "Wall-garland placement must attach to a sturdy wall face and break when unsupported")
+    require('ChristmasLeaves.id("christmas_garland")' in garland_registration_source
+            and ".lightLevel(state -> 15)" in garland_registration_source
+            and "new ChristmasGarlandBlock(blockProperties)" in garland_registration_source,
+            "Wall-garland block must register with world light level 15")
+    require("ModGarland.initialize()" in main_source and "output.accept(ModGarland.ITEM)" in creative_source,
+            "Wall-garland block/item must be registered and visible in the Christmas creative tab")
+
+    for language, expected_name in (
+        ("en_us", "Christmas Wall Garland"),
+        ("ru_ru", "Настенная рождественская гирлянда"),
+    ):
+        lang = json_file(assets / MOD_ID / f"lang/{language}.json")
+        require(lang.get(f"block.{MOD_ID}.{garland_block_id}") == expected_name,
+                f"Missing or incorrect {language} name for the wall-mounted garland")
+
     item_defs = assets / MOD_ID / "items"
     blockstates = assets / MOD_ID / "blockstates"
     item_models = assets / MOD_ID / "models/item"
@@ -376,6 +462,13 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
+            "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
+            "com/den919191/christmasleaves/ModGarland.class",
+            f"assets/{MOD_ID}/blockstates/christmas_garland.json",
+            f"assets/{MOD_ID}/models/block/christmas_garland.json",
+            f"assets/{MOD_ID}/textures/block/christmas_garland.png",
+            f"assets/{MOD_ID}/items/christmas_garland.json",
+            f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
             "data/minecraft/tags/item/bundles.json",
@@ -392,6 +485,12 @@ def check_jar(args):
         blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         for language, name_index in (("en_us", 0), ("ru_ru", 1)):
             lang = language_docs[language]
+            expected_garland_name = (
+                "Christmas Wall Garland" if language == "en_us"
+                else "Настенная рождественская гирлянда"
+            )
+            require(lang.get(f"block.{MOD_ID}.christmas_garland") == expected_garland_name,
+                    f"Built JAR has an incorrect {language} wall-garland name")
             for block_id, display_names in name_maps["BLOCK_NAMES"].items():
                 key = f"block.{MOD_ID}.christmas_{block_id}"
                 require(lang.get(key) == display_names[name_index],
@@ -508,14 +607,33 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.12.jar",
-                "Built JAR does not use the christmas-collection 2.0.12 release artifact name")
+        require(jar.name == "christmas-collection-2.0.13.jar",
+                "Built JAR does not use the christmas-collection 2.0.13 release artifact name")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")
         cocoa_definition = json.loads(archive.read(cocoa_item_definition))
         require(cocoa_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
                 "Built JAR maps the canonical Christmas cocoa beans item to the wrong model")
+        garland_model_path = f"assets/{MOD_ID}/models/block/christmas_garland.json"
+        garland_model = json.loads(archive.read(garland_model_path))
+        garland_elements = garland_model.get("elements", [])
+        require(len(garland_elements) == 59
+                and sum(1 for element in garland_elements if element.get("light_emission") == 15) == 35
+                and sum(1 for element in garland_elements if element.get("light_emission") == 0) == 24,
+                "Built JAR has incorrect wall-garland element counts or emission values")
+        garland_texture = archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland.png")
+        require(garland_texture[12:16] == b"IHDR"
+                and int.from_bytes(garland_texture[16:20], "big") == 128
+                and int.from_bytes(garland_texture[20:24], "big") == 128,
+                "Built JAR does not contain the original 128x128 garland texture")
+        garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
+        require(set(garland_blockstate.get("variants", {})) == {
+            "facing=east", "facing=south", "facing=west", "facing=north"
+        }, "Built JAR does not contain all four wall-garland orientations")
+        require(f"assets/{MOD_ID}/items/christmas_garland.json" in names
+                and f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json" in names,
+                "Built JAR is missing wall-garland item or loot-table resources")
         require(f"assets/{MOD_ID}/items/christmas_cocoa.json" not in names,
                 "Built JAR still contains the duplicate Christmas cocoa item definition")
         require(f"assets/{MOD_ID}/models/item/christmas_cocoa.json" not in names,

@@ -1,8 +1,14 @@
 package com.den919191.christmasleaves;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
 
 public final class ItemCloner {
     public static Item.Properties copyProperties(Item original, ResourceKey<Item> itemId) {
@@ -21,7 +27,16 @@ public final class ItemCloner {
             properties.stacksTo(1);
         }
         if (path.equals("elytra")) {
-            properties.durability(432);
+            ResourceKey<EquipmentAsset> equipmentAsset = ResourceKey.create(
+                EquipmentAssets.ROOT_ID,
+                ChristmasLeaves.id("christmas_elytra")
+            );
+            properties.durability(432)
+                .component(
+                    DataComponents.EQUIPPABLE,
+                    Equippable.builder(EquipmentSlot.CHEST).setAsset(equipmentAsset).build()
+                )
+                .component(DataComponents.GLIDER, Unit.INSTANCE);
         }
 
         return properties;

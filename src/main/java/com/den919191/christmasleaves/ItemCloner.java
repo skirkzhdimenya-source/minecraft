@@ -31,7 +31,7 @@ public final class ItemCloner {
                 EquipmentAssets.ROOT_ID,
                 ChristmasLeaves.id("christmas_elytra")
             );
-            properties.durability(432)
+            properties.stacksTo(1).durability(432)
                 .component(
                     DataComponents.EQUIPPABLE,
                     Equippable.builder(EquipmentSlot.CHEST).setAsset(equipmentAsset).build()

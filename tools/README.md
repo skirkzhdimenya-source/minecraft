@@ -8,6 +8,7 @@ The source pack is committed in the repository and used directly by GitHub Actio
 The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources.
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
+- `add_dyeable_item_tags.py` appends all 17 Christmas stockings to the generated vanilla `minecraft:bundles` tag and all 17 Christmas gifts to `minecraft:shulker_boxes`. It edits the resource-pack-generated files in place, keeping all vanilla entries and setting `replace: false`.
 
 - `add_flower_recipes.py` creates forward recipes that combine one snowball with the matching vanilla flower, plus reverse 1:1 recipes from Christmas flowers back to their vanilla versions.
 - `normalize_cocoa_loot.py` redirects cocoa plant drops to the one canonical `christmas_cocoa_beans` item.

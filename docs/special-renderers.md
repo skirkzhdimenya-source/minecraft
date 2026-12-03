@@ -7,6 +7,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 ### Wall-mounted Christmas garland
 
 - `oeoqf.bbmodel` is the source of the 59-cube model, its embedded 128×128 base texture and 128×128 LabPBR `texture_s.png` map.
+- Both PNG files are extracted byte-for-byte from the Blockbench project; the generator does not recolor, resample, or alter pixel/alpha data.
 - The 35 cubes named `light` use per-element `light_emission: 15`; the remaining 24 cubes use `0`.
 - Five shared 4×4 UV islands on the LabPBR map describe the lamp faces; the same authored map is packed as `christmas_garland_s.png` alongside `christmas_garland.png`.
 - The model is anchored at the thin X edge (bounds `X=0..2`, `Z=0..16`). Four horizontal-facing blockstate variants rotate that edge so it stays on the side opposite the player's horizontal facing direction.

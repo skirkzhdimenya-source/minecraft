@@ -375,6 +375,37 @@ def validate(args):
         require((item_defs / f"{custom_id}.json").is_file() or (item_models / f"{custom_id}.json").is_file(),
                 f"Missing item model definition: {custom_id}")
 
+    bookshelf_item = json_file(item_defs / "christmas_bookshelf.json")
+    require(bookshelf_item.get("model", {}).get("model") == f"{MOD_ID}:block/bookshelf/bookshelf",
+            "Christmas bookshelf item must use the custom bookshelf model")
+    lily_pad_item = json_file(item_defs / "christmas_lily_pad.json")
+    require(lily_pad_item.get("model", {}).get("model") == f"{MOD_ID}:block/lily_pad/floe_2",
+            "Christmas lily-pad item must use the custom frozen-floe model")
+    leaf_litter_item = json_file(item_defs / "christmas_leaf_litter.json")
+    require(leaf_litter_item.get("model", {}).get("model") == f"{MOD_ID}:item/christmas_leaf_litter",
+            "Christmas leaf-litter item must use its generated custom icon")
+    leaf_litter_model = json_file(item_models / "christmas_leaf_litter.json")
+    require(leaf_litter_model.get("parent") == "minecraft:item/generated"
+            and leaf_litter_model.get("textures", {}).get("layer0") == f"{MOD_ID}:block/leaf_litter",
+            "Christmas leaf-litter item icon must use the resource-pack texture")
+
+    elytra_asset_path = assets / MOD_ID / "equipment/christmas_elytra.json"
+    elytra_texture_path = assets / MOD_ID / "textures/entity/equipment/wings/christmas_elytra.png"
+    elytra_asset = json_file(elytra_asset_path)
+    require(elytra_asset == {
+        "layers": {
+            "wings": [{
+                "texture": f"{MOD_ID}:christmas_elytra",
+                "use_player_texture": False,
+            }]
+        }
+    }, "Christmas elytra equipment asset has an unexpected layer definition")
+    source_pack = ROOT / "ChristmasPack_26.3_v3.3.zip"
+    with zipfile.ZipFile(source_pack) as pack:
+        original_elytra_texture = pack.read("assets/minecraft/textures/entity/elytra.png")
+    require(elytra_texture_path.read_bytes() == original_elytra_texture,
+            "Worn Christmas elytra texture differs from the original resource-pack PNG bytes")
+
     cocoa_item_definition = json_file(item_defs / "christmas_cocoa_beans.json")
     require(
         cocoa_item_definition.get("model", {}).get("model") == f"{MOD_ID}:item/cocoa_beans",
@@ -455,6 +486,24 @@ def validate(args):
                     f"Incorrect {language} display name: {key}")
         require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                 f"Obsolete duplicate cocoa item translation remains in {language}")
+
+    transmute_registry_source = (java / "ModTransmute.java").read_text(encoding="utf-8")
+    require("registerBlockPairs(ModBlocks.SAPLINGS)" in transmute_registry_source
+            and "registerBlockPairs(ModBlocks.OTHER_BLOCKS)" in transmute_registry_source
+            and "registerItemPairs(ModItems.CLONED_ITEMS)" in transmute_registry_source
+            and "BLOCKS_WITH_SNOWBALL_RECIPES.contains(vanillaId)" in transmute_registry_source,
+            "The dynamic conversion recipe does not cover all safe block/item groups or skips snowball recipes")
+    item_cloner_source = (java / "ItemCloner.java").read_text(encoding="utf-8")
+    require("DataComponents.EQUIPPABLE" in item_cloner_source
+            and "DataComponents.GLIDER" in item_cloner_source
+            and "Equippable.builder(EquipmentSlot.CHEST)" in item_cloner_source,
+            "Christmas elytra is missing its chest-slot equipment or glider components")
+    require("addFlammable(registry, id, 30, 20)" in blocks_source
+            and 'addFlammable(registry, "vine", 15, 100)' in blocks_source,
+            "Christmas bookshelf/lectern or vine flammability differs from vanilla values")
+    require("for (String id : FLOWERS) addFlammable(registry, id, 60, 100)" in blocks_source
+            and 'new String[]{"peony", "lilac", "rose_bush", "sunflower"}' in blocks_source,
+            "Christmas one- or two-block flowers are missing vanilla fire behavior")
 
     registered_leaves = set(java_array(blocks_source, "LEAVES"))
     registered_saplings = set(java_array(blocks_source, "SAPLINGS"))
@@ -705,8 +754,39 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.19.jar",
-                "Built JAR does not use the christmas-collection 2.0.18 release artifact name")
+        require(jar.name == "christmas-collection-2.0.20.jar",
+                "Built JAR does not use the christmas-collection 2.0.20 release artifact name")
+        require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
+                and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
+                "Built JAR is missing the custom worn-elytra equipment asset or texture")
+        packaged_elytra_asset = json.loads(archive.read(f"assets/{MOD_ID}/equipment/christmas_elytra.json"))
+        require(packaged_elytra_asset == {
+            "layers": {
+                "wings": [{
+                    "texture": f"{MOD_ID}:christmas_elytra",
+                    "use_player_texture": False,
+                }]
+            }
+        }, "Built JAR has an invalid custom elytra equipment layer")
+        with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
+            source_elytra_texture = source_pack.read("assets/minecraft/textures/entity/elytra.png")
+        require(archive.read(f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png")
+                == source_elytra_texture,
+                "Built JAR worn-elytra texture differs from the source pack PNG bytes")
+        item_cloner_source = (
+            ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
+        ).read_text(encoding="utf-8")
+        require("DataComponents.EQUIPPABLE" in item_cloner_source
+                and "DataComponents.GLIDER" in item_cloner_source,
+                "Built mod source does not assign elytra equip/glider components")
+        for item_id, expected_model in (
+            ("bookshelf", f"{MOD_ID}:block/bookshelf/bookshelf"),
+            ("lily_pad", f"{MOD_ID}:block/lily_pad/floe_2"),
+            ("leaf_litter", f"{MOD_ID}:item/christmas_leaf_litter"),
+        ):
+            item_doc = json.loads(archive.read(f"assets/{MOD_ID}/items/christmas_{item_id}.json"))
+            require(item_doc.get("model", {}).get("model") == expected_model,
+                    f"Built JAR has an incorrect custom item model for {item_id}")
         cocoa_item_definition = f"assets/{MOD_ID}/items/christmas_cocoa_beans.json"
         require(cocoa_item_definition in names,
                 "Built JAR is missing the canonical Christmas cocoa beans item definition")

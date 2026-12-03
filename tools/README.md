@@ -29,6 +29,7 @@ Dedicated block-entity generators add the special resources that cannot be handl
 - `generate_shulker_assets.py` — shulker textures, special item models, blockstates, loot tables, tags, atlas sprites and translations.
 - `generate_chest_assets.py` — chest textures, special item models, blockstates, loot tables, chest atlas sprites and translations.
 - `generate_special_equipment_assets.py` — copies the resource pack's worn elytra texture and writes the Minecraft 26.3 equipment asset used by the Christmas glider item.
+- `generate_special_entity_assets.py` — copies the resource pack's beacon beam PNG byte-for-byte; `ChristmasBeaconRenderer` selects it only for the Christmas beacon.
 - `generate_special_block_item_aliases.py` — fixes special item definitions for the bookshelf, frozen lily pad and leaf-litter icon, plus the shared cocoa and flower-pot aliases.
 
 The CI workflow runs the corresponding validators after generation:

@@ -42,7 +42,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (!facing.getAxis().isHorizontal()) return null;
 
         BlockState state = this.defaultBlockState().setValue(FACING, facing);
-        BlockPos placementPos = context.getClickedPos().relative(facing);
+        BlockPos placementPos = context.getClickedPos();
         return this.canSurvive(state, context.getLevel(), placementPos) ? state : null;
     }
 

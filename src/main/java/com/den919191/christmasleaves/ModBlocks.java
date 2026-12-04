@@ -155,14 +155,16 @@ public final class ModBlocks {
             Item blockItem;
             try {
                 if ("flower_pot".equals(vanillaId)) {
-                    blockItem = new BlockItem(copy, itemProperties);
+                    blockItem = new ChristmasMugItem(copy, itemProperties);
                 } else {
                     Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
                     blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
                 }
             } catch (RuntimeException cloneFailure) {
                 LOGGER.warn("Using standard BlockItem for Christmas copy of {}", vanillaId, cloneFailure);
-                blockItem = new BlockItem(copy, itemProperties);
+                blockItem = "flower_pot".equals(vanillaId)
+                    ? new ChristmasMugItem(copy, itemProperties)
+                    : new BlockItem(copy, itemProperties);
             }
             Registry.register(BuiltInRegistries.ITEM, pair.item(), blockItem);
             BLOCK_ITEMS.put(vanillaId, blockItem);

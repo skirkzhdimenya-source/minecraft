@@ -41,20 +41,7 @@ public final class ChristmasMugBlock extends Block {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         MugDesign[] designs = MugDesign.values();
-        long seed = context.getClickedPos().asLong()
-            ^ ((long) context.getItemInHand().getCount() << 32)
-            ^ ((long) context.getHand().ordinal() << 56);
-        Player player = context.getPlayer();
-        if (player != null) {
-            seed ^= player.getUUID().getMostSignificantBits();
-            seed ^= Long.rotateLeft(player.getUUID().getLeastSignificantBits(), 17);
-        }
-        seed ^= seed >>> 30;
-        seed *= 0xbf58476d1ce4e5b9L;
-        seed ^= seed >>> 27;
-        seed *= 0x94d049bb133111ebL;
-        seed ^= seed >>> 31;
-        MugDesign design = designs[(int) Math.floorMod(seed, designs.length)];
+        MugDesign design = designs[context.getLevel().getRandom().nextInt(designs.length)];
         Direction handleFacing = context.getHorizontalDirection().getClockWise();
         return this.defaultBlockState().setValue(DESIGN, design).setValue(HANDLE_FACING, handleFacing);
     }

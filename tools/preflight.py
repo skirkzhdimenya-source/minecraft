@@ -233,20 +233,26 @@ def validate(args):
     require(mug_state.get("variants") == expected_mug_states,
             "Christmas mug must map the model's original west-facing handle to the player's right for all eight designs")
     mug_java_source = (java / "ChristmasMugBlock.java").read_text(encoding="utf-8")
+    mug_item_source = (java / "ChristmasMugItem.java").read_text(encoding="utf-8")
     potted_java_source = (java / "ChristmasPottedFlowerBlock.java").read_text(encoding="utf-8")
     potted_registry_source = (java / "ModPottedFlowers.java").read_text(encoding="utf-8")
     require("context.getHorizontalDirection().getClockWise()" in mug_java_source
-            and "getClickedPos().asLong()" in mug_java_source
-            and "getItemInHand().getCount()" in mug_java_source
-            and "getUUID()" in mug_java_source
-            and "getRandom().nextInt" not in mug_java_source
+            and "context.getLevel().getRandom().nextInt(designs.length)" in mug_java_source
+            and "getClickedPos().asLong()" not in mug_java_source
+            and "getUUID()" not in mug_java_source
+            and "context.getLevel().isClientSide()" in mug_item_source
+            and "return InteractionResult.SUCCESS;" in mug_item_source
+            and "return super.useOn(context);" in mug_item_source
+            and "new ChristmasMugItem(copy, itemProperties)" in blocks_source
             and "ModPottedFlowers.getForFlower(blockItem.getBlock())" in mug_java_source
             and "level.setBlockAndUpdate(pos, emptyMug)" in potted_java_source
+            and "Block.column(6.0, 0.0, 6.0)" in potted_java_source
+            and "getShape(" in potted_java_source
             and "extends Block" in potted_java_source
             and "extends FlowerPotBlock" not in potted_java_source
             and "new ChristmasPottedFlowerBlock(flower, properties)" in potted_registry_source
             and "new FlowerPotBlock(flower, properties)" in potted_registry_source,
-            "Mug placement must be prediction-stable, support separate vanilla and mug pots, and preserve mug design/facing")
+            "Mugs must use server-authoritative random designs without client ghost placement and match the vanilla pot outline")
     for flower in java_array(blocks_source, "FLOWERS"):
         potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_potted_{flower}.json")
         require(len(potted_state.get("multipart", [])) == 33,
@@ -852,6 +858,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "com/den919191/christmasleaves/ChristmasSnowmanBlock.class",
             "com/den919191/christmasleaves/ChristmasMugBlock.class",
+            "com/den919191/christmasleaves/ChristmasMugItem.class",
             "com/den919191/christmasleaves/MugDesign.class",
             "com/den919191/christmasleaves/ChristmasPottedFlowerBlock.class",
             "com/den919191/christmasleaves/ModPottedFlowers.class",

@@ -7,6 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -17,8 +18,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ChristmasPottedFlowerBlock extends Block {
+    private static final VoxelShape SHAPE = Block.column(6.0, 0.0, 6.0);
     private final Block flower;
 
     public ChristmasPottedFlowerBlock(Block flower, BlockBehaviour.Properties properties) {
@@ -32,6 +36,13 @@ public final class ChristmasPottedFlowerBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(ChristmasMugBlock.DESIGN, ChristmasMugBlock.HANDLE_FACING);
+    }
+
+    @Override
+    protected VoxelShape getShape(
+        BlockState state, BlockGetter level, BlockPos pos, CollisionContext context
+    ) {
+        return SHAPE;
     }
 
     @Override

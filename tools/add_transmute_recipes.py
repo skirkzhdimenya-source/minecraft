@@ -134,7 +134,7 @@ def main():
         "type": "minecraft:crafting_shaped",
         "category": "building",
         "pattern": ["SSS", "SSS", "SSS"],
-        "key": {"S": {"item": f"{MOD_ID}:christmas_slime_ball"}},
+        "key": {"S": f"{MOD_ID}:christmas_slime_ball"},
         "result": {"id": f"{MOD_ID}:christmas_slime_block", "count": 1},
     }
     (recipe_dir / "christmas_slime_block_from_balls.json").write_text(

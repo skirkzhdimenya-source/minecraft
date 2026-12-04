@@ -26,3 +26,33 @@ jobs:
           else
             echo "Branch already absent: ${BRANCH_NAME}"
           fi
+
+      - name: Prune explicitly approved obsolete legacy branches
+        if: github.event.pull_request.head.ref == 'maintenance/prune-obsolete-garland-branches'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branches=(
+            "feature/garland-offset-models-diagonal-fix"
+            "feature/garland-snow-offset12-2.0.31"
+            "fix/garland-diagonal-modes-particles"
+            "fix/garland-gui-particles-outer-corner"
+            "fix/garland-lowered-variants-diagonal-2026-12-04"
+            "fix/remove-unrequested-offset12-2.0.32"
+            "review/garland-offsets-2.0.30"
+            "verify/garland-2.0.30-2026-12-04"
+          )
+          for branch in "${branches[@]}"; do
+            case "${branch}" in
+              main|fix/shulker-body-vertex-scale|fix/shulker-sodium-cem-cubes)
+                echo "Refusing to delete protected branch: ${branch}"
+                exit 1
+                ;;
+            esac
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${branch}" >/dev/null 2>&1; then
+              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}"
+              echo "Deleted obsolete branch: ${branch}"
+            else
+              echo "Branch already absent: ${branch}"
+            fi
+          done

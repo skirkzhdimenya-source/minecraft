@@ -49,6 +49,7 @@ These rules are mandatory for every repository task. The goal is one coherent ch
 1. Keep one PR per task. Include implementation, tests, docs and workflow changes in that PR before merging; avoid follow-up documentation commits after publication.
 2. Merge only after required PR checks pass. Use squash merge unless the repository/task explicitly requires another method.
 3. Merged task branches must be deleted automatically. `.github/workflows/delete-merged-branch.yml` handles same-repository PRs only after they are merged; it must never delete `main`, fork branches or unmerged PR branches.
+4. Never delete or otherwise touch the user's protected shulker work branches unless explicitly instructed: `fix/shulker-body-vertex-scale` and `fix/shulker-sodium-cem-cubes`. Preserve both even if their PRs are closed or unmerged.
 4. Never keep abandoned `review/` or `verify/` branches. Do not delete a branch with an open PR or unmerged work without first checking its diff and asking when its purpose is unclear. For old merged branches, verify their PR merge state before deleting; do not use a hard-coded cleanup list tied to an exact commit message.
 5. At task completion, check the branch list and open PR list once. Expected state: `main`, plus only genuinely active task branches.
 

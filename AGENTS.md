@@ -66,6 +66,8 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - Keep repository files organized in topic-specific folders. Put source models, textures and resource packs in `assets-source/`, generators and validators in `tools/`, build output only in its generated/build directories, and project notes in `docs/`.
 - Keep the root limited to essential project entry points and configuration (`README.md`, `AGENTS.md`, Gradle files, `.github/`, `src/`, `tools/`, `docs/`, `assets-source/`, `archive/`) plus the newest production JAR. Do not leave loose models, ZIPs, images, logs, dumps or helper scripts in the root; move them into the appropriate existing folder.
 - For the wall-mounted garland, keep `oeoqf.bbmodel` as the sole main geometry source. Derive lower support-height variants with the generator's coordinate-offset helper; do not reintroduce a duplicate `polyblockinair.bbmodel` source asset.
+- Keep all Blockbench source models under `assets-source/blockbench/`; never leave a source model loose in the repository root. The dual-mount garland source is `assets-source/blockbench/stikblockov.bbmodel` and must remain the exact combined 115-cube model, including its 56 per-element quarter-turn rotations and original shared textures.
+- The garland dual-mount behavior uses the existing `christmas_garland` block/item only: a second placement of the same item on a perpendicular horizontal face of the occupied garland cell adds the second mount in that same cell. The generated `christmas_garland_dual` model is selected by structural `mode=9`; it must never be added to the manual empty-hand cycling sequence or introduce a new registry ID.
 
 ## Project-specific constraints
 
@@ -76,6 +78,12 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - Keep vanilla and Christmas copies independent: custom renderers/mixins must fall back to vanilla behavior for original blocks/items.
 - Preserve existing recipe distinctions. In particular, keep the 144 explicit one-to-one transmutation recipes, the 24 flower recipes, and the snowball ingredient on forward conversions that would otherwise collide with vanilla single-item recipes.
 - A successful compile, resource preflight, or dedicated-server smoke test does not prove client rendering. Clearly separate automated checks from in-game visual/interaction tests.
+
+### Dual-mount garland note (2026-12-04)
+- The user requested vine-like placement: first mount, then same item on a perpendicular horizontal face of the occupied cell; both runs stay in one block and use the exact combined model. Preserve the two protected shulker branches.
+
+### Release version consistency lesson (2026-12-04)
+- On every release version bump, search the entire repository for the previous exact version, especially `tools/preflight.py` JAR filename assertions, workflow artifact names, Gradle properties, README and implementation-status docs. The generated filename, Preflight expectation and workflow publication path must all agree before CI.
 
 ## Handoff format when ending a session
 

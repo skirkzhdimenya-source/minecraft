@@ -6,6 +6,7 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 BLOCK_ID = "christmas_garland"
+DUAL_MODEL_ID = f"{BLOCK_ID}_dual"
 CORNER_BLOCK_ID = "christmas_garland_outer_corner"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
 CORNER_TEXTURE_ID = f"{MOD_ID}:block/{CORNER_BLOCK_ID}"
@@ -200,6 +201,74 @@ def convert_model(source):
     return model, base_texture, labpbr_texture
 
 
+
+
+def convert_dual_mount_model(source, main_source):
+    if source.get("java_block_version") != "26.3" or source.get("meta", {}).get("model_format") != "java_block":
+        raise SystemExit("The dual-mount garland Blockbench project must target Minecraft Java 26.3")
+    textures = source.get("textures", [])
+    if len(textures) != 2 or [texture.get("name") for texture in textures] != [BASE_TEXTURE_NAME, LABPBR_TEXTURE_NAME]:
+        raise SystemExit("The dual-mount project must contain the base and LabPBR textures in the expected order")
+    main_textures = {texture.get("name"): texture for texture in main_source.get("textures", [])}
+    if set(main_textures) != {BASE_TEXTURE_NAME, LABPBR_TEXTURE_NAME}:
+        raise SystemExit("The main garland model is missing its base or LabPBR texture")
+    base_texture, labpbr_texture = textures
+    base_uv_width = float(base_texture.get("uv_width", source["resolution"]["width"]))
+    base_uv_height = float(base_texture.get("uv_height", source["resolution"]["height"]))
+    labpbr_uv_width = float(labpbr_texture.get("uv_width", source["resolution"]["width"]))
+    labpbr_uv_height = float(labpbr_texture.get("uv_height", source["resolution"]["height"]))
+    if min(base_uv_width, base_uv_height, labpbr_uv_width, labpbr_uv_height) <= 0 or (base_uv_width, base_uv_height) != (labpbr_uv_width, labpbr_uv_height):
+        raise SystemExit("The dual-mount texture UV dimensions must be positive and identical")
+    if texture_bytes(base_texture, "dual-mount base", (128, 128)) != texture_bytes(main_textures[BASE_TEXTURE_NAME], "main garland base", (128, 128)):
+        raise SystemExit("The dual-mount model must reuse the main garland base texture byte-for-byte")
+    if texture_bytes(labpbr_texture, "dual-mount LabPBR", (128, 128)) != texture_bytes(main_textures[LABPBR_TEXTURE_NAME], "main garland LabPBR", (128, 128)):
+        raise SystemExit("The dual-mount model must reuse the main garland LabPBR texture byte-for-byte")
+    elements = []
+    rotations = {"unrotated": 0, "y_minus_90": 0}
+    for element in source.get("elements", []):
+        if not element.get("export", True):
+            continue
+        if element.get("type") != "cube" or "from" not in element or "to" not in element:
+            raise SystemExit(f"Unsupported dual-mount cube: {element.get('name')}")
+        output = {"from": element["from"], "to": element["to"],
+                  "light_emission": 15 if element.get("name") == "light" else 0, "faces": {}}
+        rotation = element.get("rotation")
+        if rotation not in (None, 0, 0.0, [0, 0, 0]):
+            if not isinstance(rotation, list) or len(rotation) != 3:
+                raise SystemExit(f"Unsupported dual-mount rotation on {element.get('name')}")
+            nonzero = [(axis, angle) for axis, angle in zip(("x", "y", "z"), rotation) if angle != 0]
+            if len(nonzero) != 1 or nonzero[0] != ("y", -90):
+                raise SystemExit(f"Unexpected dual-mount rotation on {element.get('name')}: {rotation}")
+            output["rotation"] = {"origin": element.get("origin", [8, 8, 8]), "axis": "y",
+                                  "angle": -90, "rescale": bool(element.get("rescale", False))}
+            rotations["y_minus_90"] += 1
+        else:
+            rotations["unrotated"] += 1
+        if element.get("shade_direction_override"):
+            output["shade_direction_override"] = element["shade_direction_override"]
+        for face_name, face in element.get("faces", {}).items():
+            if face.get("texture") is None:
+                continue
+            if face.get("texture") != 0:
+                raise SystemExit(f"Dual-mount face must use base texture: {element.get('name')} ({face_name})")
+            uv = face.get("uv")
+            if not isinstance(uv, list) or len(uv) != 4:
+                raise SystemExit(f"Invalid dual-mount UV mapping on {element.get('name')} ({face_name})")
+            converted = {"uv": [uv[0] * 16.0 / base_uv_width, uv[1] * 16.0 / base_uv_height,
+                                uv[2] * 16.0 / base_uv_width, uv[3] * 16.0 / base_uv_height],
+                         "texture": "#0"}
+            if face.get("rotation") not in (None, 0): converted["rotation"] = face["rotation"]
+            if face.get("cullface"): converted["cullface"] = face["cullface"]
+            if face.get("tintindex") is not None: converted["tintindex"] = face["tintindex"]
+            output["faces"][face_name] = converted
+        if not output["faces"]:
+            raise SystemExit(f"Dual-mount element has no visible faces: {element.get('name')}")
+        elements.append(output)
+    lights = sum(1 for element in source["elements"] if element.get("name") == "light" and element.get("export", True))
+    if len(elements) != 115 or lights != 67 or rotations != {"unrotated": 59, "y_minus_90": 56}:
+        raise SystemExit(f"Unexpected dual-mount model: elements={len(elements)}, lights={lights}, rotations={rotations}")
+    return {"credit": "Generated from stikblockov.bbmodel", "ambientocclusion": bool(source.get("ambientocclusion", True)),
+            "textures": {"0": TEXTURE_ID, "particle": "#0"}, "elements": elements}
 
 
 def convert_stair_model(source):
@@ -498,6 +567,7 @@ def make_garland_blockstate():
             if rotation:
                 result["y"] = rotation
             return result
+        multipart.append({"when": {"facing": facing, "mode": "9"}, "apply": apply(DUAL_MODEL_ID)})
         entries = [
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
@@ -551,6 +621,7 @@ def main():
     parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
+    parser.add_argument("--dual-model", default="assets-source/blockbench/stikblockov.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -562,6 +633,12 @@ def main():
         raise SystemExit(f"Could not read Blockbench project {source_path}: {error}") from error
 
     model, base_texture, labpbr_texture = convert_model(source)
+    dual_source_path = Path(args.dual_model)
+    try:
+        dual_source = json.loads(dual_source_path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Could not read dual-mount Blockbench project {dual_source_path}: {error}") from error
+    dual_model = convert_dual_mount_model(dual_source, source)
     offset_8_model = offset_model_y(model, 8, "lower half-block and lower stair face")
     offset_13_model = offset_model_y(model, 13, "closed bottom trapdoor")
     base_png = texture_bytes(base_texture, "base", (128, 128))
@@ -624,6 +701,7 @@ def main():
     (texture_dir / f"{STYPENKA2_MODEL_ID}.png").write_bytes(stair2_base_png)
     (texture_dir / f"{STYPENKA2_MODEL_ID}_s.png").write_bytes(stair2_labpbr_png)
     (texture_dir / f"{CORNER_BLOCK_ID}.png").write_bytes(corner_png)
+    write_json(assets / "models" / "block" / f"{DUAL_MODEL_ID}.json", dual_model)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)

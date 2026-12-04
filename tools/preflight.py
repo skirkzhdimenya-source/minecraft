@@ -375,6 +375,7 @@ def validate(args):
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
+        assets / MOD_ID / "models/block/christmas_garland_dual.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_air.json",
         *[assets / MOD_ID / "models/block" / f"christmas_garland_stypenka2{suffix}.json"
@@ -436,6 +437,11 @@ def validate(args):
             }, "Garland blockstate must overlay the correct vanilla snow model at all eight layer heights")
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
+    dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
+    main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
+    expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_dual.json") == expected_dual_model,
+            "Dual-mount garland model must match stikblockov.bbmodel and reuse the main textures")
 
     require(not any((assets / MOD_ID / "models/block" / name).exists() for name in (
                 "christmas_garland_offset_12.json",
@@ -571,7 +577,9 @@ def validate(args):
     require("(index == 1) ^ neighborAbove" in garland_block_source,
             "Both endpoints of a diagonal garland pair must select the same slope orientation")
 
-    require('IntegerProperty.create("mode", 0, 8)' in garland_block_source
+    require('IntegerProperty.create("mode", 0, 9)' in garland_block_source
+            and "MODE_DUAL" in garland_block_source and "canBeReplaced(" in garland_block_source
+            and "context.getClickedFace()" in garland_block_source
             and 'IntegerProperty.create("snow_layers", 0, 8)' in garland_block_source
             and 'BooleanProperty.create("slab_support")' in garland_block_source
             and 'BooleanProperty.create("trapdoor_support")' in garland_block_source
@@ -662,7 +670,8 @@ def validate(args):
             and "isFaceSturdy" not in garland_block_source
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
-            and "level.updateNeighborsAt(getSupportPos(pos, state), this)" in garland_block_source
+            and "updateSupportNeighbors(level, pos, state)" in garland_block_source
+            and "getSupportPos(pos, facing.getClockWise())" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,
             "Wall-garland must be freely placeable with a horizontal orientation based on the player's facing direction")
@@ -1233,8 +1242,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.32.jar",
-                "Built JAR does not use the christmas-collection 2.0.32 release artifact name")
+        require(jar.name == "christmas-collection-2.0.33.jar",
+                "Built JAR does not use the christmas-collection 2.0.33 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1354,6 +1363,12 @@ def check_jar(args):
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(garland_blockstate == garland_generator["make_garland_blockstate"](),
                 "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
+        dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
+        main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
+        expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
+        dual_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_dual.json"
+        require(json.loads(archive.read(dual_model_path)) == expected_dual_model,
+                "Built JAR dual-mount garland model differs from stikblockov.bbmodel")
         stair_source = json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel")
         expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
         expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)

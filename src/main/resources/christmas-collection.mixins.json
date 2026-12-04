@@ -5,6 +5,7 @@
   "mixins": [
     "ShulkerBoxBlockEntityMixin",
     "BeaconMenuMixin",
+    "PistonHeadBlockMixin",
     "SaplingBlockMixin",
     "TreeFeatureMixin",
     "TreeDecoratorContextMixin",

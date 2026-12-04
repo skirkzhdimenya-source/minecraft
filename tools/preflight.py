@@ -272,11 +272,21 @@ def validate(args):
     tree_decorator_mixin_source = tree_decorator_mixin_path.read_text(encoding="utf-8")
     mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
     beacon_menu_mixin_source = (java / "mixin/BeaconMenuMixin.java").read_text(encoding="utf-8")
+    piston_head_mixin_source = (java / "mixin/PistonHeadBlockMixin.java").read_text(encoding="utf-8")
     require("BeaconMenuMixin" in mixin_config_source.get("mixins", [])
             and "@Mixin(BeaconMenu.class)" in beacon_menu_mixin_source
             and "ContainerLevelAccess" in beacon_menu_mixin_source
             and "isWithinBlockInteractionRange(pos, 4.0)" in beacon_menu_mixin_source,
             "Christmas beacon menu must accept the Christmas beacon while preserving vanilla distance checks")
+    require("PistonHeadBlockMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(PistonHeadBlock.class)" in piston_head_mixin_source
+            and 'method = "isFittingBase"' in piston_head_mixin_source
+            and 'ModBlocks.getChristmasBlock("sticky_piston")' in piston_head_mixin_source
+            and "PistonType.STICKY" in piston_head_mixin_source
+            and "BlockStateProperties.EXTENDED" in piston_head_mixin_source
+            and "DirectionalBlock.FACING" in piston_head_mixin_source
+            and "cir.setReturnValue(true)" in piston_head_mixin_source,
+            "Christmas sticky piston head must accept only its matching extended Christmas base")
     require("Blocks.VINE" in tree_replacement_source
             and 'ModBlocks.getChristmasBlock("vine")' in tree_replacement_source
             and "withPropertiesOf(originalState)" in tree_replacement_source
@@ -801,6 +811,7 @@ def check_jar(args):
             "christmas-collection.mixins.json",
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/BeaconMenuMixin.class",
+            "com/den919191/christmasleaves/mixin/PistonHeadBlockMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
             "com/den919191/christmasleaves/mixin/TreeDecoratorContextMixin.class",
@@ -934,6 +945,7 @@ def check_jar(args):
         mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
         required_mixins = {
             "ShulkerBoxBlockEntityMixin",
+            "PistonHeadBlockMixin",
             "SaplingBlockMixin",
             "TreeFeatureMixin",
             "TreeDecoratorContextMixin",

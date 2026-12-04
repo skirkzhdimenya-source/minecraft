@@ -6,6 +6,7 @@
     "ShulkerBoxBlockEntityMixin",
     "SaplingBlockMixin",
     "TreeFeatureMixin",
+    "TreeDecoratorContextMixin",
     "EnderChestBlockEntityMixin",
     "SpreadingSnowyBlockMixin",
     "ShapelessRecipeMixin",

@@ -3,6 +3,7 @@ package com.den919191.christmasleaves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 
@@ -24,6 +25,12 @@ public final class TreeFoliageReplacement {
 
     public static void end() {
         ACTIVE_LEAVES.remove();
+    }
+
+    public static BlockState replaceTreeDecoration(BlockState originalState) {
+        if (ACTIVE_LEAVES.get() == null || originalState.getBlock() != Blocks.VINE) return originalState;
+        Block christmasVine = ModBlocks.getChristmasBlock("vine");
+        return christmasVine == null ? originalState : christmasVine.withPropertiesOf(originalState);
     }
 
     public static FoliagePlacer.FoliageSetter wrapFoliageSetter(FoliagePlacer.FoliageSetter original) {

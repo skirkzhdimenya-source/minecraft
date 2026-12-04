@@ -188,6 +188,18 @@ def validate(args):
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
+    tree_replacement_source = (java / "TreeFoliageReplacement.java").read_text(encoding="utf-8")
+    tree_decorator_mixin_path = java / "mixin/TreeDecoratorContextMixin.java"
+    tree_decorator_mixin_source = tree_decorator_mixin_path.read_text(encoding="utf-8")
+    mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
+    require("Blocks.VINE" in tree_replacement_source
+            and 'ModBlocks.getChristmasBlock("vine")' in tree_replacement_source
+            and "withPropertiesOf(originalState)" in tree_replacement_source
+            and "@Mixin(TreeDecorator.Context.class)" in tree_decorator_mixin_source
+            and 'method = "setBlock"' in tree_decorator_mixin_source
+            and "TreeDecoratorContextMixin" in mixin_config_source.get("mixins", []),
+            "Christmas sapling growth must replace decorator-placed vanilla vines with Christmas vines")
+
     garland_block_id = "christmas_garland"
     garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
     garland_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}.png"
@@ -681,6 +693,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
+            "com/den919191/christmasleaves/mixin/TreeDecoratorContextMixin.class",
             "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
@@ -790,6 +803,7 @@ def check_jar(args):
             "ShulkerBoxBlockEntityMixin",
             "SaplingBlockMixin",
             "TreeFeatureMixin",
+            "TreeDecoratorContextMixin",
             "EnderChestBlockEntityMixin",
             "SpreadingSnowyBlockMixin",
             "ShapelessRecipeMixin",

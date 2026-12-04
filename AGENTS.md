@@ -68,6 +68,7 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - For the wall-mounted garland, keep `oeoqf.bbmodel` as the sole main geometry source. Derive lower support-height variants with the generator's coordinate-offset helper; do not reintroduce a duplicate `polyblockinair.bbmodel` source asset.
 - Keep all Blockbench source models under `assets-source/blockbench/`; never leave a source model loose in the repository root. The dual-mount garland source is `assets-source/blockbench/stikblockov.bbmodel` and must remain the exact combined 115-cube model, including its 56 per-element quarter-turn rotations and original shared textures.
 - The garland dual-mount behavior uses the existing `christmas_garland` block/item only: a second placement of the same item on a perpendicular horizontal face of the occupied garland cell adds the second mount in that same cell. The generated `christmas_garland_dual` model is selected by structural `mode=9`; it must never be added to the manual empty-hand cycling sequence or introduce a new registry ID.
+- Keep outer-corner connectors as independent multipart overlays rather than restricting them to a subset of main models. Automatic/manual `stypenka` and `stypenka2` variants must retain corners, and matching/refresh logic must recognize both facing directions and both support blocks of a `mode=9` dual mount.
 
 ## Project-specific constraints
 

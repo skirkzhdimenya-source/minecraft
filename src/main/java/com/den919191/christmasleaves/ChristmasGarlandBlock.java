@@ -64,6 +64,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
+    private static final Direction[] HORIZONTAL_DIRECTIONS = {
+        Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
+    };
 
     private static final VoxelShape EAST_SHAPE = Shapes.box(0.0D, MIN_Y, 0.0D, THICKNESS, 1.0D, 1.0D);
     private static final VoxelShape SOUTH_SHAPE = Shapes.box(0.0D, MIN_Y, 0.0D, 1.0D, 1.0D, THICKNESS);
@@ -130,7 +133,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                             net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         updateSupportNeighbors(level, pos, state);
-        refreshDiagonalNeighbors(level, pos, state);
+        refreshGarlandNeighborsAroundSupports(level, pos, state);
     }
 
     @Override
@@ -141,7 +144,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (!current.is(this)) return;
         BlockState updated = updateDerivedState(level, pos, current);
         if (!updated.equals(current)) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
-        refreshDiagonalNeighbors(level, pos, updated);
+        refreshGarlandNeighborsAroundSupports(level, pos, updated);
     }
 
     @Override
@@ -159,7 +162,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                                                boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         updateSupportNeighbors(level, pos, state);
-        refreshDiagonalNeighbors(level, pos, state);
+        refreshGarlandNeighborsAroundSupports(level, pos, state);
     }
 
     @Override
@@ -223,16 +226,19 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         return applyStairVariant(level, pos, updated);
     }
 
-    private void refreshDiagonalNeighbors(Level level, BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(FACING);
-        for (Direction side : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
-            for (int vertical : new int[]{-1, 0, 1}) {
-                BlockPos neighborPos = pos.relative(side).above(vertical);
-                BlockState neighbor = level.getBlockState(neighborPos);
-                if (!neighbor.is(this)) continue;
-                BlockState updated = updateDerivedState(level, neighborPos, neighbor);
-                if (!updated.equals(neighbor)) {
-                    level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+    private void refreshGarlandNeighborsAroundSupports(Level level, BlockPos pos, BlockState state) {
+        for (Direction mountFacing : getMountFacings(state)) {
+            BlockPos supportPos = getSupportPos(pos, mountFacing);
+            for (Direction side : HORIZONTAL_DIRECTIONS) {
+                for (int vertical : new int[]{-1, 0, 1}) {
+                    BlockPos neighborPos = supportPos.relative(side).above(vertical);
+                    if (neighborPos.equals(pos)) continue;
+                    BlockState neighbor = level.getBlockState(neighborPos);
+                    if (!neighbor.is(this)) continue;
+                    BlockState updated = updateDerivedState(level, neighborPos, neighbor);
+                    if (!updated.equals(neighbor)) {
+                        level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+                    }
                 }
             }
         }
@@ -265,8 +271,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         for (Direction side : new Direction[]{clockwise, facing.getCounterClockWise()}) {
             BlockPos neighborPos = pos.relative(side);
             BlockState neighbor = level.getBlockState(neighborPos);
-            if (!isMatchingGarland(neighbor, facing)) continue;
-            BlockState neighborSupport = level.getBlockState(getSupportPos(neighborPos, neighbor));
+            Direction neighborFacing = getMatchingFacing(neighbor, facing);
+            if (neighborFacing == null) continue;
+            BlockState neighborSupport = level.getBlockState(getSupportPos(neighborPos, neighborFacing));
             if (isHalfSlab(neighborSupport)) {
                 return side == clockwise ? StairVariant.NORMAL : StairVariant.REVERSED;
             }
@@ -312,16 +319,35 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private static boolean isMatchingGarland(BlockState state, Direction facing) {
-        return state.getBlock() instanceof ChristmasGarlandBlock && state.getValue(FACING) == facing;
+        return getMatchingFacing(state, facing) != null;
+    }
+
+    private static Direction getMatchingFacing(BlockState state, Direction facing) {
+        if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return null;
+        Direction primaryFacing = state.getValue(FACING);
+        if (primaryFacing == facing) return primaryFacing;
+        if (state.getValue(MODE) == MODE_DUAL) {
+            Direction secondFacing = primaryFacing.getClockWise();
+            if (secondFacing == facing) return secondFacing;
+        }
+        return null;
+    }
+
+    private static Direction[] getMountFacings(BlockState state) {
+        Direction facing = state.getValue(FACING);
+        if (state.getValue(MODE) == MODE_DUAL) {
+            return new Direction[]{facing, facing.getClockWise()};
+        }
+        return new Direction[]{facing};
     }
 
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
         BlockPos supportPos = getSupportPos(pos, state);
         BlockPos diagonalGarlandPos = supportPos.relative(cornerDirection);
         BlockState diagonalGarlandState = level.getBlockState(diagonalGarlandPos);
-        return diagonalGarlandState.is(this)
-            && diagonalGarlandState.getValue(FACING) == cornerDirection
-            && getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos);
+        Direction neighborFacing = getMatchingFacing(diagonalGarlandState, cornerDirection);
+        return neighborFacing != null
+            && getSupportPos(diagonalGarlandPos, neighborFacing).equals(supportPos);
     }
 
     private static BlockPos getSupportPos(BlockPos pos, BlockState state) {
@@ -333,9 +359,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private void updateSupportNeighbors(Level level, BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(FACING);
-        level.updateNeighborsAt(getSupportPos(pos, facing), this);
-        if (state.getValue(MODE) == MODE_DUAL) level.updateNeighborsAt(getSupportPos(pos, facing.getClockWise()), this);
+        for (Direction mountFacing : getMountFacings(state)) {
+            level.updateNeighborsAt(getSupportPos(pos, mountFacing), this);
+        }
     }
 
     private static VoxelShape getGarlandShape(Direction facing, boolean stairSide) {

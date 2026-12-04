@@ -372,7 +372,7 @@ def validate(args):
         assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_air.json",
         *[assets / MOD_ID / "models/block" / f"christmas_garland_stypenka2{suffix}.json"
-          for suffix in ("", "_reversed", "_up", "_up_reversed")],
+          for suffix in ("", "_reversed")],
         assets / MOD_ID / "textures/block/christmas_garland_air.png",
         assets / MOD_ID / "textures/block/christmas_garland_air_s.png",
         assets / MOD_ID / "textures/block/christmas_garland_stypenka2.png",
@@ -492,11 +492,7 @@ def validate(args):
     stair2_models = {
         "christmas_garland_stypenka2": stair2_model,
         "christmas_garland_stypenka2_reversed": garland_generator["reverse_stair_model"](stair2_model),
-        "christmas_garland_stypenka2_up": garland_generator["mirror_model_y"](stair2_model),
     }
-    stair2_models["christmas_garland_stypenka2_up_reversed"] = garland_generator["reverse_stair_model"](
-        stair2_models["christmas_garland_stypenka2_up"]
-    )
     for model_name, expected_model in stair2_models.items():
         require(json_file(assets / MOD_ID / "models/block" / f"{model_name}.json") == expected_model,
                 f"Diagonal-pair model differs from the stypenka2 source transformation: {model_name}")
@@ -516,11 +512,12 @@ def validate(args):
                 particle_source_texture, (84, 24, 88, 28)),
             "Garland wire and bulb particle sprites differ from the original garland texture regions")
     require(json_file(assets / MOD_ID / "particles/garland_wire.json")
-                == {"textures": [f"{MOD_ID}:particle/garland_wire"]}
+                == {"textures": [f"{MOD_ID}:garland_wire"]}
             and json_file(assets / MOD_ID / "particles/garland_bulb.json")
-                == {"textures": [f"{MOD_ID}:particle/garland_bulb"]},
+                == {"textures": [f"{MOD_ID}:garland_bulb"]},
             "Garland particle definitions do not reference their individual sprites")
 
+    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     require('IntegerProperty.create("mode", 0, 3)' in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
@@ -584,7 +581,8 @@ def validate(args):
             and "setValue(FACING, facing)" in garland_block_source
             and "facing.getCounterClockWise()" in garland_block_source
             and "diagonalGarlandPos" in garland_block_source
-            and "!supportState.isAir()" in garland_block_source
+            and "diagonalGarlandState.is(this)" in garland_block_source
+            and "supportState.isAir()" not in garland_block_source
             and "diagonalGarlandState.getValue(FACING) == cornerDirection" in garland_block_source
             and "getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos)" in garland_block_source
             and "isFaceSturdy" not in garland_block_source
@@ -978,7 +976,7 @@ def check_jar(args):
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_air.json",
             *[f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2{suffix}.json"
-              for suffix in ("", "_reversed", "_up", "_up_reversed")],
+              for suffix in ("", "_reversed")],
             f"assets/{MOD_ID}/textures/block/christmas_garland_air.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_air_s.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka2.png",
@@ -1153,7 +1151,7 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.26.jar",
+        require(jar.name == "christmas-collection-2.0.27.jar",
                 "Built JAR does not use the christmas-collection 2.0.26 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,

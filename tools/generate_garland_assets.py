@@ -18,8 +18,6 @@ AIR_TEXTURE_ID = f"{MOD_ID}:block/{AIR_MODEL_ID}"
 STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
 STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
 STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
-STYPENKA2_UP_MODEL_ID = f"{STYPENKA2_MODEL_ID}_up"
-STYPENKA2_UP_REVERSED_MODEL_ID = f"{STYPENKA2_UP_MODEL_ID}_reversed"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -363,25 +361,6 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
             "textures": {"0": texture_id, "particle": "#0"}, "elements": elements}, base_texture, labpbr_texture
 
 
-def mirror_model_y(model):
-    mirrored = copy.deepcopy(model)
-    mirrored["credit"] = "Generated from stypenka2.bbmodel with vertical geometry mirrored"
-    for element in mirrored["elements"]:
-        start, end = element["from"], element["to"]
-        element["from"] = [start[0], 16.0 - end[1], start[2]]
-        element["to"] = [end[0], 16.0 - start[1], end[2]]
-        faces = {}
-        for face_name, original in element["faces"].items():
-            face = copy.deepcopy(original)
-            target = {"up": "down", "down": "up"}.get(face_name, face_name)
-            uv = face["uv"]
-            if face_name not in ("up", "down"):
-                face["uv"] = [uv[0], uv[3], uv[2], uv[1]]
-            faces[target] = face
-        element["faces"] = faces
-    return mirrored
-
-
 def crop_particle_texture(texture, crop_box):
     try:
         from PIL import Image
@@ -404,8 +383,8 @@ def make_garland_particles(output, source):
     (assets / "particles").mkdir(parents=True, exist_ok=True)
     (assets / "textures" / "particle" / "garland_wire.png").write_bytes(wire_png)
     (assets / "textures" / "particle" / "garland_bulb.png").write_bytes(bulb_png)
-    write_json(assets / "particles" / "garland_wire.json", {"textures": [f"{MOD_ID}:particle/garland_wire"]})
-    write_json(assets / "particles" / "garland_bulb.json", {"textures": [f"{MOD_ID}:particle/garland_bulb"]})
+    write_json(assets / "particles" / "garland_wire.json", {"textures": [f"{MOD_ID}:garland_wire"]})
+    write_json(assets / "particles" / "garland_bulb.json", {"textures": [f"{MOD_ID}:garland_bulb"]})
 
 
 def convert_corner_model(source):
@@ -501,10 +480,8 @@ def make_garland_blockstate():
                 result["y"] = rotation
             return result
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "air_support": "true"}, AIR_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false"}, BLOCK_ID),
             ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
@@ -512,16 +489,14 @@ def make_garland_blockstate():
             ({"mode": "1"}, BLOCK_ID),
             ({"mode": "2", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "2", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
-            ({"mode": "3", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "3", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "3", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
-            ({"mode": "3", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
+            ({"mode": "3", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "3", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         multipart.extend([
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
             {"when": {"facing": facing, "mode": "1", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
             {"when": {"facing": facing, "mode": "1", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
         ])
@@ -563,8 +538,6 @@ def main():
         (0, 2, -10, 16, 0, 16), STYPENKA2_TEXTURE_ID
     )
     stair2_reversed_model = reverse_stair_model(stair2_model)
-    stair2_up_model = mirror_model_y(stair2_model)
-    stair2_up_reversed_model = reverse_stair_model(stair2_up_model)
     stair2_base_png = texture_bytes(stair2_base_texture, "stypenka2 base", (128, 128))
     stair2_labpbr_png = texture_bytes(stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128))
 
@@ -609,8 +582,6 @@ def main():
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
-    write_json(assets / "models" / "block" / f"{STYPENKA2_UP_MODEL_ID}.json", stair2_up_model)
-    write_json(assets / "models" / "block" / f"{STYPENKA2_UP_REVERSED_MODEL_ID}.json", stair2_up_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())

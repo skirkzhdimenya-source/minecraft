@@ -219,10 +219,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
         BlockPos supportPos = getSupportPos(pos, state);
-        BlockState supportState = level.getBlockState(supportPos);
         BlockPos diagonalGarlandPos = supportPos.relative(cornerDirection);
         BlockState diagonalGarlandState = level.getBlockState(diagonalGarlandPos);
-        return !supportState.isAir() && diagonalGarlandState.is(this)
+        return diagonalGarlandState.is(this)
             && diagonalGarlandState.getValue(FACING) == cornerDirection
             && getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos);
     }

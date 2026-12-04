@@ -426,6 +426,10 @@ def validate(args):
     require(elytra_texture_path.read_bytes() == original_elytra_texture,
             "Worn Christmas elytra texture differs from the original resource-pack PNG bytes")
     item_cloner_source = (java / "ItemCloner.java").read_text(encoding="utf-8")
+    require('if (path.equals("bundle") || path.endsWith("_bundle"))' in item_cloner_source
+            and "DataComponents.BUNDLE_CONTENTS" in item_cloner_source
+            and "BundleContents.EMPTY" in item_cloner_source,
+            "All Christmas bundles must start with an empty bundle_contents component and stack size one")
     require('if (path.equals("elytra"))' in item_cloner_source
             and "properties.stacksTo(1).durability(432)" in item_cloner_source
             and "DataComponents.EQUIPPABLE" in item_cloner_source

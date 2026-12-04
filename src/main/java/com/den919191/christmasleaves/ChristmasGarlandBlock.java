@@ -48,7 +48,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
-    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 8);
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 9);
     public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
     private static final int MODE_AUTO = 0;
@@ -60,6 +60,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static final int MODE_STAIR_REVERSED = 6;
     private static final int MODE_STYPENKA2 = 7;
     private static final int MODE_STYPENKA2_REVERSED = 8;
+    private static final int MODE_DUAL = 9;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -99,9 +100,28 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        if (state.getValue(MODE) == MODE_DUAL || !context.getItemInHand().is(this.asItem())) return false;
+        Direction clickedFace = context.getClickedFace();
+        if (!clickedFace.getAxis().isHorizontal()) return false;
+        Direction addedFacing = clickedFace;
+        Direction facing = state.getValue(FACING);
+        return addedFacing == facing.getClockWise() || addedFacing == facing.getCounterClockWise();
+    }
+
+    @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockPos pos = context.getClickedPos();
+        BlockState existing = context.getLevel().getBlockState(pos);
+        if (existing.is(this) && canBeReplaced(existing, context)) {
+            Direction currentFacing = existing.getValue(FACING);
+            Direction addedFacing = context.getClickedFace();
+            Direction canonicalFacing = addedFacing == currentFacing.getCounterClockWise() ? addedFacing : currentFacing;
+            return updateDerivedState(context.getLevel(), pos,
+                existing.setValue(FACING, canonicalFacing).setValue(MODE, MODE_DUAL));
+        }
         Direction facing = context.getHorizontalDirection().getOpposite();
-        return updateDerivedState(context.getLevel(), context.getClickedPos(),
+        return updateDerivedState(context.getLevel(), pos,
             this.defaultBlockState().setValue(FACING, facing));
     }
 
@@ -109,7 +129,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        level.updateNeighborsAt(getSupportPos(pos, state), this);
+        updateSupportNeighbors(level, pos, state);
         refreshDiagonalNeighbors(level, pos, state);
     }
 
@@ -138,7 +158,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
                                                boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-        level.updateNeighborsAt(getSupportPos(pos, state), this);
+        updateSupportNeighbors(level, pos, state);
         refreshDiagonalNeighbors(level, pos, state);
     }
 
@@ -168,6 +188,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
+        if (state.getValue(MODE) == MODE_DUAL) return InteractionResult.SUCCESS;
         int currentMode = state.getValue(MODE);
         int nextMode = switch (currentMode) {
             case MODE_AUTO -> MODE_DEFAULT;
@@ -304,23 +325,40 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private static BlockPos getSupportPos(BlockPos pos, BlockState state) {
-        return pos.relative(state.getValue(FACING).getOpposite());
+        return getSupportPos(pos, state.getValue(FACING));
     }
 
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean stairSide = state.getValue(MODE) == MODE_STAIR
-            || state.getValue(MODE) == MODE_STAIR_REVERSED
-            || (state.getValue(MODE) == MODE_AUTO && state.getValue(STAIR_SIDE)
-                && !state.getValue(DIAGONAL_PAIR) && !state.getValue(SLAB_SUPPORT)
-                && !state.getValue(TRAPDOOR_SUPPORT));
-        VoxelShape garlandShape = switch (state.getValue(FACING)) {
+    private static BlockPos getSupportPos(BlockPos pos, Direction facing) {
+        return pos.relative(facing.getOpposite());
+    }
+
+    private void updateSupportNeighbors(Level level, BlockPos pos, BlockState state) {
+        Direction facing = state.getValue(FACING);
+        level.updateNeighborsAt(getSupportPos(pos, facing), this);
+        if (state.getValue(MODE) == MODE_DUAL) level.updateNeighborsAt(getSupportPos(pos, facing.getClockWise()), this);
+    }
+
+    private static VoxelShape getGarlandShape(Direction facing, boolean stairSide) {
+        return switch (facing) {
             case EAST -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
             case SOUTH -> stairSide ? SOUTH_STAIR_SHAPE : SOUTH_SHAPE;
             case WEST -> stairSide ? WEST_STAIR_SHAPE : WEST_SHAPE;
             case NORTH -> stairSide ? NORTH_STAIR_SHAPE : NORTH_SHAPE;
             default -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
         };
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        boolean dual = state.getValue(MODE) == MODE_DUAL;
+        boolean stairSide = !dual && (state.getValue(MODE) == MODE_STAIR
+            || state.getValue(MODE) == MODE_STAIR_REVERSED
+            || (state.getValue(MODE) == MODE_AUTO && state.getValue(STAIR_SIDE)
+                && !state.getValue(DIAGONAL_PAIR) && !state.getValue(SLAB_SUPPORT)
+                && !state.getValue(TRAPDOOR_SUPPORT)));
+        Direction facing = state.getValue(FACING);
+        VoxelShape garlandShape = getGarlandShape(facing, stairSide);
+        if (dual) garlandShape = Shapes.or(garlandShape, getGarlandShape(facing.getClockWise(), false));
         int snowLayers = state.getValue(SNOW_LAYERS);
         if (snowLayers == 0) return garlandShape;
         VoxelShape snowShape = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, snowLayers / 8.0D, 1.0D);

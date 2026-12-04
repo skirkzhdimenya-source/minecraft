@@ -23,7 +23,7 @@ public final class ChristmasChestMinecartRenderer extends MinecartRenderer {
     public ChristmasChestMinecartRenderer(EntityRendererProvider.Context context) {
         super(context, ModelLayers.MINECART);
         this.chestModel = new ChestModel(context.bakeLayer(ModelLayers.CHEST));
-        this.sprites = context.sprites();
+        this.sprites = context.getSprites();
         this.chestSprite = Sheets.CHEST_MAPPER.apply(ChristmasLeaves.id("normal"));
     }
 

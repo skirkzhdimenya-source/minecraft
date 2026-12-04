@@ -351,15 +351,6 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
             if face.get("tintindex") is not None: item["tintindex"] = face["tintindex"]
             output["faces"][face_name] = item
         if not output["faces"]:
-            is_polyblock_guide = (
-                label == "polyblockinair"
-                and element.get("name") == "cube"
-                and element.get("from") == [-16, 0, 0]
-                and element.get("to") == [0, 8, 16]
-                and all(face.get("texture") is None for face in element.get("faces", {}).values())
-            )
-            if is_polyblock_guide:
-                continue
             raise SystemExit(f"{label} element has no visible faces: {element.get('name')}")
         elements.append(output)
     lights = sum(1 for e in source["elements"] if e.get("name") == "light" and e.get("export", True))
@@ -533,7 +524,7 @@ def make_garland_blockstate():
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "bottom_slab_support": "false", "slab_support": "false", "stair_side": "false", "air_support": "true"}, AIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "bottom_slab_support": "false", "slab_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
+            ({"mode": "0", "diagonal_pair": "false", "lowered_support": "false", "slab_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
             ({"mode": "1"}, BLOCK_ID),
             ({"mode": "2", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "2", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),

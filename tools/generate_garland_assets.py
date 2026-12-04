@@ -542,8 +542,8 @@ def make_garland_blockstate():
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         multipart.extend([
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "slab_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "slab_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
             {"when": {"facing": facing, "mode": "0", "slab_support": "true", "bottom_slab_support": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
             {"when": {"facing": facing, "mode": "0", "slab_support": "true", "bottom_slab_support": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
             {"when": {"facing": facing, "mode": "0", "lowered_support": "true", "outer_corner": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_lowered_8")},

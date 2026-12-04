@@ -33,6 +33,26 @@ def write_item_definition(item_definitions, item_id, model_id):
     )
 
 
+def make_snowman_blockstate():
+    variants = {}
+    rotations = {
+        "north": None,
+        "east": 90,
+        "south": 180,
+        "west": 270,
+    }
+    for half, model in (
+        ("lower", "snowman_bottom"),
+        ("upper", "snowman_top"),
+    ):
+        for facing, rotation in rotations.items():
+            state = f"half={half},facing={facing}"
+            model_state = {"model": f"{MOD_ID}:block/peony/{model}"}
+            if rotation is not None:
+                model_state["y"] = rotation
+            variants[state] = model_state
+    return {"variants": variants}
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", required=True, help="Path to generated resources/assets")
@@ -63,27 +83,6 @@ def main():
             raise SystemExit(f"Required source block model is missing: {model_path}")
         write_item_definition(item_definitions, item_id, f"{MOD_ID}:block/{model_id}")
         print(f"Generated {item_id} -> {MOD_ID}:block/{model_id}")
-
-
-def make_snowman_blockstate():
-    variants = {}
-    rotations = {
-        "north": None,
-        "east": 90,
-        "south": 180,
-        "west": 270,
-    }
-    for half, model in (
-        ("lower", "snowman_bottom"),
-        ("upper", "snowman_top"),
-    ):
-        for facing, rotation in rotations.items():
-            state = f"half={half},facing={facing}"
-            model_state = {"model": f"{MOD_ID}:block/peony/{model}"}
-            if rotation is not None:
-                model_state["y"] = rotation
-            variants[state] = model_state
-    return {"variants": variants}
 
     for model_id in LILY_PAD_MODELS:
         model_path = block_models / f"{model_id}.json"

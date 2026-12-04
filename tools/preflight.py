@@ -505,6 +505,21 @@ def validate(args):
     require("new BoatItem(boatType, properties)" in item_registration_source
             and "ModBoatEntities.get(vanillaId)" in item_registration_source,
             "Christmas boat items must spawn their dedicated Christmas entity type")
+    minecart_entity_source = (java / "ModMinecartEntities.java").read_text(encoding="utf-8")
+    minecart_source = (java / "ChristmasChestMinecart.java").read_text(encoding="utf-8")
+    minecart_renderer_source = (java / "ChristmasChestMinecartRenderer.java").read_text(encoding="utf-8")
+    minecart_renderers_source = (java / "ChristmasMinecartRenderers.java").read_text(encoding="utf-8")
+    require("ChristmasChestMinecart::new" in minecart_entity_source
+            and "passengerAttachments(0.1875F)" in minecart_entity_source
+            and 'getChristmasBlock("chest")' in minecart_source
+            and 'getChristmasItem("chest_minecart")' in minecart_source
+            and "new MinecartItem(minecartType, properties)" in item_registration_source
+            and "ModMinecartEntities.initialize()" in main_source
+            and "ChristmasMinecartRenderers.register()" in client_source
+            and "extends MinecartRenderer" in minecart_renderer_source
+            and 'Sheets.CHEST_MAPPER.apply(ChristmasLeaves.id("normal"))' in minecart_renderer_source
+            and "EntityRenderers.register(" in minecart_renderers_source,
+            "Christmas chest minecart must use a dedicated entity, item, renderer and chest sprite")
     require("ModelLayerRegistry.registerModelLayer(" in boat_renderer_source
             and "BoatModel::createChestBoatModel" in boat_renderer_source
             and "RaftModel::createChestRaftModel" in boat_renderer_source
@@ -604,6 +619,10 @@ def validate(args):
             key = f"item.{MOD_ID}.christmas_{item_id}"
             require(lang.get(key) == name_maps["ITEM_NAMES"][item_id][name_index],
                     f"Incorrect {language} display name: {key}")
+        for entity_id, display_names in name_maps["ENTITY_NAMES"].items():
+            key = f"entity.{MOD_ID}.christmas_{entity_id}"
+            require(lang.get(key) == display_names[name_index],
+                    f"Incorrect {language} entity display name: {key}")
         require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                 f"Obsolete duplicate cocoa item translation remains in {language}")
 
@@ -730,6 +749,10 @@ def check_jar(args):
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
             "com/den919191/christmasleaves/ChristmasBoatRenderers.class",
+            "com/den919191/christmasleaves/ModMinecartEntities.class",
+            "com/den919191/christmasleaves/ChristmasChestMinecart.class",
+            "com/den919191/christmasleaves/ChristmasChestMinecartRenderer.class",
+            "com/den919191/christmasleaves/ChristmasMinecartRenderers.class",
             f"assets/{MOD_ID}/textures/entity/beacon_beam.png",
             *[f"assets/{MOD_ID}/textures/entity/chest_boat/{wood}.png" for wood in CHEST_BOAT_TEXTURES],
             f"assets/{MOD_ID}/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png",
@@ -772,6 +795,10 @@ def check_jar(args):
                 key = f"item.{MOD_ID}.christmas_{item_id}"
                 require(lang.get(key) == display_names[name_index],
                         f"Built JAR has an incorrect {language} item name: {item_id}")
+            for entity_id, display_names in name_maps["ENTITY_NAMES"].items():
+                key = f"entity.{MOD_ID}.christmas_{entity_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} entity name: {entity_id}")
             require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                     f"Built JAR still has the obsolete cocoa item translation in {language}")
         for flower_id in java_array(blocks_source, "FLOWERS"):
@@ -932,6 +959,17 @@ def check_jar(args):
         require("BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source
                 and "context -> new ChristmasBeaconRenderer()" in client_source,
                 "Built mod source does not register the Christmas beacon beam renderer")
+        minecart_entity_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModMinecartEntities.java").read_text(encoding="utf-8")
+        minecart_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasChestMinecart.java").read_text(encoding="utf-8")
+        minecart_renderer_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasChestMinecartRenderer.java").read_text(encoding="utf-8")
+        minecart_renderers_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasMinecartRenderers.java").read_text(encoding="utf-8")
+        require("ChristmasChestMinecart::new" in minecart_entity_source
+                and 'getChristmasItem("chest_minecart")' in minecart_source
+                and 'getChristmasBlock("chest")' in minecart_source
+                and "extends MinecartRenderer" in minecart_renderer_source
+                and "EntityRenderers.register(" in minecart_renderers_source
+                and "new MinecartItem(minecartType, properties)" in item_registration_source,
+                "Built mod source does not wire the Christmas chest minecart type, renderer and item")
         item_cloner_source = (
             ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
         ).read_text(encoding="utf-8")

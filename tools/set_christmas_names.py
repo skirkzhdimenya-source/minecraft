@@ -147,6 +147,21 @@ ITEM_NAMES = {
 }
 
 
+ENTITY_NAMES = {
+    "oak_chest_boat": ("Oak Boat with Christmas Chest", "Дубовая лодка с рождественским сундуком"),
+    "spruce_chest_boat": ("Spruce Boat with Christmas Chest", "Еловая лодка с рождественским сундуком"),
+    "birch_chest_boat": ("Birch Boat with Christmas Chest", "Берёзовая лодка с рождественским сундуком"),
+    "jungle_chest_boat": ("Jungle Boat with Christmas Chest", "Лодка с рождественским сундуком из тропического дерева"),
+    "acacia_chest_boat": ("Acacia Boat with Christmas Chest", "Акациевая лодка с рождественским сундуком"),
+    "dark_oak_chest_boat": ("Dark Oak Boat with Christmas Chest", "Лодка с рождественским сундуком из тёмного дуба"),
+    "mangrove_chest_boat": ("Mangrove Boat with Christmas Chest", "Мангровая лодка с рождественским сундуком"),
+    "cherry_chest_boat": ("Cherry Boat with Christmas Chest", "Вишнёвая лодка с рождественским сундуком"),
+    "pale_oak_chest_boat": ("Pale Oak Boat with Christmas Chest", "Лодка с рождественским сундуком из бледного дуба"),
+    "bamboo_chest_raft": ("Bamboo Raft with Christmas Chest", "Бамбуковый плот с рождественским сундуком"),
+    "chest_minecart": ("Minecart with Christmas Chest", "Вагонетка с рождественским сундуком"),
+}
+
+
 def java_array(source, name):
     match = re.search(
         rf"public static final String\[\] {re.escape(name)}\s*=\s*\{{(.*?)\}};",
@@ -191,6 +206,8 @@ def main():
 
         apply_names(translations, "block", block_ids, BLOCK_NAMES, language)
         apply_names(translations, "item", item_ids, ITEM_NAMES, language)
+        for entity_id, display_names in ENTITY_NAMES.items():
+            translations[f"entity.{MOD_ID}.christmas_{entity_id}"] = display_names[0 if language == "en_us" else 1]
 
         custom_garland_name = (
             "Christmas Wall Garland"

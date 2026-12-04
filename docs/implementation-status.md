@@ -443,4 +443,7 @@
 - Внутреннее `mode=9` зарезервировано для составной модели и не входит в ручной цикл. Режимы 0–8 и снежные слои сохранены.
 - Коллизия составного состояния объединяет обе стороны. Клиентское отображение и повторное размещение требуют проверки в Minecraft 26.3 с Sodium, Iris и EMF.
 - Модель перенесена из корня в `assets-source/blockbench/stikblockov.bbmodel`; генератор и Preflight проверяют модель, исходные текстуры и JAR.
-- Production JAR: `christmas-collection-2.0.33.jar`; результаты CI и SHA-256 будут добавлены после публикации.
+- PR #35 объединён в `main` коммитом `f7be5206d7a013ff13614ddef87e81011cf4fd38`; PR CI run `47428963884` завершился успешно.
+- Production workflow run `47429405490` завершился успешно: генерация ресурсов, Preflight, Java build, JAR validation и dedicated-server/datapack smoke test прошли; JAR скопирован в корень репозитория и загружен как artifact `christmas-collection-2.0.33`.
+- Production JAR: `christmas-collection-2.0.33.jar`, 1,794,847 bytes; Git blob SHA-1 `3852bcce65f9a2dbbbd7cfe536ae86ddaf2ac8ab`; SHA-256 `bcbdb18b1b2552b87af67e44b80aaa8df3eaf24a92fa14dbc47a0c8402e4759c`.
+- Проверка в клиенте Minecraft 26.3 с Sodium, Iris и EMF (визуальный рендер и реальное повторное размещение) ещё не выполнена.

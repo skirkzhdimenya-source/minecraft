@@ -214,7 +214,7 @@ def validate(args):
     require("extends DoublePlantBlock" in snowman_source
             and "BlockStateProperties.HORIZONTAL_FACING" in snowman_source
             and "context.getHorizontalDirection().getOpposite()" in snowman_source
-            and '"peony".equals(vanillaId)' in blocks_source
+            and 'case "peony" -> new ChristmasSnowmanBlock(properties)' in blocks_source
             and "ChristmasSnowmanBlock(properties)" in blocks_source,
             "Christmas peony must face the player on placement without changing the vanilla peony")
 

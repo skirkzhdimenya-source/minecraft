@@ -17,7 +17,9 @@ public abstract class TreeDecoratorContextMixin {
         ),
         index = 1
     )
-    private BlockState christmasCollection$replaceTreeDecorationVines(BlockState state) {
-        return TreeFoliageReplacement.replaceTreeDecoration(state);
+    private Object christmasCollection$replaceTreeDecorationVines(Object state) {
+        return state instanceof BlockState blockState
+            ? TreeFoliageReplacement.replaceTreeDecoration(blockState)
+            : state;
     }
 }

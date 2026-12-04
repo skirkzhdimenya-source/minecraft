@@ -3,13 +3,16 @@ package com.den919191.christmasleaves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -46,6 +49,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 9);
+    public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
     private static final int MODE_AUTO = 0;
     private static final int MODE_DEFAULT = 1;
@@ -86,13 +90,14 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(DIAGONAL_PAIR, false)
             .setValue(PAIR_UP, false)
             .setValue(PAIR_REVERSED, false)
-            .setValue(MODE, MODE_AUTO));
+            .setValue(MODE, MODE_AUTO)
+            .setValue(SNOW_LAYERS, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
-            AIR_SUPPORT, SLAB_SUPPORT, BOTTOM_SLAB_SUPPORT, LOWERED_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
+            AIR_SUPPORT, SLAB_SUPPORT, BOTTOM_SLAB_SUPPORT, LOWERED_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE, SNOW_LAYERS);
     }
 
     @Override
@@ -137,6 +142,27 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         level.updateNeighborsAt(getSupportPos(pos, state), this);
         refreshDiagonalNeighbors(level, pos, state);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hitResult) {
+        int layers = state.getValue(SNOW_LAYERS);
+        if (itemStack.is(Items.SNOW) && layers < 8) {
+            if (!level.isClientSide()) {
+                level.setBlock(pos, state.setValue(SNOW_LAYERS, layers + 1), Block.UPDATE_ALL);
+                if (!player.getAbilities().instabuild) itemStack.shrink(1);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (itemStack.is(ItemTags.SHOVELS) && layers > 0) {
+            if (!level.isClientSide()) {
+                level.setBlock(pos, state.setValue(SNOW_LAYERS, layers - 1), Block.UPDATE_ALL);
+                itemStack.hurtAndBreak(1, player, hand);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
     }
 
     @Override
@@ -283,13 +309,17 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             || state.getValue(MODE) == MODE_STAIR_REVERSED
             || (state.getValue(MODE) == MODE_AUTO && state.getValue(STAIR_SIDE)
                 && !state.getValue(DIAGONAL_PAIR) && !state.getValue(SLAB_SUPPORT));
-        return switch (state.getValue(FACING)) {
+        VoxelShape garlandShape = switch (state.getValue(FACING)) {
             case EAST -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
             case SOUTH -> stairSide ? SOUTH_STAIR_SHAPE : SOUTH_SHAPE;
             case WEST -> stairSide ? WEST_STAIR_SHAPE : WEST_SHAPE;
             case NORTH -> stairSide ? NORTH_STAIR_SHAPE : NORTH_SHAPE;
             default -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
         };
+        int snowLayers = state.getValue(SNOW_LAYERS);
+        if (snowLayers == 0) return garlandShape;
+        VoxelShape snowShape = Shapes.box(0.0D, 0.0D, 0.0D, 1.0D, snowLayers / 8.0D, 1.0D);
+        return Shapes.or(garlandShape, snowShape);
     }
 
     @Override

@@ -511,13 +511,29 @@ def validate(args):
             and bulb_particle.read_bytes() == garland_generator["crop_particle_texture"](
                 particle_source_texture, (84, 24, 88, 28)),
             "Garland wire and bulb particle sprites differ from the original garland texture regions")
+    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+
     require(json_file(assets / MOD_ID / "particles/garland_wire.json")
                 == {"textures": [f"{MOD_ID}:garland_wire"]}
             and json_file(assets / MOD_ID / "particles/garland_bulb.json")
                 == {"textures": [f"{MOD_ID}:garland_bulb"]},
             "Garland particle definitions do not reference their individual sprites")
 
-    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+    garland_particle_source = (java / "GarlandParticle.java").read_text(encoding="utf-8")
+    garland_client_source = (java / "ChristmasLeavesClient.java").read_text(encoding="utf-8")
+    require("extends SingleQuadParticle" in garland_particle_source
+            and "this.gravity = 1.0F" in garland_particle_source
+            and "this.quadSize /= 2.0F" in garland_particle_source
+            and "SingleQuadParticle.Layer.bySprite(sprite)" in garland_particle_source
+            and "this.sprites.get(random)" in garland_particle_source
+            and "move(" not in garland_particle_source
+            and "hasPhysics = false" not in garland_particle_source
+            and "GarlandParticle.Provider::new" in garland_client_source
+            and "EndRodParticle" not in garland_client_source,
+            "Garland particles must use terrain-particle size, gravity, default lifetime and world collisions")
+    require("(index == 1) ^ neighborAbove" in garland_block_source,
+            "Both endpoints of a diagonal garland pair must select the same slope orientation")
+
     require('IntegerProperty.create("mode", 0, 3)' in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
@@ -961,6 +977,8 @@ def check_jar(args):
             "com/den919191/christmasleaves/ModPottedFlowers.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
             "com/den919191/christmasleaves/ModGarlandParticles.class",
+            "com/den919191/christmasleaves/GarlandParticle.class",
+            "com/den919191/christmasleaves/GarlandParticle$Provider.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
             "com/den919191/christmasleaves/ChristmasBoatRenderers.class",
@@ -1151,7 +1169,7 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.27.jar",
+        require(jar.name == "christmas-collection-2.0.28.jar",
                 "Built JAR does not use the christmas-collection 2.0.26 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,

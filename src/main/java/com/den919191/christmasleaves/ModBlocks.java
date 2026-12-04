@@ -132,9 +132,13 @@ public final class ModBlocks {
                 : customIdentifier;
             BlockItemId pair = BlockItemId.create(customIdentifier, itemIdentifier);
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
-            Block copy = "peony".equals(vanillaId)
-                ? new ChristmasSnowmanBlock(properties)
-                : (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
+            Block copy = switch (vanillaId) {
+                case "peony" -> new ChristmasSnowmanBlock(properties);
+                case "flower_pot" -> new ChristmasMugBlock(properties);
+                default -> (Block) ConstructorCloner.clone(
+                    original.getClass(), original, BlockBehaviour.Properties.class, properties, null
+                );
+            };
             Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
             BLOCKS.put(vanillaId, copy);
 
@@ -150,8 +154,12 @@ public final class ModBlocks {
             }
             Item blockItem;
             try {
-                Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
-                blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+                if ("flower_pot".equals(vanillaId)) {
+                    blockItem = new BlockItem(copy, itemProperties);
+                } else {
+                    Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
+                    blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+                }
             } catch (RuntimeException cloneFailure) {
                 LOGGER.warn("Using standard BlockItem for Christmas copy of {}", vanillaId, cloneFailure);
                 blockItem = new BlockItem(copy, itemProperties);

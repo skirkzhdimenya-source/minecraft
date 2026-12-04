@@ -9,6 +9,7 @@ public final class ChristmasLeaves implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.initialize();
+        ModPottedFlowers.initialize();
         ModBoatEntities.initialize();
         ModMinecartEntities.initialize();
         ModItems.initialize();

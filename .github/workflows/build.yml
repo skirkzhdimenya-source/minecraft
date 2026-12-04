@@ -164,6 +164,13 @@ jobs:
       - name: Set English and Russian Christmas names
         run: python3 tools/set_christmas_names.py
 
+      - name: Generate the Christmas mug and potted flower states
+        run: |
+          python3 tools/generate_mug_assets.py \
+            --pack ChristmasPack_26.3_v3.3.zip \
+            --assets src/generated/resources/assets \
+            --data src/generated/resources/data
+
       - name: Validate generated chest assets
         run: |
           python3 tools/validate_chest_assets.py \

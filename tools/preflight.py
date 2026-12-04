@@ -218,6 +218,37 @@ def validate(args):
             and "ChristmasSnowmanBlock(properties)" in blocks_source,
             "Christmas peony must face the player on placement without changing the vanilla peony")
 
+    mug_designs = ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")
+    mug_facings = ("south", "west", "north", "east")
+    mug_state = json_file(assets / MOD_ID / "blockstates/christmas_flower_pot.json")
+    expected_mug_states = {f"design={design},handle_facing={facing}" for design in mug_designs for facing in mug_facings}
+    require(set(mug_state.get("variants", {})) == expected_mug_states,
+            "Christmas mug must define all eight designs and four handle directions")
+    mug_java_source = (java / "ChristmasMugBlock.java").read_text(encoding="utf-8")
+    potted_java_source = (java / "ChristmasPottedFlowerBlock.java").read_text(encoding="utf-8")
+    potted_registry_source = (java / "ModPottedFlowers.java").read_text(encoding="utf-8")
+    require("context.getHorizontalDirection().getClockWise()" in mug_java_source
+            and "getRandom().nextInt(designs.length)" in mug_java_source
+            and "ModPottedFlowers.getForFlower(blockItem.getBlock())" in mug_java_source
+            and "level.setBlockAndUpdate(pos, emptyMug)" in potted_java_source
+            and "new ChristmasPottedFlowerBlock(flower, properties)" in potted_registry_source,
+            "Christmas mug must randomize per placement, face its handle right of the player and preserve its design when flowers are planted/removed")
+    for flower in java_array(blocks_source, "FLOWERS"):
+        potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_potted_{flower}.json")
+        require(len(potted_state.get("multipart", [])) == 33,
+                f"Christmas potted mug must contain 32 design/facing choices and one flower overlay: {flower}")
+        require((assets / MOD_ID / "models/block/potted_flower_overlay" / f"{flower}.json").is_file(),
+                f"Missing Christmas potted flower overlay model: {flower}")
+        loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_potted_{flower}.json")
+        loot_items = {node.get("name") for node in nested(loot) if isinstance(node.get("name"), str)}
+        require({f"{MOD_ID}:christmas_flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(loot_items),
+                f"Christmas potted flower loot must return the mug and matching flower: {flower}")
+    for design in mug_designs:
+        mug_model = json_file(assets / MOD_ID / "models/block/pot_mugs" / f"{design}.json")
+        require(mug_model.get("textures", {}).get("flowerpot") == f"{MOD_ID}:block/pot_mugs/{design}"
+                and (assets / MOD_ID / "textures/block/pot_mugs" / f"{design}.png").is_file(),
+                f"Missing or incorrectly referenced Christmas mug model/texture: {design}")
+
     for lily_model_name in ("floe", "floe_2"):
         lily_model_path = assets / MOD_ID / "models/block/lily_pad" / f"{lily_model_name}.json"
         lily_model = json_file(lily_model_path)
@@ -766,6 +797,10 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "com/den919191/christmasleaves/ChristmasSnowmanBlock.class",
+            "com/den919191/christmasleaves/ChristmasMugBlock.class",
+            "com/den919191/christmasleaves/MugDesign.class",
+            "com/den919191/christmasleaves/ChristmasPottedFlowerBlock.class",
+            "com/den919191/christmasleaves/ModPottedFlowers.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
@@ -786,6 +821,9 @@ def check_jar(args):
             f"assets/{MOD_ID}/textures/block/christmas_garland_s.png",
             f"assets/{MOD_ID}/items/christmas_garland.json",
             f"assets/{MOD_ID}/blockstates/christmas_peony.json",
+            f"assets/{MOD_ID}/blockstates/christmas_flower_pot.json",
+            *[f"assets/{MOD_ID}/blockstates/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",

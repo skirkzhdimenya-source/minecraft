@@ -1,5 +1,6 @@
 import argparse
 import base64
+import copy
 import json
 from pathlib import Path
 
@@ -8,6 +9,9 @@ BLOCK_ID = "christmas_garland"
 CORNER_BLOCK_ID = "christmas_garland_outer_corner"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
 CORNER_TEXTURE_ID = f"{MOD_ID}:block/{CORNER_BLOCK_ID}"
+STAIR_MODEL_ID = f"{BLOCK_ID}_stypenka"
+STAIR_REVERSED_MODEL_ID = f"{STAIR_MODEL_ID}_reversed"
+STAIR_TEXTURE_ID = f"{MOD_ID}:block/{STAIR_MODEL_ID}"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -173,6 +177,126 @@ def convert_model(source):
 
 
 
+def convert_stair_model(source):
+    if source.get("java_block_version") != "26.3":
+        raise SystemExit("The stair-side garland Blockbench project must target Minecraft Java 26.3")
+    if source.get("meta", {}).get("model_format") != "java_block":
+        raise SystemExit("The stair-side garland source must be a Minecraft Java Block model")
+
+    textures = source.get("textures", [])
+    if len(textures) != 2 or any(texture.get("name") != "texture" for texture in textures):
+        raise SystemExit(
+            "The stypenka project must contain exactly two embedded textures named 'texture' "
+            "(base texture first, LabPBR map second)"
+        )
+    base_texture, labpbr_texture = textures
+    base_uv_width = float(base_texture.get("uv_width", source["resolution"]["width"]))
+    base_uv_height = float(base_texture.get("uv_height", source["resolution"]["height"]))
+    labpbr_uv_width = float(labpbr_texture.get("uv_width", source["resolution"]["width"]))
+    labpbr_uv_height = float(labpbr_texture.get("uv_height", source["resolution"]["height"]))
+    if min(base_uv_width, base_uv_height, labpbr_uv_width, labpbr_uv_height) <= 0:
+        raise SystemExit("The stypenka texture UV dimensions must be positive")
+    if (base_uv_width, base_uv_height) != (labpbr_uv_width, labpbr_uv_height):
+        raise SystemExit("The stypenka base and LabPBR textures must use identical UV dimensions")
+
+    elements = []
+    for element in source.get("elements", []):
+        if not element.get("export", True):
+            continue
+        if element.get("type") != "cube" or "from" not in element or "to" not in element:
+            raise SystemExit(f"Unsupported or incomplete stypenka element: {element.get('name')}")
+        if element.get("rotation") not in (None, 0, 0.0):
+            raise SystemExit(f"Rotated stypenka elements are not supported: {element.get('name')}")
+
+        output = {
+            "from": element["from"],
+            "to": element["to"],
+            "light_emission": 15 if element.get("name") == "light" else 0,
+            "faces": {},
+        }
+        shade_override = element.get("shade_direction_override")
+        if shade_override:
+            output["shade_direction_override"] = shade_override
+
+        for face_name, face in element.get("faces", {}).items():
+            if face.get("texture") is None:
+                continue
+            if face.get("texture") != 0:
+                raise SystemExit(
+                    f"Stypenka face must use texture 0, not the LabPBR map: "
+                    f"{element.get('name')} ({face_name})"
+                )
+            if face.get("rotation") not in (None, 0):
+                raise SystemExit(
+                    f"Rotated stypenka face UVs are not supported: {element.get('name')} ({face_name})"
+                )
+            uv = face.get("uv")
+            if not isinstance(uv, list) or len(uv) != 4:
+                raise SystemExit(f"Invalid stypenka UV mapping on {element.get('name')} ({face_name})")
+            output["faces"][face_name] = {
+                "uv": [
+                    uv[0] * 16.0 / base_uv_width,
+                    uv[1] * 16.0 / base_uv_height,
+                    uv[2] * 16.0 / base_uv_width,
+                    uv[3] * 16.0 / base_uv_height,
+                ],
+                "texture": "#0",
+            }
+        if not output["faces"]:
+            raise SystemExit(f"Stypenka element has no visible faces: {element.get('name')}")
+        elements.append(output)
+
+    exported_lights = sum(
+        1 for element in source["elements"]
+        if element.get("name") == "light" and element.get("export", True)
+    )
+    if len(elements) != 63 or exported_lights != 26:
+        raise SystemExit(
+            f"Expected 63 stair-side cubes with 26 light cubes, found {len(elements)} and {exported_lights}"
+        )
+    bounds = (
+        min(element["from"][0] for element in elements),
+        max(element["to"][0] for element in elements),
+        min(element["from"][1] for element in elements),
+        max(element["to"][1] for element in elements),
+        min(element["from"][2] for element in elements),
+        max(element["to"][2] for element in elements),
+    )
+    if bounds != (0, 2, 0, 16, 0, 16):
+        raise SystemExit(f"Stypenka attachment geometry changed: {bounds}")
+
+    model = {
+        "credit": "Generated from stypenka.bbmodel",
+        "ambientocclusion": bool(source.get("ambientocclusion", True)),
+        "textures": {"0": STAIR_TEXTURE_ID, "particle": "#0"},
+        "elements": elements,
+    }
+    return model, base_texture, labpbr_texture
+
+
+def reverse_stair_model(model):
+    reversed_model = copy.deepcopy(model)
+    reversed_model["credit"] = "Generated from stypenka.bbmodel with the downhill direction mirrored"
+    for element in reversed_model["elements"]:
+        original_from = element["from"]
+        original_to = element["to"]
+        element["from"] = [original_from[0], original_from[1], 16.0 - original_to[2]]
+        element["to"] = [original_to[0], original_to[1], 16.0 - original_from[2]]
+
+        mirrored_faces = {}
+        for face_name, original_face in element["faces"].items():
+            face = copy.deepcopy(original_face)
+            target_face = {"north": "south", "south": "north"}.get(face_name, face_name)
+            uv = face["uv"]
+            if face_name in ("east", "west"):
+                face["uv"] = [uv[2], uv[1], uv[0], uv[3]]
+            elif face_name in ("up", "down"):
+                face["uv"] = [uv[0], uv[3], uv[2], uv[1]]
+            mirrored_faces[target_face] = face
+        element["faces"] = mirrored_faces
+    return reversed_model
+
+
 def convert_corner_model(source):
     if source.get("java_block_version") != "26.3":
         raise SystemExit("The outer-corner Blockbench project must target Minecraft Java 26.3")
@@ -239,15 +363,29 @@ def make_garland_blockstate():
     multipart = []
     for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
         main_apply = {"model": f"{MOD_ID}:block/{BLOCK_ID}"}
+        stair_apply = {"model": f"{MOD_ID}:block/{STAIR_MODEL_ID}"}
+        stair_reversed_apply = {"model": f"{MOD_ID}:block/{STAIR_REVERSED_MODEL_ID}"}
         corner_apply = {"model": f"{MOD_ID}:block/{CORNER_BLOCK_ID}"}
         if rotation:
             main_apply["y"] = rotation
+            stair_apply["y"] = rotation
+            stair_reversed_apply["y"] = rotation
             corner_apply["y"] = rotation
-        multipart.append({"when": {"facing": facing}, "apply": main_apply})
-        multipart.append({
-            "when": {"facing": facing, "outer_corner": "true"},
-            "apply": corner_apply,
-        })
+        multipart.extend([
+            {"when": {"facing": facing, "stair_side": "false"}, "apply": main_apply},
+            {
+                "when": {"facing": facing, "stair_side": "true", "stair_reversed": "false"},
+                "apply": stair_apply,
+            },
+            {
+                "when": {"facing": facing, "stair_side": "true", "stair_reversed": "true"},
+                "apply": stair_reversed_apply,
+            },
+            {
+                "when": {"facing": facing, "outer_corner": "true", "stair_side": "false"},
+                "apply": corner_apply,
+            },
+        ])
     return {"multipart": multipart}
 
 
@@ -255,6 +393,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="oeoqf.bbmodel")
     parser.add_argument("--corner-model", default="garland_outer_corner.bbmodel")
+    parser.add_argument("--stair-model", default="stypenka.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -268,6 +407,17 @@ def main():
     model, base_texture, labpbr_texture = convert_model(source)
     base_png = texture_bytes(base_texture, "base", (128, 128))
     labpbr_png = texture_bytes(labpbr_texture, "LabPBR", (128, 128))
+
+    stair_source_path = Path(args.stair_model)
+    try:
+        stair_source = json.loads(stair_source_path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Could not read stair-side Blockbench project {stair_source_path}: {error}") from error
+    stair_model, stair_base_texture, stair_labpbr_texture = convert_stair_model(stair_source)
+    stair_reversed_model = reverse_stair_model(stair_model)
+    stair_base_png = texture_bytes(stair_base_texture, "stypenka base", (128, 128))
+    stair_labpbr_png = texture_bytes(stair_labpbr_texture, "stypenka LabPBR", (128, 128))
+
     corner_source_path = Path(args.corner_model)
     try:
         corner_source = json.loads(corner_source_path.read_text(encoding="utf-8"))
@@ -285,8 +435,12 @@ def main():
     texture_dir.mkdir(parents=True, exist_ok=True)
     (texture_dir / f"{BLOCK_ID}.png").write_bytes(base_png)
     (texture_dir / f"{BLOCK_ID}_s.png").write_bytes(labpbr_png)
+    (texture_dir / f"{STAIR_MODEL_ID}.png").write_bytes(stair_base_png)
+    (texture_dir / f"{STAIR_MODEL_ID}_s.png").write_bytes(stair_labpbr_png)
     (texture_dir / f"{CORNER_BLOCK_ID}.png").write_bytes(corner_png)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
+    write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
+    write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
 
@@ -314,10 +468,9 @@ def main():
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
 
     print(
-        f"Generated {BLOCK_ID}: {len(model['elements'])} cubes, "
-        "35 emissive model cubes at level 15, "
-        "embedded 128x128 base and LabPBR _s textures, "
-        "four horizontal player-facing orientations, conditional outer-corner geometry, "
+        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes and {len(stair_model['elements'])} stair-side cubes, "
+        "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "
+        "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, "
         "particle texture, angled inventory display, block item and loot table"
     )
 

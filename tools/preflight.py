@@ -199,6 +199,10 @@ def validate(args):
     garland_loot_path = data / MOD_ID / "loot_table/blocks" / f"{garland_block_id}.json"
     for required_path in (
         garland_model_path, garland_texture_path, garland_specular_texture_path,
+        assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
+        assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
+        assets / MOD_ID / "textures/block/christmas_garland_stypenka.png",
+        assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png",
         garland_corner_model_path, garland_corner_texture_path,
         garland_blockstate_path, garland_item_path, garland_loot_path,
     ):
@@ -234,21 +238,9 @@ def validate(args):
             f"Wall-garland attachment geometry changed: {bounds}")
 
     garland_blockstate = json_file(garland_blockstate_path)
-    expected_garland_multipart = []
-    for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-        main_apply = {"model": f"{MOD_ID}:block/{garland_block_id}"}
-        corner_apply = {"model": f"{MOD_ID}:block/christmas_garland_outer_corner"}
-        if rotation:
-            main_apply["y"] = rotation
-            corner_apply["y"] = rotation
-        expected_garland_multipart.append({"when": {"facing": facing}, "apply": main_apply})
-        expected_garland_multipart.append({
-            "when": {"facing": facing, "outer_corner": "true"},
-            "apply": corner_apply,
-        })
-    require(garland_blockstate.get("multipart") == expected_garland_multipart
-            and "variants" not in garland_blockstate,
-            "Garland blockstate must keep the base and add corner geometry only for the matching state")
+    garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
+    require(garland_blockstate == garland_generator["make_garland_blockstate"](),
+            "Garland blockstate must select the stair-side model only for the matching stair-side block states")
 
     corner_model = json_file(garland_corner_model_path)
     corner_elements = corner_model.get("elements", [])
@@ -280,6 +272,31 @@ def validate(args):
             f"Outer-corner texture dimensions changed: expected {corner_expected_size}, found {corner_actual_size}")
     require(corner_texture_bytes == embedded_texture_bytes(corner_project, "texture"),
             "Outer-corner texture differs from its original Blockbench texture bytes")
+    stair_project = json_file(ROOT / "stypenka.bbmodel")
+    stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_project)
+    stair_reversed_model = garland_generator["reverse_stair_model"](stair_model)
+    stair_base_png = garland_generator["texture_bytes"](stair_base_texture, "stypenka base", (128, 128))
+    stair_labpbr_png = garland_generator["texture_bytes"](stair_labpbr_texture, "stypenka LabPBR", (128, 128))
+    stair_model_path = assets / MOD_ID / "models/block/christmas_garland_stypenka.json"
+    stair_reversed_model_path = assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json"
+    require(json_file(stair_model_path) == stair_model,
+            "Stair-side garland model differs from its stypenka Blockbench source")
+    require(json_file(stair_reversed_model_path) == stair_reversed_model,
+            "Reverse stair-side garland model does not preserve the source while reversing its downhill direction")
+    require((assets / MOD_ID / "textures/block/christmas_garland_stypenka.png").read_bytes() == stair_base_png
+            and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
+            "Stair-side garland textures differ from the original stypenka Blockbench PNG bytes")
+    stair_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+    require('BooleanProperty.create("stair_side")' in stair_block_source
+            and 'BooleanProperty.create("stair_reversed")' in stair_block_source
+            and "instanceof StairBlock" in stair_block_source
+            and "Half.BOTTOM" in stair_block_source
+            and "StairsShape.STRAIGHT" in stair_block_source
+            and "getClockWise()" in stair_block_source
+            and "getCounterClockWise()" in stair_block_source
+            and "EAST_STAIR_SHAPE" in stair_block_source,
+            "Garland block does not select the stair-side model from the supported stair states")
+
     garland_item = json_file(garland_item_path)
     require(garland_item.get("model", {}).get("model") == f"{MOD_ID}:block/{garland_block_id}",
             "Wall-garland item definition must reuse its block model")
@@ -813,8 +830,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.23.jar",
-                "Built JAR does not use the christmas-collection 2.0.23 release artifact name")
+        require(jar.name == "christmas-collection-2.0.24.jar",
+                "Built JAR does not use the christmas-collection 2.0.24 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -910,21 +927,29 @@ def check_jar(args):
                 and garland_model["display"]["gui"].get("scale") == [0.7, 0.7, 0.7],
                 "Built JAR wall-garland model is missing the particle texture or corrected GUI angle")
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
-        expected_garland_multipart = []
-        for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-            main_apply = {"model": f"{MOD_ID}:block/christmas_garland"}
-            corner_apply = {"model": f"{MOD_ID}:block/christmas_garland_outer_corner"}
-            if rotation:
-                main_apply["y"] = rotation
-                corner_apply["y"] = rotation
-            expected_garland_multipart.append({"when": {"facing": facing}, "apply": main_apply})
-            expected_garland_multipart.append({
-                "when": {"facing": facing, "outer_corner": "true"},
-                "apply": corner_apply,
-            })
-        require(garland_blockstate.get("multipart") == expected_garland_multipart
-                and "variants" not in garland_blockstate,
-                "Built JAR garland blockstate does not contain the correct conditional outer-corner model")
+        require(garland_blockstate == garland_generator["make_garland_blockstate"](),
+                "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
+        stair_source = json_file(ROOT / "stypenka.bbmodel")
+        garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
+        expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
+        expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)
+        expected_stair_base_png = garland_generator["texture_bytes"](stair_base_texture, "stypenka base", (128, 128))
+        expected_stair_labpbr_png = garland_generator["texture_bytes"](stair_labpbr_texture, "stypenka LabPBR", (128, 128))
+        stair_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_stypenka.json"
+        stair_reversed_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_reversed.json"
+        require(json.loads(archive.read(stair_model_path)) == expected_stair_model
+                and json.loads(archive.read(stair_reversed_model_path)) == expected_stair_reversed,
+                "Built JAR stair-side model geometry differs from the original stypenka source")
+        require(archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka.png") == expected_stair_base_png
+                and archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka_s.png") == expected_stair_labpbr_png,
+                "Built JAR stair-side textures differ from the original stypenka PNG bytes")
+        stair_block_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+        require('BooleanProperty.create("stair_side")' in stair_block_source
+                and 'BooleanProperty.create("stair_reversed")' in stair_block_source
+                and "instanceof StairBlock" in stair_block_source
+                and "Half.BOTTOM" in stair_block_source
+                and "StairsShape.STRAIGHT" in stair_block_source,
+                "Built mod source does not select the stair-side garland state from bottom straight stairs")
         corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
         require(len(corner_model.get("elements", [])) == 1
                 and corner_model["elements"][0].get("from") == [0, 15, -1]

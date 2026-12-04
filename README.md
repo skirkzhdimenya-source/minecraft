@@ -15,7 +15,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - The recipe copies the full ItemStack components, preserving custom names, enchantments, damage, bundle contents and other stack data.
 - Christmas gifts and stockings are included in vanilla's `minecraft:shulker_boxes` and `minecraft:bundles` item tags, so the normal dyeing recipes accept them. Dyeing keeps the Christmas item type and all stack contents/components, changing to the matching Christmas-colored gift or stocking.
 - The cocoa plant block uses the same `christmas_cocoa_beans` item as its placeable cocoa beans, so only one usable cocoa item appears in the creative tab.
-- The custom Christmas garland is freely placeable and chooses one of four horizontal orientations from the player's facing direction. It does not require a supporting block and keeps its vertical orientation. At outer corners, the same block adds the small wire segment from `garland_outer_corner.bbmodel` through `multipart`; this works both with a real backing block and when the shared support position is air. The empty-hand stair cycle is `обычная → stypenka → stypenka2`; a diagonal pair uses one slope-wide orientation, so both endpoints of the same diagonal use the same `stypenka2` model or its horizontal mirror. Breaking uses separate wire-strip and bulb sprites with vanilla terrain-particle size, gravity, lifetime and collision behavior.
+- The custom Christmas garland is freely placeable and chooses one of four horizontal orientations from the player's facing direction. It does not require a supporting block and keeps its vertical orientation. At outer corners, the same block adds the small wire segment from `assets-source/blockbench/garland_outer_corner.bbmodel` through `multipart`; this works both with a real backing block and when the shared support position is air. The empty-hand stair cycle is `обычная → stypenka → stypenka2`; a diagonal pair uses one slope-wide orientation, so both endpoints of the same diagonal use the same `stypenka2` model or its horizontal mirror. Breaking uses separate wire-strip and bulb sprites with vanilla terrain-particle size, gravity, lifetime and collision behavior.
 - The custom creative tab uses Christmas Spruce Leaves as its icon.
 - No new biome generation is added; planted Christmas saplings grow their corresponding vanilla tree shapes with Christmas foliage.
 - The Christmas chest minecart uses its own `MinecartChest` entity and item, preserves the vanilla 27-slot inventory and rail movement, and renders the Christmas chest model/texture. Boat and raft entity types have explicit English and Russian display names.
@@ -35,12 +35,12 @@ Only the main remapped JAR filename receives a release version (`2.0.12`, `2.0.1
 
 ## Resource generation
 
-The source resource pack is committed in the repository as `ChristmasPack_26.3_v3.3.zip`. CI uses that exact file directly and does not replace it with a network download. The generators create the mod's model, texture, state, tag and loot resources in `src/generated/resources`.
+The source resource pack is committed in the repository as `assets-source/packs/ChristmasPack_26.3_v3.3.zip`. CI uses that exact file directly and does not replace it with a network download. The generators create the mod's model, texture, state, tag and loot resources in `src/generated/resources`.
 
 To build locally, use the committed ZIP and run:
 
 ```bash
-python3 tools/generate_pack_resources.py --pack /path/to/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
+python3 tools/generate_pack_resources.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 gradle build
 ```
 

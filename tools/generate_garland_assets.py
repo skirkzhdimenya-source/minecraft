@@ -166,7 +166,7 @@ def convert_model(source):
         raise SystemExit("Garland vertical bounds changed unexpectedly")
 
     model = {
-        "credit": "Generated from the Blockbench project oeoqf.bbmodel",
+        "credit": "Generated from the Blockbench project assets-source/blockbench/oeoqf.bbmodel",
         "ambientocclusion": bool(source.get("ambientocclusion", True)),
         "textures": {"0": TEXTURE_ID, "particle": "#0"},
         "elements": elements,
@@ -272,7 +272,7 @@ def convert_stair_model(source):
         raise SystemExit(f"Stypenka attachment geometry changed: {bounds}")
 
     model = {
-        "credit": "Generated from stypenka.bbmodel",
+        "credit": "Generated from assets-source/blockbench/stypenka.bbmodel",
         "ambientocclusion": bool(source.get("ambientocclusion", True)),
         "textures": {"0": STAIR_TEXTURE_ID, "particle": "#0"},
         "elements": elements,
@@ -282,7 +282,7 @@ def convert_stair_model(source):
 
 def reverse_stair_model(model):
     reversed_model = copy.deepcopy(model)
-    reversed_model["credit"] = "Generated from stypenka.bbmodel with the downhill direction mirrored"
+    reversed_model["credit"] = "Generated from assets-source/blockbench/stypenka.bbmodel with the downhill direction mirrored"
     for element in reversed_model["elements"]:
         original_from = element["from"]
         original_to = element["to"]
@@ -437,7 +437,7 @@ def convert_corner_model(source):
     if set(faces) != {"north", "east", "south", "west", "up", "down"}:
         raise SystemExit("The outer-corner cube must have all six textured faces")
     return {
-        "credit": "Generated from the Blockbench project garland_outer_corner.bbmodel",
+        "credit": "Generated from the Blockbench project assets-source/blockbench/garland_outer_corner.bbmodel",
         "ambientocclusion": bool(source.get("ambientocclusion", True)),
         "textures": {"0": CORNER_TEXTURE_ID, "particle": "#0"},
         "elements": [{
@@ -451,7 +451,7 @@ def convert_corner_model(source):
 
 def mirror_corner_model(model):
     mirrored_model = copy.deepcopy(model)
-    mirrored_model["credit"] = "Generated from garland_outer_corner.bbmodel with the corner mirrored to the opposite side"
+    mirrored_model["credit"] = "Generated from assets-source/blockbench/garland_outer_corner.bbmodel with the corner mirrored to the opposite side"
     for element in mirrored_model["elements"]:
         original_from = element["from"]
         original_to = element["to"]
@@ -504,11 +504,11 @@ def make_garland_blockstate():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="oeoqf.bbmodel")
-    parser.add_argument("--corner-model", default="garland_outer_corner.bbmodel")
-    parser.add_argument("--stair-model", default="stypenka.bbmodel")
-    parser.add_argument("--stair2-model", default="stypenka2.bbmodel")
-    parser.add_argument("--air-model", default="garlandinair.bbmodel")
+    parser.add_argument("--model", default="assets-source/blockbench/oeoqf.bbmodel")
+    parser.add_argument("--corner-model", default="assets-source/blockbench/garland_outer_corner.bbmodel")
+    parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
+    parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
+    parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 

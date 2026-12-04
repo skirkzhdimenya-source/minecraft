@@ -1,6 +1,6 @@
 # Resource-pack coverage audit
 
-Source archive: `ChristmasPack_26.3_v3.3.zip`, supplied on 2026-12-01.
+Source archive: `assets-source/packs/ChristmasPack_26.3_v3.3.zip`, supplied on 2026-12-01.
 
 The mod currently uses reflective registration for ordinary block and item copies, plus dedicated resource and renderer handling for block-entity families.
 

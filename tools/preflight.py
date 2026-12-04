@@ -353,7 +353,7 @@ def validate(args):
     require(json_file(piston_head_model_path) == piston_generator["make_sticky_model"]()
             and json_file(piston_head_short_model_path) == piston_generator["make_sticky_model"](short=True),
             "Christmas sticky piston head models must preserve vanilla geometry and override only the sticky platform texture")
-    with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
+    with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
         require(piston_head_texture_path.read_bytes() == source_pack.read(piston_generator["SOURCE_TEXTURE"]),
                 "Christmas sticky piston head texture must match the committed source pack byte-for-byte")
 
@@ -442,7 +442,7 @@ def validate(args):
             and corner_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
             and corner_texture_bytes[12:16] == b"IHDR",
             "Outer-corner texture is not a valid PNG")
-    corner_project = json_file(ROOT / "garland_outer_corner.bbmodel")
+    corner_project = json_file(ROOT / "assets-source/blockbench/garland_outer_corner.bbmodel")
     corner_source_texture = corner_project["textures"][0]
     corner_expected_size = (
         int(corner_source_texture.get("width", 0)),
@@ -456,7 +456,7 @@ def validate(args):
             f"Outer-corner texture dimensions changed: expected {corner_expected_size}, found {corner_actual_size}")
     require(corner_texture_bytes == embedded_texture_bytes(corner_project, "texture"),
             "Outer-corner texture differs from its original Blockbench texture bytes")
-    stair_project = json_file(ROOT / "stypenka.bbmodel")
+    stair_project = json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel")
     stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_project)
     stair_reversed_model = garland_generator["reverse_stair_model"](stair_model)
     stair_base_png = garland_generator["texture_bytes"](stair_base_texture, "stypenka base", (128, 128))
@@ -470,21 +470,21 @@ def validate(args):
     require((assets / MOD_ID / "textures/block/christmas_garland_stypenka.png").read_bytes() == stair_base_png
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
             "Stair-side garland textures differ from the original stypenka Blockbench PNG bytes")
-    air_project = json_file(ROOT / "garlandinair.bbmodel")
+    air_project = json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel")
     air_model, air_base_texture, air_labpbr_texture = garland_generator["convert_auxiliary_model"](
         air_project, "garlandinair", ["texture", "texture_s.png"], 70, 46,
         (-1, 2, 2.75, 16, 0, 16), "christmas_leaves:block/christmas_garland_air"
     )
     air_model_path = assets / MOD_ID / "models/block/christmas_garland_air.json"
     require(json_file(air_model_path) == air_model,
-            "Air-supported garland model differs from garlandinair.bbmodel")
+            "Air-supported garland model differs from assets-source/blockbench/garlandinair.bbmodel")
     require((assets / MOD_ID / "textures/block/christmas_garland_air.png").read_bytes()
                 == garland_generator["texture_bytes"](air_base_texture, "garlandinair base", (128, 128))
             and (assets / MOD_ID / "textures/block/christmas_garland_air_s.png").read_bytes()
                 == garland_generator["texture_bytes"](air_labpbr_texture, "garlandinair LabPBR", (128, 128)),
-            "Air-supported garland textures differ from garlandinair.bbmodel")
+            "Air-supported garland textures differ from assets-source/blockbench/garlandinair.bbmodel")
 
-    stair2_project = json_file(ROOT / "stypenka2.bbmodel")
+    stair2_project = json_file(ROOT / "assets-source/blockbench/stypenka2.bbmodel")
     stair2_model, stair2_base_texture, stair2_labpbr_texture = garland_generator["convert_auxiliary_model"](
         stair2_project, "stypenka2", ["texture", "texture"], 85, 37,
         (0, 2, -10, 16, 0, 16), "christmas_leaves:block/christmas_garland_stypenka2"
@@ -502,7 +502,7 @@ def validate(args):
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
             "stypenka2 base and LabPBR textures differ from their Blockbench source")
 
-    particle_project = json_file(ROOT / "oeoqf.bbmodel")
+    particle_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     particle_source_texture = particle_project["textures"][0]
     wire_particle = assets / MOD_ID / "textures/particle/garland_wire.png"
     bulb_particle = assets / MOD_ID / "textures/particle/garland_bulb.png"
@@ -571,7 +571,7 @@ def validate(args):
     require((texture_width, texture_height) == (128, 128),
             f"Wall-garland texture must remain 128x128, found {texture_width}x{texture_height}")
 
-    blockbench_project = json_file(ROOT / "oeoqf.bbmodel")
+    blockbench_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     require(texture_bytes == embedded_texture_bytes(blockbench_project, "texture"),
             "Generated garland base texture differs from the original Blockbench texture bytes")
 
@@ -676,7 +676,7 @@ def validate(args):
             }]
         }
     }, "Christmas elytra equipment asset has an unexpected layer definition")
-    source_pack = ROOT / "ChristmasPack_26.3_v3.3.zip"
+    source_pack = ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip"
     with zipfile.ZipFile(source_pack) as pack:
         original_elytra_texture = pack.read("assets/minecraft/textures/entity/elytra.png")
     require(elytra_texture_path.read_bytes() == original_elytra_texture,
@@ -1183,7 +1183,7 @@ def check_jar(args):
                 }]
             }
         }, "Built JAR has an invalid custom elytra equipment layer")
-        with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
+        with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
             source_elytra_texture = source_pack.read("assets/minecraft/textures/entity/elytra.png")
             source_beacon_texture = source_pack.read("assets/minecraft/textures/entity/beacon_beam.png")
             source_boat_textures = {
@@ -1265,7 +1265,7 @@ def check_jar(args):
                 and sum(1 for element in garland_elements if element.get("light_emission") == 15) == 35
                 and sum(1 for element in garland_elements if element.get("light_emission") == 0) == 24,
                 "Built JAR has incorrect wall-garland element counts or emission values")
-        blockbench_project = json_file(ROOT / "oeoqf.bbmodel")
+        blockbench_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
         expected_texture_bytes = {
             "christmas_garland.png": embedded_texture_bytes(blockbench_project, "texture"),
             "christmas_garland_s.png": embedded_texture_bytes(blockbench_project, "texture_s.png"),
@@ -1290,7 +1290,7 @@ def check_jar(args):
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(garland_blockstate == garland_generator["make_garland_blockstate"](),
                 "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
-        stair_source = json_file(ROOT / "stypenka.bbmodel")
+        stair_source = json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel")
         expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
         expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)
         expected_stair_base_png = garland_generator["texture_bytes"](stair_base_texture, "stypenka base", (128, 128))
@@ -1324,7 +1324,7 @@ def check_jar(args):
                     "particle": "#0",
                 },
                 "Built JAR outer-corner model differs from its Blockbench geometry")
-        corner_project = json_file(ROOT / "garland_outer_corner.bbmodel")
+        corner_project = json_file(ROOT / "assets-source/blockbench/garland_outer_corner.bbmodel")
         corner_texture = archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png")
         require(corner_texture == embedded_texture_bytes(corner_project, "texture"),
                 "Built JAR outer-corner texture differs from its original Blockbench bytes")

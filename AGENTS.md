@@ -24,7 +24,7 @@ These rules apply to every future assistant work session in this repository. Rea
 ## Project-specific constraints
 
 - Target: Minecraft Java 26.3, Fabric Loader 0.20.1+, Fabric API 0.166.0+26.3. The user uses Sodium, Iris, and EMF.
-- Treat the committed `ChristmasPack_26.3_v3.3.zip` as the source of truth for copied textures and models. Inspect the actual source assets before adjusting generated geometry or UVs.
+- Treat the committed `assets-source/packs/ChristmasPack_26.3_v3.3.zip` as the source of truth for copied textures and models. Inspect the actual source assets before adjusting generated geometry or UVs.
 - Do not change the main Christmas garland model, its original textures, LabPBR map, placed-world geometry, or lighting while working on unrelated blocks/items. The user explicitly asked to put the garland aside unless they reopen that task.
 - Preserve registry identities and backwards compatibility. Do not add a separate block/item/registry entry for a visual overlay unless explicitly requested.
 - Keep vanilla and Christmas copies independent: custom renderers/mixins must fall back to vanilla behavior for original blocks/items.

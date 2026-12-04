@@ -60,7 +60,7 @@ jobs:
           import hashlib
           import zipfile
           from pathlib import Path
-          path = Path("ChristmasPack_26.3_v3.3.zip")
+          path = Path("assets-source/packs/ChristmasPack_26.3_v3.3.zip")
           if not path.is_file():
               raise SystemExit("Committed resource pack ZIP is missing from the repository")
           digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -78,14 +78,14 @@ jobs:
               missing = sorted(required - names)
               if missing:
                   raise SystemExit("Wrong resource pack archive; missing: " + ", ".join(missing))
-          print(f"Using committed ChristmasPack_26.3_v3.3.zip (SHA-256: {digest})")
+          print(f"Using committed assets-source/packs/ChristmasPack_26.3_v3.3.zip (SHA-256: {digest})")
           PY
 
       - name: Upload exact source resource pack for diagnostics
         uses: actions/upload-artifact@v7
         with:
           name: christmas-resource-pack-26.3
-          path: ChristmasPack_26.3_v3.3.zip
+          path: assets-source/packs/ChristmasPack_26.3_v3.3.zip
           if-no-files-found: error
 
       - name: Unpack the resource generator
@@ -114,14 +114,14 @@ jobs:
           urllib.request.urlopen = authenticated_urlopen
           sys.argv = [
               "tools/generate_pack_resources.py",
-              "--pack", "ChristmasPack_26.3_v3.3.zip",
+              "--pack", "assets-source/packs/ChristmasPack_26.3_v3.3.zip",
               "--output", "src/generated/resources",
           ]
           runpy.run_path("tools/generate_pack_resources.py", run_name="__main__")
           PY
 
       - name: Generate the Christmas sticky piston head
-        run: python3 tools/generate_piston_head_assets.py --pack ChristmasPack_26.3_v3.3.zip --assets src/generated/resources/assets
+        run: python3 tools/generate_piston_head_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --assets src/generated/resources/assets
 
       - name: Add Christmas stockings and gifts to vanilla dyeing tags
         run: python3 tools/add_dyeable_item_tags.py --data src/generated/resources/data
@@ -146,26 +146,26 @@ jobs:
       - name: Generate special shulker assets
         run: |
           python3 tools/generate_shulker_assets.py \
-            --pack ChristmasPack_26.3_v3.3.zip \
+            --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
       - name: Generate special chest assets
         run: |
           python3 tools/generate_chest_assets.py \
-            --pack ChristmasPack_26.3_v3.3.zip \
+            --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip \
             --output src/generated/resources
 
       - name: Generate custom elytra equipment assets
-        run: python3 tools/generate_special_equipment_assets.py --pack ChristmasPack_26.3_v3.3.zip --output src/generated/resources
+        run: python3 tools/generate_special_equipment_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 
       - name: Generate Christmas beacon beam texture
-        run: python3 tools/generate_special_entity_assets.py --pack ChristmasPack_26.3_v3.3.zip --output src/generated/resources
+        run: python3 tools/generate_special_entity_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 
       - name: Install PNG crop dependency for the garland particle sprites
         run: python3 -m pip install Pillow
 
       - name: Generate the wall-mounted Christmas garland models and particles
-        run: python3 tools/generate_garland_assets.py --model oeoqf.bbmodel --stair-model stypenka.bbmodel --stair2-model stypenka2.bbmodel --air-model garlandinair.bbmodel --output src/generated/resources
+        run: python3 tools/generate_garland_assets.py --model assets-source/blockbench/oeoqf.bbmodel --stair-model assets-source/blockbench/stypenka.bbmodel --stair2-model assets-source/blockbench/stypenka2.bbmodel --air-model assets-source/blockbench/garlandinair.bbmodel --output src/generated/resources
 
       - name: Set English and Russian Christmas names
         run: python3 tools/set_christmas_names.py
@@ -173,7 +173,7 @@ jobs:
       - name: Generate the Christmas mug and potted flower states
         run: |
           python3 tools/generate_mug_assets.py \
-            --pack ChristmasPack_26.3_v3.3.zip \
+            --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip \
             --assets src/generated/resources/assets \
             --data src/generated/resources/data
 
@@ -186,7 +186,7 @@ jobs:
         run: |
           python3 tools/validate_shulker_assets.py \
             --assets src/generated/resources/assets \
-            --pack ChristmasPack_26.3_v3.3.zip
+            --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip
 
       - name: Validate all generated resources
         run: |

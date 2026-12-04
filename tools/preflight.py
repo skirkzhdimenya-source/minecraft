@@ -788,7 +788,7 @@ def validate(args):
 def check_jar(args):
     jar = (ROOT / args.jar).resolve()
     require(jar.is_file(), f"Built JAR not found: {jar}")
-        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
+    blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
     with zipfile.ZipFile(jar) as archive:
         bad = archive.testzip()
         require(bad is None, f"Corrupt JAR entry: {bad}")

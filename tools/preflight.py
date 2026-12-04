@@ -310,6 +310,7 @@ def validate(args):
     mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
     beacon_menu_mixin_source = (java / "mixin/BeaconMenuMixin.java").read_text(encoding="utf-8")
     piston_head_mixin_source = (java / "mixin/PistonHeadBlockMixin.java").read_text(encoding="utf-8")
+    piston_base_mixin_source = (java / "mixin/PistonBaseBlockMixin.java").read_text(encoding="utf-8")
     require("BeaconMenuMixin" in mixin_config_source.get("mixins", [])
             and "@Mixin(BeaconMenu.class)" in beacon_menu_mixin_source
             and "ContainerLevelAccess" in beacon_menu_mixin_source
@@ -324,6 +325,13 @@ def validate(args):
             and "DirectionalBlock.FACING" in piston_head_mixin_source
             and "cir.setReturnValue(true)" in piston_head_mixin_source,
             "Christmas sticky piston head must accept only its matching extended Christmas base")
+    require("PistonBaseBlockMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(PistonBaseBlock.class)" in piston_base_mixin_source
+            and 'method = "moveBlocks"' in piston_base_mixin_source
+            and "Blocks;PISTON_HEAD" in piston_base_mixin_source
+            and "ModBlocks.getChristmasStickyPistonHead()" in piston_base_mixin_source
+            and "registerChristmasStickyPistonHead()" in blocks_source,
+            "Only the Christmas sticky piston must create its dedicated Christmas head block")
     require("Blocks.VINE" in tree_replacement_source
             and 'ModBlocks.getChristmasBlock("vine")' in tree_replacement_source
             and "withPropertiesOf(originalState)" in tree_replacement_source
@@ -331,6 +339,22 @@ def validate(args):
             and 'method = "setBlock"' in tree_decorator_mixin_source
             and "TreeDecoratorContextMixin" in mixin_config_source.get("mixins", []),
             "Christmas sapling growth must replace decorator-placed vanilla vines with Christmas vines")
+
+    piston_generator = runpy.run_path(str(ROOT / "tools/generate_piston_head_assets.py"))
+    piston_head_state_path = assets / MOD_ID / "blockstates/christmas_sticky_piston_head.json"
+    piston_head_model_path = assets / MOD_ID / "models/block/christmas_piston_head_sticky.json"
+    piston_head_short_model_path = assets / MOD_ID / "models/block/christmas_piston_head_short_sticky.json"
+    piston_head_texture_path = assets / MOD_ID / "textures/block/piston_top_sticky.png"
+    for required_path in (piston_head_state_path, piston_head_model_path, piston_head_short_model_path, piston_head_texture_path):
+        require(required_path.is_file(), f"Missing generated Christmas sticky piston head asset: {required_path.relative_to(ROOT)}")
+    require(json_file(piston_head_state_path) == piston_generator["make_blockstate"](),
+            "Christmas sticky piston head blockstate does not cover every facing/short/type combination")
+    require(json_file(piston_head_model_path) == piston_generator["make_sticky_model"]()
+            and json_file(piston_head_short_model_path) == piston_generator["make_sticky_model"](short=True),
+            "Christmas sticky piston head models must preserve vanilla geometry and override only the sticky platform texture")
+    with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
+        require(piston_head_texture_path.read_bytes() == source_pack.read(piston_generator["SOURCE_TEXTURE"]),
+                "Christmas sticky piston head texture must match the committed source pack byte-for-byte")
 
     garland_block_id = "christmas_garland"
     garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
@@ -849,6 +873,11 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/BeaconMenuMixin.class",
             "com/den919191/christmasleaves/mixin/PistonHeadBlockMixin.class",
+            "com/den919191/christmasleaves/mixin/PistonBaseBlockMixin.class",
+            f"assets/{MOD_ID}/blockstates/christmas_sticky_piston_head.json",
+            f"assets/{MOD_ID}/models/block/christmas_piston_head_sticky.json",
+            f"assets/{MOD_ID}/models/block/christmas_piston_head_short_sticky.json",
+            f"assets/{MOD_ID}/textures/block/piston_top_sticky.png",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
             "com/den919191/christmasleaves/mixin/TreeDecoratorContextMixin.class",

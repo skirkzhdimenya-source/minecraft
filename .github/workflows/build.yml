@@ -120,6 +120,9 @@ jobs:
           runpy.run_path("tools/generate_pack_resources.py", run_name="__main__")
           PY
 
+      - name: Generate the Christmas sticky piston head
+        run: python3 tools/generate_piston_head_assets.py --pack ChristmasPack_26.3_v3.3.zip --assets src/generated/resources/assets
+
       - name: Add Christmas stockings and gifts to vanilla dyeing tags
         run: python3 tools/add_dyeable_item_tags.py --data src/generated/resources/data
 

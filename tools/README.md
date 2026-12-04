@@ -5,7 +5,7 @@ The source pack is committed in the repository and used directly by GitHub Actio
 - File ID: 9505866
 - File: `ChristmasPack_26.3_v3.3.zip`
 
-The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources.
+The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources. `generate_piston_head_assets.py` adds the dedicated transient Christmas sticky-piston head blockstate and its sticky/short models, copying `piston_top_sticky.png` byte-for-byte from the committed pack.
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.
 - `add_dyeable_item_tags.py` appends all 17 Christmas stockings to the generated vanilla `minecraft:bundles` tag and all 17 Christmas gifts to `minecraft:shulker_boxes`. It edits the resource-pack-generated files in place, keeping all vanilla entries and setting `replace: false`.

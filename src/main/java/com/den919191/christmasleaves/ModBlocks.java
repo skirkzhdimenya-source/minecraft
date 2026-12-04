@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,7 @@ public final class ModBlocks {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasLeaves.MOD_ID);
     private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
     private static final Map<String, Item> BLOCK_ITEMS = new LinkedHashMap<>();
+    private static PistonHeadBlock CHRISTMAS_STICKY_PISTON_HEAD;
 
     public static final String[] LEAVES = {
         "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves",
@@ -67,6 +69,7 @@ public final class ModBlocks {
         for (String id : SHULKER_BOXES) registerVanillaBlock(id);
         for (String id : FLOWERS) registerVanillaBlock(id);
         for (String id : OTHER_BLOCKS) registerVanillaBlock(id);
+        registerChristmasStickyPistonHead();
         registerBlockEntityCompatibility();
         registerFlammability();
     }
@@ -114,6 +117,22 @@ public final class ModBlocks {
 
     public static Item getChristmasBlockItem(String vanillaId) {
         return BLOCK_ITEMS.get(vanillaId);
+    }
+
+    public static PistonHeadBlock getChristmasStickyPistonHead() {
+        return CHRISTMAS_STICKY_PISTON_HEAD;
+    }
+
+    private static void registerChristmasStickyPistonHead() {
+        Identifier id = ChristmasLeaves.id("christmas_sticky_piston_head");
+        BlockItemId pair = BlockItemId.create(id, id);
+        BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(Blocks.PISTON_HEAD)
+            .setId(pair.block());
+        CHRISTMAS_STICKY_PISTON_HEAD = Registry.register(
+            BuiltInRegistries.BLOCK,
+            pair.block(),
+            new PistonHeadBlock(properties)
+        );
     }
 
     private static void registerVanillaBlock(String vanillaId) {

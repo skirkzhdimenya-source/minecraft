@@ -506,7 +506,8 @@ def validate(args):
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
             "stypenka2 base and LabPBR textures differ from their Blockbench source")
 
-    particle_source_texture = blockbench_project["textures"][0]
+    particle_project = json_file(ROOT / "oeoqf.bbmodel")
+    particle_source_texture = particle_project["textures"][0]
     wire_particle = assets / MOD_ID / "textures/particle/garland_wire.png"
     bulb_particle = assets / MOD_ID / "textures/particle/garland_bulb.png"
     require(wire_particle.read_bytes() == garland_generator["crop_particle_texture"](

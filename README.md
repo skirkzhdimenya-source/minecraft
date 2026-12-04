@@ -5,7 +5,7 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 ## Main behavior
 
 - Original vanilla blocks and items remain unchanged.
-- A separate wall-mounted Christmas garland block uses the original Blockbench model, attaches to any sturdy horizontal block face, rotates to the selected wall and emits light level 15. Only the 35 model cubes named `light` have emissive model rendering; the other 24 cubes retain normal lighting.
+- A separate wall-mounted Christmas garland block uses the original Blockbench model, stays upright and chooses its horizontal orientation from the player's facing direction. It does not require a sturdy support face and emits light level 15. Only the 35 model cubes named `light` have emissive model rendering; the other 24 cubes retain normal lighting.
 - Copies use stable IDs such as `christmas_leaves:christmas_spruce_leaves`. The internal `christmas_leaves` namespace is retained so existing worlds and item IDs remain compatible.
 - Most vanilla items convert 1:1 into their Christmas copy. When the original item already has a vanilla crafting recipe using that item alone, the Christmas conversion also requires a snowball; the reverse conversion stays 1:1.
 - Each of the 12 Christmas flowers can be crafted shapelessly from one snowball and its matching vanilla flower, and converted back to the vanilla flower with a 1:1 recipe.

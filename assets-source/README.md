@@ -12,6 +12,6 @@ This directory contains the original inputs used to generate the mod's copied re
 - `blockbench/garland_outer_corner.bbmodel` — outer-corner geometry for the same garland block.
 - `blockbench/stypenka.bbmodel` and `blockbench/stypenka2.bbmodel` — stair-side and diagonal-pair geometry.
 - `blockbench/garlandinair.bbmodel` — garland geometry used when its support position is air.
-- `blockbench/legacy/polyblockinair.bbmodel` — retained older project; it is not used by the current build.
+- No separate half-block garland project is kept: lower-height variants are generated from `oeoqf.bbmodel`.
 
 Generated resources are written to `src/generated/resources` and are not committed.

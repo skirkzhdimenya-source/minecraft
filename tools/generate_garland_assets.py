@@ -18,7 +18,12 @@ AIR_TEXTURE_ID = f"{MOD_ID}:block/{AIR_MODEL_ID}"
 STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
 STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
 STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
-POLYBLOCK_MODEL_ID = f"{BLOCK_ID}_polyblockinair"
+OFFSET_8_MODEL_ID = f"{BLOCK_ID}_offset_8"
+OFFSET_13_MODEL_ID = f"{BLOCK_ID}_offset_13"
+CORNER_OFFSET_8_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_8"
+CORNER_OFFSET_8_REVERSED_MODEL_ID = f"{CORNER_OFFSET_8_MODEL_ID}_reversed"
+CORNER_OFFSET_13_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_13"
+CORNER_OFFSET_13_REVERSED_MODEL_ID = f"{CORNER_OFFSET_13_MODEL_ID}_reversed"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -29,6 +34,19 @@ def write_json(path, value):
         json.dumps(value, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+def offset_model_y(model, pixels, label):
+    shifted = copy.deepcopy(model)
+    for element in shifted.get("elements", []):
+        for key in ("from", "to"):
+            if key in element:
+                element[key][1] -= pixels
+        rotation = element.get("rotation")
+        if rotation and "origin" in rotation:
+            rotation["origin"][1] -= pixels
+    shifted["credit"] = f"Generated from the main garland/corner model, shifted down {pixels} pixels for {label}"
+    return shifted
+
 
 
 def texture_bytes(texture, label, expected_size=None):
@@ -347,15 +365,6 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
             if face.get("tintindex") is not None: item["tintindex"] = face["tintindex"]
             output["faces"][face_name] = item
         if not output["faces"]:
-            is_polyblock_guide = (
-                label == "polyblockinair"
-                and element.get("name") == "cube"
-                and element.get("from") == [-16, 0, 0]
-                and element.get("to") == [0, 8, 16]
-                and all(face.get("texture") is None for face in element.get("faces", {}).values())
-            )
-            if is_polyblock_guide:
-                continue
             raise SystemExit(f"{label} element has no visible faces: {element.get('name')}")
         elements.append(output)
     lights = sum(1 for e in source["elements"] if e.get("name") == "light" and e.get("export", True))
@@ -490,31 +499,41 @@ def make_garland_blockstate():
                 result["y"] = rotation
             return result
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "0", "slab_support": "true"}, POLYBLOCK_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "false", "air_support": "true"}, AIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "true"}, OFFSET_8_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "true"}, OFFSET_13_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "false", "air_support": "true"}, AIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
             ({"mode": "1"}, BLOCK_ID),
-            ({"mode": "2", "stair_reversed": "false"}, STAIR_MODEL_ID),
-            ({"mode": "2", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
-            ({"mode": "3", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "3", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "4"}, STAIR_REVERSED_MODEL_ID),
-            ({"mode": "5"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "6"}, AIR_MODEL_ID),
-            ({"mode": "7"}, POLYBLOCK_MODEL_ID),
+            ({"mode": "2"}, OFFSET_8_MODEL_ID),
+            ({"mode": "3"}, OFFSET_13_MODEL_ID),
+            ({"mode": "4"}, AIR_MODEL_ID),
+            ({"mode": "5"}, STAIR_MODEL_ID),
+            ({"mode": "6"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "7"}, STYPENKA2_MODEL_ID),
+            ({"mode": "8"}, STYPENKA2_REVERSED_MODEL_ID),
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
-        multipart.extend([
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
-            {"when": {"facing": facing, "mode": "1", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
-            {"when": {"facing": facing, "mode": "1", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
-        ])
+        corners = [
+            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "true"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "false", "trapdoor_support": "true"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "false", "trapdoor_support": "false"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "1"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "2"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "3"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
+            ({"mode": "4"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+        ]
+        for when, normal, reversed_model in corners:
+            multipart.extend([
+                {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
+                {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},
+            ])
     return {"multipart": multipart}
+
 
 
 def main():
@@ -524,7 +543,6 @@ def main():
     parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
-    parser.add_argument("--poly-model", default="assets-source/blockbench/polyblockinair.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -536,6 +554,8 @@ def main():
         raise SystemExit(f"Could not read Blockbench project {source_path}: {error}") from error
 
     model, base_texture, labpbr_texture = convert_model(source)
+    offset_8_model = offset_model_y(model, 8, "lower half-block and lower stair face")
+    offset_13_model = offset_model_y(model, 13, "closed bottom trapdoor")
     base_png = texture_bytes(base_texture, "base", (128, 128))
     labpbr_png = texture_bytes(labpbr_texture, "LabPBR", (128, 128))
 
@@ -565,20 +585,6 @@ def main():
     air_base_png = texture_bytes(air_base_texture, "garlandinair base", (128, 128))
     air_labpbr_png = texture_bytes(air_labpbr_texture, "garlandinair LabPBR", (128, 128))
 
-    poly_source_path = Path(args.poly_model)
-    try:
-        poly_source = json.loads(poly_source_path.read_text(encoding="utf-8"))
-    except Exception as error:
-        raise SystemExit(f"Could not read half-slab Blockbench project {poly_source_path}: {error}") from error
-    poly_model, poly_base_texture, poly_labpbr_texture = convert_auxiliary_model(
-        poly_source, "polyblockinair", ["texture", "texture_s.png"], 59, 35,
-        (0, 2, -5.25, 8, 0, 16), TEXTURE_ID
-    )
-    poly_base_png = texture_bytes(poly_base_texture, "polyblockinair base", (128, 128))
-    poly_labpbr_png = texture_bytes(poly_labpbr_texture, "polyblockinair LabPBR", (128, 128))
-    if poly_base_png != base_png or poly_labpbr_png != labpbr_png:
-        raise SystemExit("polyblockinair must use the exact same base and LabPBR textures as the main garland")
-
     make_garland_particles(output, source)
 
     corner_source_path = Path(args.corner_model)
@@ -588,6 +594,10 @@ def main():
         raise SystemExit(f"Could not read outer-corner Blockbench project {corner_source_path}: {error}") from error
     corner_model, corner_texture = convert_corner_model(corner_source)
     corner_reversed_model = mirror_corner_model(corner_model)
+    corner_offset_8_model = offset_model_y(corner_model, 8, "lower corner")
+    corner_offset_8_reversed_model = mirror_corner_model(corner_offset_8_model)
+    corner_offset_13_model = offset_model_y(corner_model, 13, "trapdoor-height corner")
+    corner_offset_13_reversed_model = mirror_corner_model(corner_offset_13_model)
     corner_size = (int(corner_texture.get("width", 0)), int(corner_texture.get("height", 0)))
     if min(corner_size) <= 0:
         raise SystemExit("The outer-corner Blockbench texture has invalid dimensions")
@@ -612,9 +622,14 @@ def main():
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
-    write_json(assets / "models" / "block" / f"{POLYBLOCK_MODEL_ID}.json", poly_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
+    write_json(assets / "models" / "block" / f"{OFFSET_8_MODEL_ID}.json", offset_8_model)
+    write_json(assets / "models" / "block" / f"{OFFSET_13_MODEL_ID}.json", offset_13_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_8_MODEL_ID}.json", corner_offset_8_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_8_REVERSED_MODEL_ID}.json", corner_offset_8_reversed_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_MODEL_ID}.json", corner_offset_13_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_REVERSED_MODEL_ID}.json", corner_offset_13_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
 
     item_definition = {
@@ -641,7 +656,7 @@ def main():
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
 
     print(
-        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes and {len(poly_model['elements'])} half-slab cubes, "
+        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes plus 8px/13px lowered models, "
         "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "
         "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, "
         "particle texture, angled inventory display, block item and loot table"

@@ -25,6 +25,7 @@ These rules apply to every future assistant work session in this repository. Rea
 
 - Keep repository files organized in topic-specific folders. Put source models, textures and resource packs in `assets-source/`, generators and validators in `tools/`, build output only in its generated/build directories, and project notes in `docs/`.
 - Keep the root limited to essential project entry points and configuration (`README.md`, `AGENTS.md`, Gradle files, `.github/`, `src/`, `tools/`, `docs/`, `assets-source/`, `archive/`) plus the newest production JAR. Do not leave loose models, ZIPs, images, logs, dumps or helper scripts in the root; move them into the appropriate existing folder.
+- For the wall-mounted garland, keep `oeoqf.bbmodel` as the sole main geometry source. Derive lower support-height variants with the generator's coordinate-offset helper; do not reintroduce a duplicate `polyblockinair.bbmodel` source asset.
 
 ## Project-specific constraints
 

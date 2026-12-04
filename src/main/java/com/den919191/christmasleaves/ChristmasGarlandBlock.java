@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -40,19 +41,21 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty STAIR_REVERSED = BooleanProperty.create("stair_reversed");
     public static final BooleanProperty AIR_SUPPORT = BooleanProperty.create("air_support");
     public static final BooleanProperty SLAB_SUPPORT = BooleanProperty.create("slab_support");
+    public static final BooleanProperty TRAPDOOR_SUPPORT = BooleanProperty.create("trapdoor_support");
     public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
-    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 7);
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 8);
 
     private static final int MODE_AUTO = 0;
     private static final int MODE_DEFAULT = 1;
-    private static final int MODE_STAIR = 2;
-    private static final int MODE_STYPENKA2 = 3;
-    private static final int MODE_STAIR_REVERSED = 4;
-    private static final int MODE_STYPENKA2_REVERSED = 5;
-    private static final int MODE_AIR = 6;
-    private static final int MODE_POLYBLOCK = 7;
+    private static final int MODE_OFFSET_8 = 2;
+    private static final int MODE_OFFSET_13 = 3;
+    private static final int MODE_AIR = 4;
+    private static final int MODE_STAIR = 5;
+    private static final int MODE_STAIR_REVERSED = 6;
+    private static final int MODE_STYPENKA2 = 7;
+    private static final int MODE_STYPENKA2_REVERSED = 8;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -77,6 +80,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(STAIR_REVERSED, false)
             .setValue(AIR_SUPPORT, false)
             .setValue(SLAB_SUPPORT, false)
+            .setValue(TRAPDOOR_SUPPORT, false)
             .setValue(DIAGONAL_PAIR, false)
             .setValue(PAIR_UP, false)
             .setValue(PAIR_REVERSED, false)
@@ -86,7 +90,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
-            AIR_SUPPORT, SLAB_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
+            AIR_SUPPORT, SLAB_SUPPORT, TRAPDOOR_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
     }
 
     @Override
@@ -137,21 +141,17 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
         int currentMode = state.getValue(MODE);
-        int nextMode;
-        if (state.getValue(SLAB_SUPPORT)) {
-            nextMode = currentMode == MODE_AUTO ? MODE_STAIR_REVERSED : MODE_AUTO;
-        } else {
-            nextMode = switch (currentMode) {
-                case MODE_AUTO -> MODE_DEFAULT;
-                case MODE_DEFAULT -> MODE_AIR;
-                case MODE_AIR -> MODE_STAIR;
-                case MODE_STAIR -> MODE_STAIR_REVERSED;
-                case MODE_STAIR_REVERSED -> MODE_STYPENKA2;
-                case MODE_STYPENKA2 -> MODE_STYPENKA2_REVERSED;
-                case MODE_STYPENKA2_REVERSED -> MODE_POLYBLOCK;
-                default -> MODE_AUTO;
-            };
-        }
+        int nextMode = switch (currentMode) {
+            case MODE_AUTO -> MODE_DEFAULT;
+            case MODE_DEFAULT -> MODE_OFFSET_8;
+            case MODE_OFFSET_8 -> MODE_OFFSET_13;
+            case MODE_OFFSET_13 -> MODE_AIR;
+            case MODE_AIR -> MODE_STAIR;
+            case MODE_STAIR -> MODE_STAIR_REVERSED;
+            case MODE_STAIR_REVERSED -> MODE_STYPENKA2;
+            case MODE_STYPENKA2 -> MODE_STYPENKA2_REVERSED;
+            default -> MODE_AUTO;
+        };
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);
         }
@@ -164,7 +164,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         PairVariant pair = getDiagonalPair(level, pos, state);
         BlockState updated = state
             .setValue(AIR_SUPPORT, supportState.isAir())
-            .setValue(SLAB_SUPPORT, isHalfSlab(supportState))
+            .setValue(SLAB_SUPPORT, isBottomSlab(supportState) || isLowerStairFace(supportState, state))
+            .setValue(TRAPDOOR_SUPPORT, isLowerTrapDoor(supportState))
             .setValue(DIAGONAL_PAIR, pair != null)
             .setValue(PAIR_UP, pair != null && pair.up())
             .setValue(PAIR_REVERSED, pair != null && pair.reversed())
@@ -196,6 +197,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private StairVariant getStairVariant(LevelReader level, BlockPos pos, BlockState state) {
         BlockState supportState = level.getBlockState(getSupportPos(pos, state));
+        if (isLowerStairFace(supportState, state)) return StairVariant.NONE;
         if (supportState.getBlock() instanceof StairBlock
             && supportState.getValue(StairBlock.HALF) == Half.BOTTOM
             && supportState.getValue(StairBlock.SHAPE) == StairsShape.STRAIGHT) {
@@ -225,6 +227,22 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private static boolean isHalfSlab(BlockState state) {
         return state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) != SlabType.DOUBLE;
+    }
+
+    private static boolean isBottomSlab(BlockState state) {
+        return state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM;
+    }
+
+    private static boolean isLowerStairFace(BlockState supportState, BlockState garlandState) {
+        return supportState.getBlock() instanceof StairBlock
+            && supportState.getValue(StairBlock.HALF) == Half.BOTTOM
+            && supportState.getValue(StairBlock.FACING).getOpposite() == garlandState.getValue(FACING);
+    }
+
+    private static boolean isLowerTrapDoor(BlockState state) {
+        return state.getBlock() instanceof TrapDoorBlock
+            && !state.getValue(TrapDoorBlock.OPEN)
+            && state.getValue(TrapDoorBlock.HALF) == Half.BOTTOM;
     }
 
     private PairVariant getDiagonalPair(LevelReader level, BlockPos pos, BlockState state) {
@@ -266,7 +284,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         boolean stairSide = state.getValue(MODE) == MODE_STAIR
             || state.getValue(MODE) == MODE_STAIR_REVERSED
             || (state.getValue(MODE) == MODE_AUTO && state.getValue(STAIR_SIDE)
-                && !state.getValue(DIAGONAL_PAIR) && !state.getValue(SLAB_SUPPORT));
+                && !state.getValue(DIAGONAL_PAIR) && !state.getValue(SLAB_SUPPORT)
+                && !state.getValue(TRAPDOOR_SUPPORT));
         return switch (state.getValue(FACING)) {
             case EAST -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
             case SOUTH -> stairSide ? SOUTH_STAIR_SHAPE : SOUTH_SHAPE;

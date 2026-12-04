@@ -15,6 +15,7 @@ BLOCK_MODEL_ALIASES = {
     # The Christmas lily pad is a frozen floe in-world.
     "christmas_lily_pad": "lily_pad/floe_2",
 }
+LILY_PAD_MODELS = ("lily_pad/floe", "lily_pad/floe_2")
 
 
 def write_item_definition(item_definitions, item_id, model_id):
@@ -31,6 +32,26 @@ def write_item_definition(item_definitions, item_id, model_id):
         encoding="utf-8",
     )
 
+
+def make_snowman_blockstate():
+    variants = {}
+    rotations = {
+        "north": None,
+        "east": 90,
+        "south": 180,
+        "west": 270,
+    }
+    for half, model in (
+        ("lower", "snowman_bottom"),
+        ("upper", "snowman_top"),
+    ):
+        for facing, rotation in rotations.items():
+            state = f"half={half},facing={facing}"
+            model_state = {"model": f"{MOD_ID}:block/peony/{model}"}
+            if rotation is not None:
+                model_state["y"] = rotation
+            variants[state] = model_state
+    return {"variants": variants}
 
 def main():
     parser = argparse.ArgumentParser()
@@ -62,6 +83,29 @@ def main():
             raise SystemExit(f"Required source block model is missing: {model_path}")
         write_item_definition(item_definitions, item_id, f"{MOD_ID}:block/{model_id}")
         print(f"Generated {item_id} -> {MOD_ID}:block/{model_id}")
+
+    for model_id in LILY_PAD_MODELS:
+        model_path = block_models / f"{model_id}.json"
+        if not model_path.is_file():
+            raise SystemExit(f"Required lily-pad model is missing: {model_path}")
+        model = json.loads(model_path.read_text(encoding="utf-8"))
+        textures = model.get("textures", {})
+        ice_texture_keys = [
+            key for key, value in textures.items()
+            if value in {"block/packed_ice", "minecraft:block/packed_ice"}
+        ]
+        if not ice_texture_keys:
+            raise SystemExit(f"Lily-pad model does not reference its source packed-ice texture: {model_path}")
+        for key in ice_texture_keys:
+            textures[key] = "minecraft:block/packed_ice"
+        model_path.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
+    snowman_blockstate_path.parent.mkdir(parents=True, exist_ok=True)
+    snowman_blockstate_path.write_text(
+        json.dumps(make_snowman_blockstate(), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
     leaf_litter_model_id = "christmas_leaf_litter"
     leaf_litter_model = item_models / f"{leaf_litter_model_id}.json"

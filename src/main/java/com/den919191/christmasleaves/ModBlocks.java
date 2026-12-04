@@ -17,6 +17,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,7 @@ public final class ModBlocks {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasLeaves.MOD_ID);
     private static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
     private static final Map<String, Item> BLOCK_ITEMS = new LinkedHashMap<>();
+    private static PistonHeadBlock CHRISTMAS_STICKY_PISTON_HEAD;
 
     public static final String[] LEAVES = {
         "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves",
@@ -67,6 +69,7 @@ public final class ModBlocks {
         for (String id : SHULKER_BOXES) registerVanillaBlock(id);
         for (String id : FLOWERS) registerVanillaBlock(id);
         for (String id : OTHER_BLOCKS) registerVanillaBlock(id);
+        registerChristmasStickyPistonHead();
         registerBlockEntityCompatibility();
         registerFlammability();
     }
@@ -116,6 +119,22 @@ public final class ModBlocks {
         return BLOCK_ITEMS.get(vanillaId);
     }
 
+    public static PistonHeadBlock getChristmasStickyPistonHead() {
+        return CHRISTMAS_STICKY_PISTON_HEAD;
+    }
+
+    private static void registerChristmasStickyPistonHead() {
+        Identifier id = ChristmasLeaves.id("christmas_sticky_piston_head");
+        BlockItemId pair = BlockItemId.create(id, id);
+        BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(Blocks.PISTON_HEAD)
+            .setId(pair.block());
+        CHRISTMAS_STICKY_PISTON_HEAD = Registry.register(
+            BuiltInRegistries.BLOCK,
+            pair.block(),
+            new PistonHeadBlock(properties)
+        );
+    }
+
     private static void registerVanillaBlock(String vanillaId) {
         if (BLOCKS.containsKey(vanillaId)) return;
         Identifier vanillaIdentifier = Identifier.fromNamespaceAndPath("minecraft", vanillaId);
@@ -132,7 +151,13 @@ public final class ModBlocks {
                 : customIdentifier;
             BlockItemId pair = BlockItemId.create(customIdentifier, itemIdentifier);
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
-            Block copy = (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
+            Block copy = switch (vanillaId) {
+                case "peony" -> new ChristmasSnowmanBlock(properties);
+                case "flower_pot" -> new ChristmasMugBlock(properties);
+                default -> (Block) ConstructorCloner.clone(
+                    original.getClass(), original, BlockBehaviour.Properties.class, properties, null
+                );
+            };
             Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
             BLOCKS.put(vanillaId, copy);
 
@@ -148,11 +173,17 @@ public final class ModBlocks {
             }
             Item blockItem;
             try {
-                Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
-                blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+                if ("flower_pot".equals(vanillaId)) {
+                    blockItem = new ChristmasMugItem(copy, itemProperties);
+                } else {
+                    Object cloned = ConstructorCloner.clone(originalItem.getClass(), originalItem, Item.Properties.class, itemProperties, copy);
+                    blockItem = cloned instanceof Item item ? item : new BlockItem(copy, itemProperties);
+                }
             } catch (RuntimeException cloneFailure) {
                 LOGGER.warn("Using standard BlockItem for Christmas copy of {}", vanillaId, cloneFailure);
-                blockItem = new BlockItem(copy, itemProperties);
+                blockItem = "flower_pot".equals(vanillaId)
+                    ? new ChristmasMugItem(copy, itemProperties)
+                    : new BlockItem(copy, itemProperties);
             }
             Registry.register(BuiltInRegistries.ITEM, pair.item(), blockItem);
             BLOCK_ITEMS.put(vanillaId, blockItem);

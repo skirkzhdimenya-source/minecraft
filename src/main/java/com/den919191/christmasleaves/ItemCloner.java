@@ -6,6 +6,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
@@ -18,6 +20,10 @@ public final class ItemCloner {
         // Mod initialization runs before that point, so creating an ItemStack here
         // would throw "Components not bound yet" and prevent every copy registering.
         String path = BuiltInRegistries.ITEM.getKey(original).getPath();
+        if (path.equals("bundle") || path.endsWith("_bundle")) {
+            properties.stacksTo(1)
+                .component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+        }
         if (path.endsWith("_bundle")
             || path.endsWith("_boat")
             || path.endsWith("_chest_boat")
@@ -25,6 +31,12 @@ public final class ItemCloner {
             || path.equals("chest_minecart")
             || path.endsWith("shulker_box")) {
             properties.stacksTo(1);
+        }
+        if (path.equals("cookie")) {
+            properties.food(new FoodProperties.Builder()
+                .nutrition(2)
+                .saturationModifier(0.1F)
+                .build());
         }
         if (path.equals("elytra")) {
             ResourceKey<EquipmentAsset> equipmentAsset = ResourceKey.create(

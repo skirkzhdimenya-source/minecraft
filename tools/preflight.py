@@ -134,6 +134,16 @@ def transmute_recipe_specs(block_ids, item_ids):
     return specs
 
 
+def christmas_slime_block_recipe():
+    return {
+        "type": "minecraft:crafting_shaped",
+        "category": "building",
+        "pattern": ["SSS", "SSS", "SSS"],
+        "key": {"S": f"{MOD_ID}:christmas_slime_ball"},
+        "result": {"id": f"{MOD_ID}:christmas_slime_block", "count": 1},
+    }
+
+
 def nested(value):
     if isinstance(value, dict):
         yield value
@@ -188,6 +198,165 @@ def validate(args):
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
+    snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
+    snowman_blockstate = json_file(snowman_blockstate_path)
+    snowman_rotations = {"north": 0, "east": 90, "south": 180, "west": 270}
+    expected_snowman_variants = {}
+    for half, model in (("lower", "snowman_bottom"), ("upper", "snowman_top")):
+        for facing, rotation in snowman_rotations.items():
+            variant = {"model": f"{MOD_ID}:block/peony/{model}"}
+            if rotation:
+                variant["y"] = rotation
+            expected_snowman_variants[f"half={half},facing={facing}"] = variant
+    require(snowman_blockstate == {"variants": expected_snowman_variants},
+            "Christmas snowman must use the player-facing BlockState variants and original Blockbench models")
+    snowman_source = (java / "ChristmasSnowmanBlock.java").read_text(encoding="utf-8")
+    require("extends DoublePlantBlock" in snowman_source
+            and "BlockStateProperties.HORIZONTAL_FACING" in snowman_source
+            and "context.getHorizontalDirection().getOpposite()" in snowman_source
+            and 'case "peony" -> new ChristmasSnowmanBlock(properties)' in blocks_source
+            and "ChristmasSnowmanBlock(properties)" in blocks_source,
+            "Christmas peony must face the player on placement without changing the vanilla peony")
+
+    mug_designs = ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")
+    mug_facings = ("south", "west", "north", "east")
+    mug_state = json_file(assets / MOD_ID / "blockstates/christmas_flower_pot.json")
+    mug_rotations = {"west": 0, "north": 90, "east": 180, "south": 270}
+    expected_mug_states = {}
+    for design in mug_designs:
+        for facing, rotation in mug_rotations.items():
+            state = f"design={design},handle_facing={facing}"
+            expected = {"model": f"{MOD_ID}:block/pot_mugs/{design}"}
+            if rotation:
+                expected["y"] = rotation
+            expected_mug_states[state] = expected
+    require(mug_state.get("variants") == expected_mug_states,
+            "Christmas mug must map the model's original west-facing handle to the player's right for all eight designs")
+    mug_java_source = (java / "ChristmasMugBlock.java").read_text(encoding="utf-8")
+    mug_item_source = (java / "ChristmasMugItem.java").read_text(encoding="utf-8")
+    potted_java_source = (java / "ChristmasPottedFlowerBlock.java").read_text(encoding="utf-8")
+    potted_registry_source = (java / "ModPottedFlowers.java").read_text(encoding="utf-8")
+    require("context.getHorizontalDirection().getClockWise()" in mug_java_source
+            and "context.getLevel().getRandom().nextInt(designs.length)" in mug_java_source
+            and "getClickedPos().asLong()" not in mug_java_source
+            and "getUUID()" not in mug_java_source
+            and "context.getLevel().isClientSide()" in mug_item_source
+            and "return InteractionResult.SUCCESS;" in mug_item_source
+            and "return super.useOn(context);" in mug_item_source
+            and "new ChristmasMugItem(copy, itemProperties)" in blocks_source
+            and "ModPottedFlowers.getForFlower(blockItem.getBlock())" in mug_java_source
+            and "level.setBlockAndUpdate(pos, emptyMug)" in potted_java_source
+            and "Block.column(6.0, 0.0, 6.0)" in potted_java_source
+            and "getShape(" in potted_java_source
+            and "extends Block" in potted_java_source
+            and "extends FlowerPotBlock" not in potted_java_source
+            and "new ChristmasPottedFlowerBlock(flower, properties)" in potted_registry_source
+            and "new FlowerPotBlock(flower, properties)" in potted_registry_source,
+            "Mugs must use server-authoritative random designs without client ghost placement and match the vanilla pot outline")
+    for flower in java_array(blocks_source, "FLOWERS"):
+        potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_potted_{flower}.json")
+        require(len(potted_state.get("multipart", [])) == 33,
+                f"Christmas potted mug must contain 32 design/facing choices and one flower overlay: {flower}")
+        require((assets / MOD_ID / "models/block/potted_flower_overlay" / f"{flower}.json").is_file(),
+                f"Missing Christmas potted flower overlay model: {flower}")
+        loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_potted_{flower}.json")
+        loot_items = {node.get("name") for node in nested(loot) if isinstance(node.get("name"), str)}
+        require(all(pool.get("condition") == {"type": "minecraft:survives_explosion"} for pool in loot.get("pools", []))
+                and len(loot.get("pools", [])) == 2,
+                f"Christmas potted flower loot must use two valid survival-conditioned pools: {flower}")
+        require({f"{MOD_ID}:christmas_flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(loot_items),
+                f"Christmas potted flower loot must return the mug and matching flower: {flower}")
+
+        vanilla_overlay_path = assets / MOD_ID / "models/block/potted_flower_overlay" / f"vanilla_{flower}.json"
+        vanilla_overlay = json_file(vanilla_overlay_path)
+        require(vanilla_overlay.get("textures", {}).get("plant") == f"minecraft:block/{flower}",
+                f"Vanilla flower mug overlay must use the vanilla {flower} texture")
+        vanilla_mug_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_mug_potted_{flower}.json")
+        require(len(vanilla_mug_state.get("multipart", [])) == 33,
+                f"Mug with vanilla {flower} must contain 32 mug variants and one flower overlay")
+        vanilla_mug_loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_mug_potted_{flower}.json")
+        vanilla_mug_items = {node.get("name") for node in nested(vanilla_mug_loot) if isinstance(node.get("name"), str)}
+        require({f"{MOD_ID}:christmas_flower_pot", f"minecraft:{flower}"}.issubset(vanilla_mug_items),
+                f"Mug with vanilla {flower} must drop the mug and the original vanilla flower")
+
+        vanilla_potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_vanilla_potted_{flower}.json")
+        vanilla_potted_model = json_file(assets / MOD_ID / "models/block/vanilla_potted_flowers" / f"{flower}.json")
+        require(vanilla_potted_state.get("variants") == {
+                    "": {"model": f"{MOD_ID}:block/vanilla_potted_flowers/{flower}"}
+                }
+                and vanilla_potted_model.get("parent") == "minecraft:block/flower_pot_cross"
+                and vanilla_potted_model.get("textures", {}).get("plant") == f"{MOD_ID}:block/{flower}",
+                f"Vanilla flowerpot must render Christmas {flower} in a standard pot")
+        vanilla_potted_loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_vanilla_potted_{flower}.json")
+        vanilla_potted_items = {node.get("name") for node in nested(vanilla_potted_loot) if isinstance(node.get("name"), str)}
+        require({"minecraft:flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(vanilla_potted_items),
+                f"Standard pot with Christmas {flower} must drop a vanilla flower pot and the flower")
+    for design in mug_designs:
+        mug_model = json_file(assets / MOD_ID / "models/block/pot_mugs" / f"{design}.json")
+        require(mug_model.get("textures", {}).get("flowerpot") == f"{MOD_ID}:block/pot_mugs/{design}"
+                and (assets / MOD_ID / "textures/block/pot_mugs" / f"{design}.png").is_file(),
+                f"Missing or incorrectly referenced Christmas mug model/texture: {design}")
+
+    for lily_model_name in ("floe", "floe_2"):
+        lily_model_path = assets / MOD_ID / "models/block/lily_pad" / f"{lily_model_name}.json"
+        lily_model = json_file(lily_model_path)
+        require("minecraft:block/packed_ice" in lily_model.get("textures", {}).values()
+                and "block/packed_ice" not in lily_model.get("textures", {}).values(),
+                f"Christmas lily-pad model must reference the vanilla packed-ice texture explicitly: {lily_model_name}")
+
+    tree_replacement_source = (java / "TreeFoliageReplacement.java").read_text(encoding="utf-8")
+    tree_decorator_mixin_path = java / "mixin/TreeDecoratorContextMixin.java"
+    tree_decorator_mixin_source = tree_decorator_mixin_path.read_text(encoding="utf-8")
+    mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
+    beacon_menu_mixin_source = (java / "mixin/BeaconMenuMixin.java").read_text(encoding="utf-8")
+    piston_head_mixin_source = (java / "mixin/PistonHeadBlockMixin.java").read_text(encoding="utf-8")
+    piston_base_mixin_source = (java / "mixin/PistonBaseBlockMixin.java").read_text(encoding="utf-8")
+    require("BeaconMenuMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(BeaconMenu.class)" in beacon_menu_mixin_source
+            and "ContainerLevelAccess" in beacon_menu_mixin_source
+            and "isWithinBlockInteractionRange(pos, 4.0)" in beacon_menu_mixin_source,
+            "Christmas beacon menu must accept the Christmas beacon while preserving vanilla distance checks")
+    require("PistonHeadBlockMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(PistonHeadBlock.class)" in piston_head_mixin_source
+            and 'method = "isFittingBase"' in piston_head_mixin_source
+            and 'ModBlocks.getChristmasBlock("sticky_piston")' in piston_head_mixin_source
+            and "PistonType.STICKY" in piston_head_mixin_source
+            and "BlockStateProperties.EXTENDED" in piston_head_mixin_source
+            and "DirectionalBlock.FACING" in piston_head_mixin_source
+            and "cir.setReturnValue(true)" in piston_head_mixin_source,
+            "Christmas sticky piston head must accept only its matching extended Christmas base")
+    require("PistonBaseBlockMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(PistonBaseBlock.class)" in piston_base_mixin_source
+            and 'method = "moveBlocks"' in piston_base_mixin_source
+            and "Blocks;PISTON_HEAD" in piston_base_mixin_source
+            and "PISTON_HEAD:Lnet/minecraft/world/level/block/Block;" in piston_base_mixin_source
+            and "ModBlocks.getChristmasStickyPistonHead()" in piston_base_mixin_source
+            and "registerChristmasStickyPistonHead()" in blocks_source,
+            "Only the Christmas sticky piston must create its dedicated Christmas head block")
+    require("Blocks.VINE" in tree_replacement_source
+            and 'ModBlocks.getChristmasBlock("vine")' in tree_replacement_source
+            and "withPropertiesOf(originalState)" in tree_replacement_source
+            and "@Mixin(TreeDecorator.Context.class)" in tree_decorator_mixin_source
+            and 'method = "setBlock"' in tree_decorator_mixin_source
+            and "TreeDecoratorContextMixin" in mixin_config_source.get("mixins", []),
+            "Christmas sapling growth must replace decorator-placed vanilla vines with Christmas vines")
+
+    piston_generator = runpy.run_path(str(ROOT / "tools/generate_piston_head_assets.py"))
+    piston_head_state_path = assets / MOD_ID / "blockstates/christmas_sticky_piston_head.json"
+    piston_head_model_path = assets / MOD_ID / "models/block/christmas_piston_head_sticky.json"
+    piston_head_short_model_path = assets / MOD_ID / "models/block/christmas_piston_head_short_sticky.json"
+    piston_head_texture_path = assets / MOD_ID / "textures/block/piston_top_sticky.png"
+    for required_path in (piston_head_state_path, piston_head_model_path, piston_head_short_model_path, piston_head_texture_path):
+        require(required_path.is_file(), f"Missing generated Christmas sticky piston head asset: {required_path.relative_to(ROOT)}")
+    require(json_file(piston_head_state_path) == piston_generator["make_blockstate"](),
+            "Christmas sticky piston head blockstate does not cover every facing/short/type combination")
+    require(json_file(piston_head_model_path) == piston_generator["make_sticky_model"]()
+            and json_file(piston_head_short_model_path) == piston_generator["make_sticky_model"](short=True),
+            "Christmas sticky piston head models must preserve vanilla geometry and override only the sticky platform texture")
+    with zipfile.ZipFile(ROOT / "ChristmasPack_26.3_v3.3.zip") as source_pack:
+        require(piston_head_texture_path.read_bytes() == source_pack.read(piston_generator["SOURCE_TEXTURE"]),
+                "Christmas sticky piston head texture must match the committed source pack byte-for-byte")
+
     garland_block_id = "christmas_garland"
     garland_model_path = assets / MOD_ID / "models/block" / f"{garland_block_id}.json"
     garland_texture_path = assets / MOD_ID / "textures/block" / f"{garland_block_id}.png"
@@ -204,6 +373,7 @@ def validate(args):
         assets / MOD_ID / "textures/block/christmas_garland_stypenka.png",
         assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png",
         garland_corner_model_path, garland_corner_texture_path,
+        assets / MOD_ID / "models/block/christmas_garland_outer_corner_reversed.json",
         garland_blockstate_path, garland_item_path, garland_loot_path,
     ):
         require(required_path.is_file(),
@@ -253,6 +423,9 @@ def validate(args):
                 "particle": "#0",
             },
             "Outer-corner overlay must use its own texture and particle texture")
+    corner_reversed_model = json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_reversed.json")
+    require(corner_reversed_model == garland_generator["mirror_corner_model"](corner_model),
+            "Reversed garland corner model must mirror the Blockbench overlay to the opposite side")
     corner_texture_bytes = garland_corner_texture_path.read_bytes()
     require(len(corner_texture_bytes) >= 24
             and corner_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
@@ -426,6 +599,10 @@ def validate(args):
     require(elytra_texture_path.read_bytes() == original_elytra_texture,
             "Worn Christmas elytra texture differs from the original resource-pack PNG bytes")
     item_cloner_source = (java / "ItemCloner.java").read_text(encoding="utf-8")
+    require('if (path.equals("bundle") || path.endsWith("_bundle"))' in item_cloner_source
+            and "DataComponents.BUNDLE_CONTENTS" in item_cloner_source
+            and "BundleContents.EMPTY" in item_cloner_source,
+            "All Christmas bundles must start with an empty bundle_contents component and stack size one")
     require('if (path.equals("elytra"))' in item_cloner_source
             and "properties.stacksTo(1).durability(432)" in item_cloner_source
             and "DataComponents.EQUIPPABLE" in item_cloner_source
@@ -462,6 +639,21 @@ def validate(args):
     require("new BoatItem(boatType, properties)" in item_registration_source
             and "ModBoatEntities.get(vanillaId)" in item_registration_source,
             "Christmas boat items must spawn their dedicated Christmas entity type")
+    minecart_entity_source = (java / "ModMinecartEntities.java").read_text(encoding="utf-8")
+    minecart_source = (java / "ChristmasChestMinecart.java").read_text(encoding="utf-8")
+    minecart_renderer_source = (java / "ChristmasChestMinecartRenderer.java").read_text(encoding="utf-8")
+    minecart_renderers_source = (java / "ChristmasMinecartRenderers.java").read_text(encoding="utf-8")
+    require("ChristmasChestMinecart::new" in minecart_entity_source
+            and "passengerAttachments(0.1875F)" in minecart_entity_source
+            and 'getChristmasBlock("chest")' in minecart_source
+            and 'getChristmasItem("chest_minecart")' in minecart_source
+            and "new MinecartItem(minecartType, properties)" in item_registration_source
+            and "ModMinecartEntities.initialize()" in main_source
+            and "ChristmasMinecartRenderers.register()" in client_source
+            and "extends MinecartRenderer" in minecart_renderer_source
+            and 'Sheets.CHEST_MAPPER.apply(ChristmasLeaves.id("normal"))' in minecart_renderer_source
+            and "EntityRenderers.register(" in minecart_renderers_source,
+            "Christmas chest minecart must use a dedicated entity, item, renderer and chest sprite")
     require("ModelLayerRegistry.registerModelLayer(" in boat_renderer_source
             and "BoatModel::createChestBoatModel" in boat_renderer_source
             and "RaftModel::createChestRaftModel" in boat_renderer_source
@@ -561,6 +753,10 @@ def validate(args):
             key = f"item.{MOD_ID}.christmas_{item_id}"
             require(lang.get(key) == name_maps["ITEM_NAMES"][item_id][name_index],
                     f"Incorrect {language} display name: {key}")
+        for entity_id, display_names in name_maps["ENTITY_NAMES"].items():
+            key = f"entity.{MOD_ID}.christmas_{entity_id}"
+            require(lang.get(key) == display_names[name_index],
+                    f"Incorrect {language} entity display name: {key}")
         require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                 f"Obsolete duplicate cocoa item translation remains in {language}")
 
@@ -636,6 +832,10 @@ def validate(args):
         require(actual_recipe == expected_recipe,
                 f"Incorrect one-to-one transmutation recipe: {filename}")
 
+    slime_block_recipe_path = transmute_recipe_dir / "christmas_slime_block_from_balls.json"
+    require(json_file(slime_block_recipe_path) == christmas_slime_block_recipe(),
+            "Christmas slime balls must craft into the Christmas slime block using a 3x3 recipe")
+
     axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
     pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
     axe_tag = json_file(axe_tag_path)
@@ -660,6 +860,7 @@ def validate(args):
 def check_jar(args):
     jar = (ROOT / args.jar).resolve()
     require(jar.is_file(), f"Built JAR not found: {jar}")
+    blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
     with zipfile.ZipFile(jar) as archive:
         bad = archive.testzip()
         require(bad is None, f"Corrupt JAR entry: {bad}")
@@ -671,16 +872,34 @@ def check_jar(args):
             f"assets/{MOD_ID}/lang/ru_ru.json",
             "christmas-collection.mixins.json",
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
+            "com/den919191/christmasleaves/mixin/BeaconMenuMixin.class",
+            "com/den919191/christmasleaves/mixin/PistonHeadBlockMixin.class",
+            "com/den919191/christmasleaves/mixin/PistonBaseBlockMixin.class",
+            f"assets/{MOD_ID}/blockstates/christmas_sticky_piston_head.json",
+            f"assets/{MOD_ID}/models/block/christmas_piston_head_sticky.json",
+            f"assets/{MOD_ID}/models/block/christmas_piston_head_short_sticky.json",
+            f"assets/{MOD_ID}/textures/block/piston_top_sticky.png",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
+            "com/den919191/christmasleaves/mixin/TreeDecoratorContextMixin.class",
             "com/den919191/christmasleaves/mixin/EnderChestBlockEntityMixin.class",
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
+            "com/den919191/christmasleaves/ChristmasSnowmanBlock.class",
+            "com/den919191/christmasleaves/ChristmasMugBlock.class",
+            "com/den919191/christmasleaves/ChristmasMugItem.class",
+            "com/den919191/christmasleaves/MugDesign.class",
+            "com/den919191/christmasleaves/ChristmasPottedFlowerBlock.class",
+            "com/den919191/christmasleaves/ModPottedFlowers.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
             "com/den919191/christmasleaves/ChristmasBoatRenderers.class",
+            "com/den919191/christmasleaves/ModMinecartEntities.class",
+            "com/den919191/christmasleaves/ChristmasChestMinecart.class",
+            "com/den919191/christmasleaves/ChristmasChestMinecartRenderer.class",
+            "com/den919191/christmasleaves/ChristmasMinecartRenderers.class",
             f"assets/{MOD_ID}/textures/entity/beacon_beam.png",
             *[f"assets/{MOD_ID}/textures/entity/chest_boat/{wood}.png" for wood in CHEST_BOAT_TEXTURES],
             f"assets/{MOD_ID}/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png",
@@ -692,6 +911,20 @@ def check_jar(args):
             f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_s.png",
             f"assets/{MOD_ID}/items/christmas_garland.json",
+            f"assets/{MOD_ID}/blockstates/christmas_peony.json",
+            f"assets/{MOD_ID}/blockstates/christmas_flower_pot.json",
+            *[f"assets/{MOD_ID}/models/block/pot_mugs/{design}.json" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
+            *[f"assets/{MOD_ID}/models/block/potted_flower_overlay/{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/models/block/potted_flower_overlay/vanilla_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/models/block/vanilla_potted_flowers/{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_mug_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_vanilla_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/blockstates/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/blockstates/christmas_mug_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/blockstates/christmas_vanilla_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
@@ -706,7 +939,6 @@ def check_jar(args):
             for language in ("en_us", "ru_ru")
         }
         name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
-        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         for language, name_index in (("en_us", 0), ("ru_ru", 1)):
             lang = language_docs[language]
             expected_garland_name = (
@@ -723,6 +955,10 @@ def check_jar(args):
                 key = f"item.{MOD_ID}.christmas_{item_id}"
                 require(lang.get(key) == display_names[name_index],
                         f"Built JAR has an incorrect {language} item name: {item_id}")
+            for entity_id, display_names in name_maps["ENTITY_NAMES"].items():
+                key = f"entity.{MOD_ID}.christmas_{entity_id}"
+                require(lang.get(key) == display_names[name_index],
+                        f"Built JAR has an incorrect {language} entity name: {entity_id}")
             require(f"item.{MOD_ID}.christmas_cocoa" not in lang,
                     f"Built JAR still has the obsolete cocoa item translation in {language}")
         for flower_id in java_array(blocks_source, "FLOWERS"):
@@ -772,6 +1008,9 @@ def check_jar(args):
             require(packaged == expected_recipe,
                     f"Built JAR has an invalid one-to-one transmutation recipe: {filename}")
 
+        slime_block_recipe_path = f"data/{MOD_ID}/recipe/christmas_slime_block_from_balls.json"
+        require(json.loads(archive.read(slime_block_recipe_path)) == christmas_slime_block_recipe(),
+                "Built JAR is missing the 3x3 Christmas slime-ball to Christmas slime-block recipe")
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
@@ -780,8 +1019,10 @@ def check_jar(args):
         mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
         required_mixins = {
             "ShulkerBoxBlockEntityMixin",
+            "PistonHeadBlockMixin",
             "SaplingBlockMixin",
             "TreeFeatureMixin",
+            "TreeDecoratorContextMixin",
             "EnderChestBlockEntityMixin",
             "SpreadingSnowyBlockMixin",
             "ShapelessRecipeMixin",
@@ -831,8 +1072,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.24.jar",
-                "Built JAR does not use the christmas-collection 2.0.24 release artifact name")
+        require(jar.name == "christmas-collection-2.0.25.jar",
+                "Built JAR does not use the christmas-collection 2.0.25 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -879,12 +1120,33 @@ def check_jar(args):
         require("BeaconRenderer.submitBeaconBeam(" in beacon_renderer_source
                 and "context -> new ChristmasBeaconRenderer()" in client_source,
                 "Built mod source does not register the Christmas beacon beam renderer")
+        minecart_entity_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModMinecartEntities.java").read_text(encoding="utf-8")
+        minecart_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasChestMinecart.java").read_text(encoding="utf-8")
+        minecart_renderer_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasChestMinecartRenderer.java").read_text(encoding="utf-8")
+        minecart_renderers_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasMinecartRenderers.java").read_text(encoding="utf-8")
+        require("ChristmasChestMinecart::new" in minecart_entity_source
+                and 'getChristmasItem("chest_minecart")' in minecart_source
+                and 'getChristmasBlock("chest")' in minecart_source
+                and "extends MinecartRenderer" in minecart_renderer_source
+                and "EntityRenderers.register(" in minecart_renderers_source
+                and "new MinecartItem(minecartType, properties)" in item_registration_source,
+                "Built mod source does not wire the Christmas chest minecart type, renderer and item")
         item_cloner_source = (
             ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
         ).read_text(encoding="utf-8")
+        require('if (path.equals("cookie"))' in item_cloner_source
+                and "properties.food(new FoodProperties.Builder()" in item_cloner_source
+                and ".nutrition(2)" in item_cloner_source
+                and ".saturationModifier(0.1F)" in item_cloner_source,
+                "Christmas cookie must preserve vanilla food nutrition and saturation")
         require("DataComponents.EQUIPPABLE" in item_cloner_source
                 and "DataComponents.GLIDER" in item_cloner_source,
                 "Built mod source does not assign elytra equip/glider components")
+        for lily_model_name in ("floe", "floe_2"):
+            lily_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/lily_pad/{lily_model_name}.json"))
+            require("minecraft:block/packed_ice" in lily_model.get("textures", {}).values()
+                    and "block/packed_ice" not in lily_model.get("textures", {}).values(),
+                    f"Built JAR lily-pad model has an unqualified packed-ice texture: {lily_model_name}")
         for item_id, expected_model in (
             ("bookshelf", f"{MOD_ID}:block/bookshelf/bookshelf"),
             ("lily_pad", f"{MOD_ID}:block/lily_pad/floe_2"),
@@ -953,6 +1215,10 @@ def check_jar(args):
                 and "supportState.getValue(StairBlock.FACING).getOpposite()" in stair_block_source,
                 "Built mod source does not select the downhill stair-side garland state from bottom straight stairs")
         corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
+        expected_corner_reversed = garland_generator["mirror_corner_model"](corner_model)
+        corner_reversed_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_reversed.json"))
+        require(corner_reversed_model == expected_corner_reversed,
+                "Built JAR reversed garland corner model does not mirror the Blockbench overlay")
         require(len(corner_model.get("elements", [])) == 1
                 and corner_model["elements"][0].get("from") == [0, 15, -1]
                 and corner_model["elements"][0].get("to") == [1, 16, 0]

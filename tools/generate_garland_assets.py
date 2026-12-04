@@ -9,6 +9,7 @@ BLOCK_ID = "christmas_garland"
 CORNER_BLOCK_ID = "christmas_garland_outer_corner"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
 CORNER_TEXTURE_ID = f"{MOD_ID}:block/{CORNER_BLOCK_ID}"
+CORNER_REVERSED_MODEL_ID = f"{CORNER_BLOCK_ID}_reversed"
 STAIR_MODEL_ID = f"{BLOCK_ID}_stypenka"
 STAIR_REVERSED_MODEL_ID = f"{STAIR_MODEL_ID}_reversed"
 STAIR_TEXTURE_ID = f"{MOD_ID}:block/{STAIR_MODEL_ID}"
@@ -359,6 +360,28 @@ def convert_corner_model(source):
     }, texture
 
 
+def mirror_corner_model(model):
+    mirrored_model = copy.deepcopy(model)
+    mirrored_model["credit"] = "Generated from garland_outer_corner.bbmodel with the corner mirrored to the opposite side"
+    for element in mirrored_model["elements"]:
+        original_from = element["from"]
+        original_to = element["to"]
+        element["from"] = [original_from[0], original_from[1], 16.0 - original_to[2]]
+        element["to"] = [original_to[0], original_to[1], 16.0 - original_from[2]]
+        mirrored_faces = {}
+        for face_name, original_face in element["faces"].items():
+            face = copy.deepcopy(original_face)
+            target_face = {"north": "south", "south": "north"}.get(face_name, face_name)
+            uv = face["uv"]
+            if face_name in ("east", "west"):
+                face["uv"] = [uv[2], uv[1], uv[0], uv[3]]
+            elif face_name in ("up", "down"):
+                face["uv"] = [uv[0], uv[3], uv[2], uv[1]]
+            mirrored_faces[target_face] = face
+        element["faces"] = mirrored_faces
+    return mirrored_model
+
+
 def make_garland_blockstate():
     multipart = []
     for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
@@ -366,11 +389,13 @@ def make_garland_blockstate():
         stair_apply = {"model": f"{MOD_ID}:block/{STAIR_MODEL_ID}"}
         stair_reversed_apply = {"model": f"{MOD_ID}:block/{STAIR_REVERSED_MODEL_ID}"}
         corner_apply = {"model": f"{MOD_ID}:block/{CORNER_BLOCK_ID}"}
+        corner_reversed_apply = {"model": f"{MOD_ID}:block/{CORNER_REVERSED_MODEL_ID}"}
         if rotation:
             main_apply["y"] = rotation
             stair_apply["y"] = rotation
             stair_reversed_apply["y"] = rotation
             corner_apply["y"] = rotation
+            corner_reversed_apply["y"] = rotation
         multipart.extend([
             {"when": {"facing": facing, "stair_side": "false"}, "apply": main_apply},
             {
@@ -384,6 +409,10 @@ def make_garland_blockstate():
             {
                 "when": {"facing": facing, "outer_corner": "true", "stair_side": "false"},
                 "apply": corner_apply,
+            },
+            {
+                "when": {"facing": facing, "outer_corner_reversed": "true", "stair_side": "false"},
+                "apply": corner_reversed_apply,
             },
         ])
     return {"multipart": multipart}
@@ -424,6 +453,7 @@ def main():
     except Exception as error:
         raise SystemExit(f"Could not read outer-corner Blockbench project {corner_source_path}: {error}") from error
     corner_model, corner_texture = convert_corner_model(corner_source)
+    corner_reversed_model = mirror_corner_model(corner_model)
     corner_size = (int(corner_texture.get("width", 0)), int(corner_texture.get("height", 0)))
     if min(corner_size) <= 0:
         raise SystemExit("The outer-corner Blockbench texture has invalid dimensions")
@@ -442,6 +472,7 @@ def main():
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
+    write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
 
     item_definition = {

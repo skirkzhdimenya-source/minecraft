@@ -11,8 +11,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.MinecartItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,9 +67,15 @@ public final class ModItems {
             ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
             Item.Properties properties = ItemCloner.copyProperties(original, itemKey);
             EntityType<? extends AbstractBoat> boatType = ModBoatEntities.get(vanillaId);
-            Item copy = boatType != null && original instanceof BoatItem
-                ? new BoatItem(boatType, properties)
-                : (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
+            EntityType<? extends AbstractMinecart> minecartType = ModMinecartEntities.get(vanillaId);
+            Item copy;
+            if (boatType != null && original instanceof BoatItem) {
+                copy = new BoatItem(boatType, properties);
+            } else if (minecartType != null && original instanceof MinecartItem) {
+                copy = new MinecartItem(minecartType, properties);
+            } else {
+                copy = (Item) ConstructorCloner.clone(original.getClass(), original, Item.Properties.class, properties, null);
+            }
             Registry.register(BuiltInRegistries.ITEM, itemKey, copy);
             ITEMS.put(vanillaId, copy);
             LOGGER.info("Registered Christmas copy of item {}", vanillaId);

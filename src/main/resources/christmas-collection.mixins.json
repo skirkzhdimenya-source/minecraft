@@ -4,6 +4,7 @@
   "package": "com.den919191.christmasleaves.mixin",
   "mixins": [
     "ShulkerBoxBlockEntityMixin",
+    "BeaconMenuMixin",
     "SaplingBlockMixin",
     "TreeFeatureMixin",
     "TreeDecoratorContextMixin",

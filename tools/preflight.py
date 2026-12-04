@@ -209,6 +209,12 @@ def validate(args):
     tree_decorator_mixin_path = java / "mixin/TreeDecoratorContextMixin.java"
     tree_decorator_mixin_source = tree_decorator_mixin_path.read_text(encoding="utf-8")
     mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
+    beacon_menu_mixin_source = (java / "mixin/BeaconMenuMixin.java").read_text(encoding="utf-8")
+    require("BeaconMenuMixin" in mixin_config_source.get("mixins", [])
+            and "@Mixin(BeaconMenu.class)" in beacon_menu_mixin_source
+            and "ContainerLevelAccess" in beacon_menu_mixin_source
+            and "isWithinBlockInteractionRange(pos, 4.0)" in beacon_menu_mixin_source,
+            "Christmas beacon menu must accept the Christmas beacon while preserving vanilla distance checks")
     require("Blocks.VINE" in tree_replacement_source
             and 'ModBlocks.getChristmasBlock("vine")' in tree_replacement_source
             and "withPropertiesOf(originalState)" in tree_replacement_source
@@ -712,6 +718,7 @@ def check_jar(args):
             f"assets/{MOD_ID}/lang/ru_ru.json",
             "christmas-collection.mixins.json",
             "com/den919191/christmasleaves/mixin/ShulkerBoxBlockEntityMixin.class",
+            "com/den919191/christmasleaves/mixin/BeaconMenuMixin.class",
             "com/den919191/christmasleaves/mixin/SaplingBlockMixin.class",
             "com/den919191/christmasleaves/mixin/TreeFeatureMixin.class",
             "com/den919191/christmasleaves/mixin/TreeDecoratorContextMixin.class",

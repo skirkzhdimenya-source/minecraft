@@ -369,12 +369,9 @@ def validate(args):
     for required_path in (
         garland_model_path, garland_texture_path, garland_specular_texture_path,
         assets / MOD_ID / "models/block/christmas_garland_offset_8.json",
-        assets / MOD_ID / "models/block/christmas_garland_offset_12.json",
         assets / MOD_ID / "models/block/christmas_garland_offset_13.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_8.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_8_reversed.json",
-        assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_12.json",
-        assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_12_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
@@ -440,6 +437,11 @@ def validate(args):
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
 
+    require(not any((assets / MOD_ID / "models/block" / name).exists() for name in (
+                "christmas_garland_offset_12.json",
+                "christmas_garland_outer_corner_offset_12.json",
+                "christmas_garland_outer_corner_offset_12_reversed.json")),
+            "Generator must not emit the unrequested 12px model variant")
     corner_model = json_file(garland_corner_model_path)
     corner_elements = corner_model.get("elements", [])
     require(len(corner_elements) == 1
@@ -504,17 +506,13 @@ def validate(args):
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     main_garland_model = garland_generator["convert_model"](main_garland_project)[0]
     offset_8_model = garland_generator["offset_model_y"](main_garland_model, 8, "lower half-block and lower stair face")
-    offset_12_model = garland_generator["offset_model_y"](main_garland_model, 12, "4-pixel-thick panel")
     offset_13_model = garland_generator["offset_model_y"](main_garland_model, 13, "closed bottom trapdoor")
     require(json_file(assets / MOD_ID / "models/block/christmas_garland_offset_8.json") == offset_8_model
-            and json_file(assets / MOD_ID / "models/block/christmas_garland_offset_12.json") == offset_12_model
             and json_file(assets / MOD_ID / "models/block/christmas_garland_offset_13.json") == offset_13_model,
-            "The 8px, 12px and 13px garland models must be exact translations of the main model")
+            "The 8px and 13px garland models must be exact translations of the main model")
     base_corner_model = json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner.json")
     require(json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_8.json")
                 == garland_generator["offset_model_y"](base_corner_model, 8, "lower corner")
-            and json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_12.json")
-                == garland_generator["offset_model_y"](base_corner_model, 12, "4-pixel-panel corner")
             and json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13.json")
                 == garland_generator["offset_model_y"](base_corner_model, 13, "trapdoor-height corner"),
             "Offset outer-corner overlays must follow the same vertical translation as the garland")
@@ -573,7 +571,7 @@ def validate(args):
     require("(index == 1) ^ neighborAbove" in garland_block_source,
             "Both endpoints of a diagonal garland pair must select the same slope orientation")
 
-    require('IntegerProperty.create("mode", 0, 9)' in garland_block_source
+    require('IntegerProperty.create("mode", 0, 8)' in garland_block_source
             and 'IntegerProperty.create("snow_layers", 0, 8)' in garland_block_source
             and 'BooleanProperty.create("slab_support")' in garland_block_source
             and 'BooleanProperty.create("trapdoor_support")' in garland_block_source
@@ -583,15 +581,13 @@ def validate(args):
             and "refreshDiagonalNeighbors(" in garland_block_source
             and "MODE_STYPENKA2_REVERSED" in garland_block_source
             and "MODE_OFFSET_8" in garland_block_source
-            and "MODE_OFFSET_12" in garland_block_source
             and "MODE_OFFSET_13" in garland_block_source
             and "MODE_STAIR_REVERSED" in garland_block_source
             and "useItemOn(" in garland_block_source
             and "itemStack.is(Items.SNOW)" in garland_block_source
             and "itemStack.is(ItemTags.SHOVELS)" in garland_block_source
             and "Shapes.or(garlandShape, snowShape)" in garland_block_source
-            and "case MODE_OFFSET_8 -> MODE_OFFSET_12;" in garland_block_source
-            and "case MODE_OFFSET_12 -> MODE_OFFSET_13;" in garland_block_source
+            and "case MODE_OFFSET_8 -> MODE_OFFSET_13;" in garland_block_source
             and "if (!player.getAbilities().instabuild) itemStack.shrink(1);" in garland_block_source
             and "if (!player.getAbilities().instabuild) itemStack.hurtAndBreak(1, player, hand);" in garland_block_source,
             "Garland must expose all manual model variants, mirrored directions and same-height slab-pair updates")
@@ -1055,12 +1051,9 @@ def check_jar(args):
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_offset_8.json",
-            f"assets/{MOD_ID}/models/block/christmas_garland_offset_12.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_offset_13.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_8.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_8_reversed.json",
-            f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12.json",
-            f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12_reversed.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13_reversed.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_air.json",
@@ -1240,8 +1233,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.31.jar",
-                "Built JAR does not use the christmas-collection 2.0.31 release artifact name")
+        require(jar.name == "christmas-collection-2.0.32.jar",
+                "Built JAR does not use the christmas-collection 2.0.32 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1374,19 +1367,20 @@ def check_jar(args):
         require(archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka.png") == expected_stair_base_png
                 and archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka_s.png") == expected_stair_labpbr_png,
                 "Built JAR stair-side textures differ from the original stypenka PNG bytes")
+        require(not any(name in names for name in (
+                    f"assets/{MOD_ID}/models/block/christmas_garland_offset_12.json",
+                    f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12.json",
+                    f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12_reversed.json")),
+                "Built JAR must not contain the unrequested 12px model variant")
         main_garland_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland.json"))
         require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_offset_8.json"))
                     == garland_generator["offset_model_y"](main_garland_model, 8, "lower half-block and lower stair face")
-                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_offset_12.json"))
-                    == garland_generator["offset_model_y"](main_garland_model, 12, "4-pixel-thick panel")
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_offset_13.json"))
                     == garland_generator["offset_model_y"](main_garland_model, 13, "closed bottom trapdoor"),
                 "Built JAR offset garland models differ from exact main-model translations")
         main_corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
         require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_8.json"))
                     == garland_generator["offset_model_y"](main_corner_model, 8, "lower corner")
-                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12.json"))
-                    == garland_generator["offset_model_y"](main_corner_model, 12, "4-pixel-panel corner")
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13.json"))
                     == garland_generator["offset_model_y"](main_corner_model, 13, "trapdoor-height corner"),
                 "Built JAR offset corner overlays do not match exact vertical translations")

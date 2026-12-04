@@ -509,16 +509,17 @@ def validate(args):
         actual = (endpoint_y_bounds(project, "start"), endpoint_y_bounds(project, "end"))
         require(actual == endpoint_profiles[name],
                 f"{name} endpoint heights changed: expected {endpoint_profiles[name]}, found {actual}")
+    endpoint_java_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     for bounds in ("new EndpointYBounds(4.25D, 16.0D)", "new EndpointYBounds(4.0D, 16.0D)",
                    "new EndpointYBounds(2.0D, 16.0D)", "new EndpointYBounds(0.25D, 8.0D)",
                    "new EndpointYBounds(1.5D, 16.0D)", "new EndpointYBounds(-7.25D, 0.25D)"):
-        require(bounds in garland_block_source,
+        require(bounds in endpoint_java_source,
                 f"Java endpoint collision data must match Blockbench profile {bounds}")
-    require("isStartEndpoint(" in garland_block_source
-            and "getEndpointYBounds(" in garland_block_source
-            and "isCanonicalCornerOwner(" in garland_block_source
-            and ".above(verticalOffset)" in garland_block_source
-            and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in garland_block_source,
+    require("isStartEndpoint(" in endpoint_java_source
+            and "getEndpointYBounds(" in endpoint_java_source
+            and "isCanonicalCornerOwner(" in endpoint_java_source
+            and ".above(verticalOffset)" in endpoint_java_source
+            and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in endpoint_java_source,
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")

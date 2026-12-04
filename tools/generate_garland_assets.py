@@ -528,7 +528,7 @@ def make_garland_blockstate():
             ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "bottom_slab_support": "true"}, LOWERED_8_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "lowered_support": "true"}, LOWERED_8_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "true", "bottom_slab_support": "false"}, BLOCK_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
@@ -551,12 +551,12 @@ def make_garland_blockstate():
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         multipart.extend([
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "bottom_slab_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
-            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "bottom_slab_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "lowered_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
             {"when": {"facing": facing, "mode": "0", "slab_support": "true", "bottom_slab_support": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
             {"when": {"facing": facing, "mode": "0", "slab_support": "true", "bottom_slab_support": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
-            {"when": {"facing": facing, "mode": "0", "bottom_slab_support": "true", "outer_corner": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_lowered_8")},
-            {"when": {"facing": facing, "mode": "0", "bottom_slab_support": "true", "outer_corner_reversed": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_reversed_lowered_8")},
+            {"when": {"facing": facing, "mode": "0", "lowered_support": "true", "outer_corner": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_lowered_8")},
+            {"when": {"facing": facing, "mode": "0", "lowered_support": "true", "outer_corner_reversed": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_reversed_lowered_8")},
             {"when": {"facing": facing, "mode": "1", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
             {"when": {"facing": facing, "mode": "1", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
             {"when": {"facing": facing, "mode": "7", "outer_corner": "true"}, "apply": apply(f"{CORNER_BLOCK_ID}_lowered_8")},

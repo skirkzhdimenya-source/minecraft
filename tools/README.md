@@ -18,11 +18,11 @@ After ordinary resources are generated, `add_chest_mining_tags.py` merges the Ch
 - `TransmuteRecipeMixin` keeps dyed Christmas shulker gifts and bundle stockings as their matching Christmas color variants instead of returning vanilla items; stack components and contents are preserved.
 - `src/main/resources/data/minecraft/tags/item/bundles.json` adds all 17 Christmas stockings to `minecraft:bundles`, and `shulker_boxes.json` adds all 17 Christmas gifts to `minecraft:shulker_boxes`. Both use `replace: false` to extend, not overwrite, vanilla membership so the native 26.3 dyeing recipes accept the modded items.
 
-The standalone garland uses the model project `assets-source/blockbench/oeoqf.bbmodel` directly; its texture is embedded in that project, so no separately maintained PNG source is needed.
+The standalone garland uses the model project `assets-source/blockbench/oeoqf.bbmodel` directly; its texture is embedded in that project, so no separately maintained PNG source is needed. `assets-source/blockbench/polyblockinair.bbmodel` supplies the model used when the garland's support is a top or bottom half slab. Its embedded base and LabPBR textures are checked against the main model, so the resulting model reuses the same texture files. The blockstate also provides mirrored `stypenka` and `stypenka2` variants.
 To generate the garland assets locally:
 
 ```bash
-python3 tools/generate_garland_assets.py --model assets-source/blockbench/oeoqf.bbmodel --output src/generated/resources
+python3 tools/generate_garland_assets.py --model assets-source/blockbench/oeoqf.bbmodel --poly-model assets-source/blockbench/polyblockinair.bbmodel --output src/generated/resources
 ```
 
 Dedicated block-entity generators add the special resources that cannot be handled by the ordinary block/item path:

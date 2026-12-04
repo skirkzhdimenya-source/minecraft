@@ -21,6 +21,11 @@ These rules apply to every future assistant work session in this repository. Rea
 7. Update release versions, validators, workflow references, README, and implementation-status documentation together when they are affected. Verify the exact produced JAR path and checksum before sharing a download link.
 8. Explain important technical decisions in plain Russian, but keep progress messages short and substantive. Do not make the user repeat repository, version, loader, or mod details already known.
 
+## Repository file organization
+
+- Keep repository files organized in topic-specific folders. Put source models, textures and resource packs in `assets-source/`, generators and validators in `tools/`, build output only in its generated/build directories, and project notes in `docs/`.
+- Keep the root limited to essential project entry points and configuration (`README.md`, `AGENTS.md`, Gradle files, `.github/`, `src/`, `tools/`, `docs/`, `assets-source/`, `archive/`) plus the newest production JAR. Do not leave loose models, ZIPs, images, logs, dumps or helper scripts in the root; move them into the appropriate existing folder.
+
 ## Project-specific constraints
 
 - Target: Minecraft Java 26.3, Fabric Loader 0.20.1+, Fabric API 0.166.0+26.3. The user uses Sodium, Iris, and EMF.

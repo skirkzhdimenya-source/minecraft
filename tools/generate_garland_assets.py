@@ -18,6 +18,7 @@ AIR_TEXTURE_ID = f"{MOD_ID}:block/{AIR_MODEL_ID}"
 STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
 STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
 STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
+POLYBLOCK_MODEL_ID = f"{BLOCK_ID}_polyblockinair"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -480,17 +481,21 @@ def make_garland_blockstate():
                 result["y"] = rotation
             return result
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "air_support": "true"}, AIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false"}, BLOCK_ID),
-            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "slab_support": "true"}, POLYBLOCK_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "false", "air_support": "true"}, AIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
             ({"mode": "1"}, BLOCK_ID),
             ({"mode": "2", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "2", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
             ({"mode": "3", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
             ({"mode": "3", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "4"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "5"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "6"}, AIR_MODEL_ID),
+            ({"mode": "7"}, POLYBLOCK_MODEL_ID),
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
@@ -502,6 +507,7 @@ def make_garland_blockstate():
         ])
     return {"multipart": multipart}
 
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="assets-source/blockbench/oeoqf.bbmodel")
@@ -509,6 +515,7 @@ def main():
     parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
+    parser.add_argument("--poly-model", default="assets-source/blockbench/polyblockinair.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -549,6 +556,20 @@ def main():
     air_base_png = texture_bytes(air_base_texture, "garlandinair base", (128, 128))
     air_labpbr_png = texture_bytes(air_labpbr_texture, "garlandinair LabPBR", (128, 128))
 
+    poly_source_path = Path(args.poly_model)
+    try:
+        poly_source = json.loads(poly_source_path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Could not read half-slab Blockbench project {poly_source_path}: {error}") from error
+    poly_model, poly_base_texture, poly_labpbr_texture = convert_auxiliary_model(
+        poly_source, "polyblockinair", ["texture", "texture_s.png"], 60, 35,
+        (-16, 2, -5.25, 8, 0, 16), TEXTURE_ID
+    )
+    poly_base_png = texture_bytes(poly_base_texture, "polyblockinair base", (128, 128))
+    poly_labpbr_png = texture_bytes(poly_labpbr_texture, "polyblockinair LabPBR", (128, 128))
+    if poly_base_png != base_png or poly_labpbr_png != labpbr_png:
+        raise SystemExit("polyblockinair must use the exact same base and LabPBR textures as the main garland")
+
     make_garland_particles(output, source)
 
     corner_source_path = Path(args.corner_model)
@@ -582,6 +603,7 @@ def main():
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
+    write_json(assets / "models" / "block" / f"{POLYBLOCK_MODEL_ID}.json", poly_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
@@ -610,7 +632,7 @@ def main():
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
 
     print(
-        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes and {len(stair_model['elements'])} stair-side cubes, "
+        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes and {len(poly_model['elements'])} half-slab cubes, "
         "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "
         "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, "
         "particle texture, angled inventory display, block item and loot table"

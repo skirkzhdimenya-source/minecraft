@@ -926,11 +926,11 @@ def check_jar(args):
                 and garland_model.get("display", {}).get("gui", {}).get("rotation") == [22.5, 300.0, 0.0]
                 and garland_model["display"]["gui"].get("scale") == [0.7, 0.7, 0.7],
                 "Built JAR wall-garland model is missing the particle texture or corrected GUI angle")
+        garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(garland_blockstate == garland_generator["make_garland_blockstate"](),
                 "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
         stair_source = json_file(ROOT / "stypenka.bbmodel")
-        garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
         expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
         expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)
         expected_stair_base_png = garland_generator["texture_bytes"](stair_base_texture, "stypenka base", (128, 128))

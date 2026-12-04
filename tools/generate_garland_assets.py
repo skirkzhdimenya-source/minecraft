@@ -347,6 +347,15 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
             if face.get("tintindex") is not None: item["tintindex"] = face["tintindex"]
             output["faces"][face_name] = item
         if not output["faces"]:
+            is_polyblock_guide = (
+                label == "polyblockinair"
+                and element.get("name") == "cube"
+                and element.get("from") == [-16, 0, 0]
+                and element.get("to") == [0, 8, 16]
+                and all(face.get("texture") is None for face in element.get("faces", {}).values())
+            )
+            if is_polyblock_guide:
+                continue
             raise SystemExit(f"{label} element has no visible faces: {element.get('name')}")
         elements.append(output)
     lights = sum(1 for e in source["elements"] if e.get("name") == "light" and e.get("export", True))
@@ -562,8 +571,8 @@ def main():
     except Exception as error:
         raise SystemExit(f"Could not read half-slab Blockbench project {poly_source_path}: {error}") from error
     poly_model, poly_base_texture, poly_labpbr_texture = convert_auxiliary_model(
-        poly_source, "polyblockinair", ["texture", "texture_s.png"], 60, 35,
-        (-16, 2, -5.25, 8, 0, 16), TEXTURE_ID
+        poly_source, "polyblockinair", ["texture", "texture_s.png"], 59, 35,
+        (0, 2, -5.25, 8, 0, 16), TEXTURE_ID
     )
     poly_base_png = texture_bytes(poly_base_texture, "polyblockinair base", (128, 128))
     poly_labpbr_png = texture_bytes(poly_labpbr_texture, "polyblockinair LabPBR", (128, 128))

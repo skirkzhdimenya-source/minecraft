@@ -486,8 +486,8 @@ def validate(args):
 
     poly_project = json_file(ROOT / "assets-source/blockbench/polyblockinair.bbmodel")
     poly_model, poly_base_texture, poly_labpbr_texture = garland_generator["convert_auxiliary_model"](
-        poly_project, "polyblockinair", ["texture", "texture_s.png"], 60, 35,
-        (-16, 2, -5.25, 8, 0, 16), f"{MOD_ID}:block/christmas_garland"
+        poly_project, "polyblockinair", ["texture", "texture_s.png"], 59, 35,
+        (0, 2, -5.25, 8, 0, 16), f"{MOD_ID}:block/christmas_garland"
     )
     poly_model_path = assets / MOD_ID / "models/block/christmas_garland_polyblockinair.json"
     require(json_file(poly_model_path) == poly_model,
@@ -1326,8 +1326,8 @@ def check_jar(args):
                 "Built JAR stair-side textures differ from the original stypenka PNG bytes")
         poly_source = json_file(ROOT / "assets-source/blockbench/polyblockinair.bbmodel")
         expected_poly_model, poly_base_texture, poly_labpbr_texture = garland_generator["convert_auxiliary_model"](
-            poly_source, "polyblockinair", ["texture", "texture_s.png"], 60, 35,
-            (-16, 2, -5.25, 8, 0, 16), f"{MOD_ID}:block/christmas_garland"
+            poly_source, "polyblockinair", ["texture", "texture_s.png"], 59, 35,
+            (0, 2, -5.25, 8, 0, 16), f"{MOD_ID}:block/christmas_garland"
         )
         poly_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_polyblockinair.json"
         require(json.loads(archive.read(poly_model_path)) == expected_poly_model,

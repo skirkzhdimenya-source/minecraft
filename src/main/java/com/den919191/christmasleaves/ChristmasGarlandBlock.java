@@ -141,8 +141,15 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        updateSupportNeighbors(level, pos, state);
-        refreshGarlandNeighborsAroundSupports(level, pos, state);
+        BlockState placedState = level.getBlockState(pos);
+        if (!placedState.is(this)) return;
+        BlockState updated = updateDerivedState(level, pos, placedState);
+        if (!updated.equals(placedState)) {
+            level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+            placedState = updated;
+        }
+        updateSupportNeighbors(level, pos, placedState);
+        refreshGarlandNeighborsAroundSupports(level, pos, placedState);
     }
 
     @Override

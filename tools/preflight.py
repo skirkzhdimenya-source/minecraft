@@ -527,6 +527,14 @@ def validate(args):
             and "getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart)" in endpoint_java_source
             and "getEndpointYBounds(neighborState, neighborEndpointAtStart)" not in endpoint_java_source,
             "Corner endpoint profiles must be recalculated from live structural inputs, not cached neighbor flags")
+    placement_method_start = endpoint_java_source.index("public void setPlacedBy(")
+    placement_method_end = endpoint_java_source.index("@Override", placement_method_start)
+    placement_method = endpoint_java_source[placement_method_start:placement_method_end]
+    require("BlockState placedState = level.getBlockState(pos);" in placement_method
+            and "BlockState updated = updateDerivedState(level, pos, placedState);" in placement_method
+            and placement_method.index("updateDerivedState(level, pos, placedState)")
+                < placement_method.index("refreshGarlandNeighborsAroundSupports(level, pos, placedState)"),
+            "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

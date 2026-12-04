@@ -482,4 +482,8 @@
 - Правило одного уголка на физический стык и канонический владелец не меняются. Пересчёт не использует `OUTER_CORNER` другого блока и поэтому не зависит от того, какая гирлянда обновилась первой.
 - В Preflight добавлены регрессионные проверки: запрет чтения endpoint-профиля непосредственно из закэшированного blockstate соседа и обязательный повторный расчёт blockstate установленной гирлянды в `setPlacedBy()` перед обновлением соседей.
 - Исходные Blockbench-модели, текстуры, освещение, registry ID, ручные режимы 0–8, составной режим 9 и снежные слои не меняются.
-- PR CI, production build, проверка JAR и dedicated-server smoke test будут записаны после фактического завершения проверок. Клиентский тест в Minecraft 26.3 с Sodium, Iris и EMF остаётся обязательным отдельно.
+- PR #38 слит в `main` коммитом `0491d0b8e851ff3fb36943520af2b14ba6743ff6`; PR CI run `47448926257` завершился успешно.
+- Production workflow run `47449442504` завершился успешно: генерация ресурсов, Preflight, Java build, packaged JAR validation и dedicated-server/datapack smoke test прошли; JAR добавлен в корень репозитория.
+- Artifact `christmas-collection-2.0.36` ID `15902460706`, ZIP 1,362,043 bytes; SHA-256 `9ef280626504314f30c5ec50a770c768793bc60905c3232100a462989bae6848`.
+- Production JAR: `christmas-collection-2.0.36.jar`, 1,799,552 bytes; Git blob SHA-1 `399d7cf1cf9d5642b772a15263299e1266bda42e`; SHA-256 `12acc39b17d70acc0ee547a9680d8daead76d361b7a4a08a06eea815c62f80eb`. Git blob SHA-1 вычислен по скачанному artifact и совпал с опубликованным объектом JAR в `main`.
+- Клиентский тест в Minecraft 26.3 с Sodium, Iris и EMF (визуальный рендер, порядок установки и повторное размещение) ещё не выполнен.

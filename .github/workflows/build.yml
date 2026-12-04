@@ -222,6 +222,40 @@ jobs:
           path: build/libs/christmas-collection-2.0.25.jar
           if-no-files-found: error
 
+      - name: One-time cleanup of merged historical branches after 2.0.25
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Prune merged branches after 2.0.25 integration'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branches=(
+            "docs/implementation-status-and-jar-2.0.1"
+            "feat/garland-labpbr-emission-2.0.14"
+            "feat/garland-labpbr-free-placement-2.0.14"
+            "feat/garland-texture-refresh-2.0.16"
+            "feat/garland-warmer-lamps-2.0.15"
+            "feat/wall-mounted-garland-2.0.13"
+            "feature/christmas-collection-names"
+            "feature/christmas-flower-recipes-2.0.8"
+            "feature/christmas-leaf-drops-2.0.2"
+            "feature/embed-all-pack-shulker-textures"
+            "feature/sapling-custom-tree-foliage"
+            "feature/sapling-russian-labels"
+            "fix/chest-lid-mining-2.0.7"
+            "fix/christmas-localization-dyeing-2.0.11"
+            "fix/cocoa-recipes-localization-2.0.10"
+            "fix/dyeable-christmas-items-and-final-names-2.0.12"
+            "fix/russian-door-and-sapling-names"
+            "fix/sapling-foliage-setter-2.0.4"
+            "fix/shulker-body-east-west-faces"
+            "fix/shulker-interior-top-bottom-faces"
+            "fix/soil-spread-crafting-2.0.9"
+            "fixes/2026-12-runtime-issues"
+          )
+          for branch in "${branches[@]}"; do
+            echo "Deleting obsolete branch: ${branch}"
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}"
+          done
+
       - name: Commit JAR to repository
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |

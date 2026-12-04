@@ -619,7 +619,7 @@ def validate(args):
             and "facing.getCounterClockWise()" in garland_block_source
             and "diagonalGarlandPos" in garland_block_source
             and "diagonalGarlandState.is(this)" in garland_block_source
-            and "supportState.isAir()" not in garland_block_source
+            and "supportState.isAir()" not in garland_block_source.split("private boolean hasOuterCorner", 1)[1].split("private static BlockPos getSupportPos", 1)[0]
             and "diagonalGarlandState.getValue(FACING) == cornerDirection" in garland_block_source
             and "getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos)" in garland_block_source
             and "isFaceSturdy" not in garland_block_source

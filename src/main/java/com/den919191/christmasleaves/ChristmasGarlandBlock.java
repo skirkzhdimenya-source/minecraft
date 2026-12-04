@@ -162,6 +162,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             }
             return InteractionResult.SUCCESS;
         }
+        if (!itemStack.isEmpty()) return InteractionResult.PASS;
         return super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
     }
 

@@ -58,17 +58,45 @@ def potted_blockstate(flower):
     return {"multipart": multipart}
 
 
-def potted_loot(flower):
+def paired_potted_loot(block_id, pot_item, flower_item):
     return {
         "type": "minecraft:block",
         "pools": [
             {"rolls": 1.0, "condition": {"type": "minecraft:survives_explosion"},
-             "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:christmas_flower_pot"}]},
+             "entries": [{"type": "minecraft:item", "name": pot_item}]},
             {"rolls": 1.0, "condition": {"type": "minecraft:survives_explosion"},
-             "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:christmas_{flower}"}]},
+             "entries": [{"type": "minecraft:item", "name": flower_item}]},
         ],
-        "random_sequence": f"{MOD_ID}:blocks/christmas_potted_{flower}",
+        "random_sequence": f"{MOD_ID}:blocks/{block_id}",
     }
+
+
+def potted_loot(flower):
+    return paired_potted_loot(
+        f"christmas_potted_{flower}",
+        f"{MOD_ID}:christmas_flower_pot",
+        f"{MOD_ID}:christmas_{flower}",
+    )
+
+
+def vanilla_mug_potted_loot(flower):
+    return paired_potted_loot(
+        f"christmas_mug_potted_{flower}",
+        f"{MOD_ID}:christmas_flower_pot",
+        f"minecraft:{flower}",
+    )
+
+
+def vanilla_potted_loot(flower):
+    return paired_potted_loot(
+        f"christmas_vanilla_potted_{flower}",
+        "minecraft:flower_pot",
+        f"{MOD_ID}:christmas_{flower}",
+    )
+
+
+def vanilla_potted_blockstate(flower):
+    return {"variants": {"": {"model": f"{MOD_ID}:block/vanilla_potted_flowers/{flower}"}}}
 
 
 def main():
@@ -104,17 +132,54 @@ def main():
         write_json(assets / "blockstates" / f"christmas_potted_{flower}.json", potted_blockstate(flower))
         write_json(args.data / MOD_ID / "loot_table/blocks" / f"christmas_potted_{flower}.json", potted_loot(flower))
 
+        vanilla_overlay = {
+            "ambientocclusion": False,
+            "textures": {"particle": f"minecraft:block/{flower}", "plant": f"minecraft:block/{flower}"},
+            "elements": CROSS_ELEMENTS,
+        }
+        write_json(assets / "models/block/potted_flower_overlay" / f"vanilla_{flower}.json", vanilla_overlay)
+        write_json(
+            assets / "blockstates" / f"christmas_mug_potted_{flower}.json",
+            potted_blockstate(f"vanilla_{flower}"),
+        )
+        write_json(
+            args.data / MOD_ID / "loot_table/blocks" / f"christmas_mug_potted_{flower}.json",
+            vanilla_mug_potted_loot(flower),
+        )
+
+        vanilla_potted_model = {
+            "parent": "minecraft:block/flower_pot_cross",
+            "textures": {"plant": f"{MOD_ID}:block/{flower}"},
+        }
+        write_json(
+            assets / "models/block/vanilla_potted_flowers" / f"{flower}.json",
+            vanilla_potted_model,
+        )
+        write_json(
+            assets / "blockstates" / f"christmas_vanilla_potted_{flower}.json",
+            vanilla_potted_blockstate(flower),
+        )
+        write_json(
+            args.data / MOD_ID / "loot_table/blocks" / f"christmas_vanilla_potted_{flower}.json",
+            vanilla_potted_loot(flower),
+        )
+
     names = {
-        "en_us": {f"block.{MOD_ID}.christmas_potted_{flower}": f"Potted Christmas {flower.replace('_', ' ').title()}" for flower in FLOWERS},
-        "ru_ru": {f"block.{MOD_ID}.christmas_potted_{flower}": f"Рождественский {flower.replace('_', ' ')} в кружке" for flower in FLOWERS},
+        "en_us": {f"block.{MOD_ID}.christmas_potted_{flower}": f"Christmas mug with {flower.replace('_', ' ').title()}" for flower in FLOWERS},
+        "ru_ru": {f"block.{MOD_ID}.christmas_potted_{flower}": f"Рождественская кружка с цветком {flower.replace('_', ' ')}" for flower in FLOWERS},
     }
+    for flower in FLOWERS:
+        names["en_us"][f"block.{MOD_ID}.christmas_mug_potted_{flower}"] = f"Christmas mug with vanilla {flower.replace('_', ' ').title()}"
+        names["ru_ru"][f"block.{MOD_ID}.christmas_mug_potted_{flower}"] = f"Рождественская кружка с обычным цветком {flower.replace('_', ' ')}"
+        names["en_us"][f"block.{MOD_ID}.christmas_vanilla_potted_{flower}"] = f"Potted Christmas {flower.replace('_', ' ').title()}"
+        names["ru_ru"][f"block.{MOD_ID}.christmas_vanilla_potted_{flower}"] = f"Рождественский {flower.replace('_', ' ')} в обычном горшке"
     for language, entries in names.items():
         path = assets / "lang" / f"{language}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data.update(entries)
         write_json(path, data)
 
-    print("Generated 8 mug designs and 12 potted Christmas flowers")
+    print("Generated 8 mug designs, 24 mug flower variants and 12 standard potted Christmas flowers")
 
 
 if __name__ == "__main__":

@@ -236,11 +236,17 @@ def validate(args):
     potted_java_source = (java / "ChristmasPottedFlowerBlock.java").read_text(encoding="utf-8")
     potted_registry_source = (java / "ModPottedFlowers.java").read_text(encoding="utf-8")
     require("context.getHorizontalDirection().getClockWise()" in mug_java_source
-            and "getRandom().nextInt(designs.length)" in mug_java_source
+            and "getClickedPos().asLong()" in mug_java_source
+            and "getItemInHand().getCount()" in mug_java_source
+            and "getUUID()" in mug_java_source
+            and "getRandom().nextInt" not in mug_java_source
             and "ModPottedFlowers.getForFlower(blockItem.getBlock())" in mug_java_source
             and "level.setBlockAndUpdate(pos, emptyMug)" in potted_java_source
-            and "new ChristmasPottedFlowerBlock(flower, properties)" in potted_registry_source,
-            "Christmas mug must randomize per placement, face its handle right of the player and preserve its design when flowers are planted/removed")
+            and "extends Block" in potted_java_source
+            and "extends FlowerPotBlock" not in potted_java_source
+            and "new ChristmasPottedFlowerBlock(flower, properties)" in potted_registry_source
+            and "new FlowerPotBlock(flower, properties)" in potted_registry_source,
+            "Mug placement must be prediction-stable, support separate vanilla and mug pots, and preserve mug design/facing")
     for flower in java_array(blocks_source, "FLOWERS"):
         potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_potted_{flower}.json")
         require(len(potted_state.get("multipart", [])) == 33,
@@ -254,6 +260,31 @@ def validate(args):
                 f"Christmas potted flower loot must use two valid survival-conditioned pools: {flower}")
         require({f"{MOD_ID}:christmas_flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(loot_items),
                 f"Christmas potted flower loot must return the mug and matching flower: {flower}")
+
+        vanilla_overlay_path = assets / MOD_ID / "models/block/potted_flower_overlay" / f"vanilla_{flower}.json"
+        vanilla_overlay = json_file(vanilla_overlay_path)
+        require(vanilla_overlay.get("textures", {}).get("plant") == f"minecraft:block/{flower}",
+                f"Vanilla flower mug overlay must use the vanilla {flower} texture")
+        vanilla_mug_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_mug_potted_{flower}.json")
+        require(len(vanilla_mug_state.get("multipart", [])) == 33,
+                f"Mug with vanilla {flower} must contain 32 mug variants and one flower overlay")
+        vanilla_mug_loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_mug_potted_{flower}.json")
+        vanilla_mug_items = {node.get("name") for node in nested(vanilla_mug_loot) if isinstance(node.get("name"), str)}
+        require({f"{MOD_ID}:christmas_flower_pot", f"minecraft:{flower}"}.issubset(vanilla_mug_items),
+                f"Mug with vanilla {flower} must drop the mug and the original vanilla flower")
+
+        vanilla_potted_state = json_file(assets / MOD_ID / "blockstates" / f"christmas_vanilla_potted_{flower}.json")
+        vanilla_potted_model = json_file(assets / MOD_ID / "models/block/vanilla_potted_flowers" / f"{flower}.json")
+        require(vanilla_potted_state.get("variants") == {
+                    "": {"model": f"{MOD_ID}:block/vanilla_potted_flowers/{flower}"}
+                }
+                and vanilla_potted_model.get("parent") == "minecraft:block/flower_pot_cross"
+                and vanilla_potted_model.get("textures", {}).get("plant") == f"{MOD_ID}:block/{flower}",
+                f"Vanilla flowerpot must render Christmas {flower} in a standard pot")
+        vanilla_potted_loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_vanilla_potted_{flower}.json")
+        vanilla_potted_items = {node.get("name") for node in nested(vanilla_potted_loot) if isinstance(node.get("name"), str)}
+        require({"minecraft:flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(vanilla_potted_items),
+                f"Standard pot with Christmas {flower} must drop a vanilla flower pot and the flower")
     for design in mug_designs:
         mug_model = json_file(assets / MOD_ID / "models/block/pot_mugs" / f"{design}.json")
         require(mug_model.get("textures", {}).get("flowerpot") == f"{MOD_ID}:block/pot_mugs/{design}"
@@ -847,9 +878,15 @@ def check_jar(args):
             f"assets/{MOD_ID}/blockstates/christmas_flower_pot.json",
             *[f"assets/{MOD_ID}/models/block/pot_mugs/{design}.json" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             *[f"assets/{MOD_ID}/models/block/potted_flower_overlay/{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/models/block/potted_flower_overlay/vanilla_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/models/block/vanilla_potted_flowers/{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             *[f"data/{MOD_ID}/loot_table/blocks/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_mug_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_vanilla_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/blockstates/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/blockstates/christmas_mug_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/blockstates/christmas_vanilla_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",

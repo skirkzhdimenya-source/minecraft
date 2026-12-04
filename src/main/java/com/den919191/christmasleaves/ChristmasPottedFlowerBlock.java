@@ -3,21 +3,27 @@ package com.den919191.christmasleaves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Prediction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 
-public final class ChristmasPottedFlowerBlock extends FlowerPotBlock {
+public final class ChristmasPottedFlowerBlock extends Block {
+    private final Block flower;
+
     public ChristmasPottedFlowerBlock(Block flower, BlockBehaviour.Properties properties) {
-        super(flower, properties);
+        super(properties);
+        this.flower = flower;
         this.registerDefaultState(this.stateDefinition.any()
             .setValue(ChristmasMugBlock.DESIGN, MugDesign.CANDYCANE)
             .setValue(ChristmasMugBlock.HANDLE_FACING, Direction.SOUTH));
@@ -32,8 +38,8 @@ public final class ChristmasPottedFlowerBlock extends FlowerPotBlock {
     protected InteractionResult useWithoutItem(
         BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult
     ) {
-        ItemStack flower = new ItemStack(this.getPotted());
-        if (!player.addItem(flower)) player.drop(flower, false, Prediction.PREDICTED);
+        ItemStack flowerStack = new ItemStack(this.flower);
+        if (!player.addItem(flowerStack)) player.drop(flowerStack, false, Prediction.PREDICTED);
 
         BlockState emptyMug = ModBlocks.getChristmasBlock("flower_pot").defaultBlockState()
             .setValue(ChristmasMugBlock.DESIGN, state.getValue(ChristmasMugBlock.DESIGN))
@@ -41,5 +47,35 @@ public final class ChristmasPottedFlowerBlock extends FlowerPotBlock {
         level.setBlockAndUpdate(pos, emptyMug);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(
+        LevelReader level, BlockPos pos, BlockState state, boolean includeData
+    ) {
+        return new ItemStack(this.flower);
+    }
+
+    @Override
+    protected BlockState updateShape(
+        BlockState state,
+        LevelReader level,
+        ScheduledTickAccess ticks,
+        BlockPos pos,
+        Direction directionToNeighbour,
+        BlockPos neighbourPos,
+        BlockState neighbourState,
+        RandomSource random
+    ) {
+        return directionToNeighbour == Direction.DOWN && !state.canSurvive(level, pos)
+            ? Blocks.AIR.defaultBlockState()
+            : super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+    }
+
+    @Override
+    protected boolean isPathfindable(
+        BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type
+    ) {
+        return false;
     }
 }

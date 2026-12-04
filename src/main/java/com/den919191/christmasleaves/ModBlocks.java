@@ -132,7 +132,9 @@ public final class ModBlocks {
                 : customIdentifier;
             BlockItemId pair = BlockItemId.create(customIdentifier, itemIdentifier);
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.ofFullCopy(original).setId(pair.block());
-            Block copy = (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
+            Block copy = "peony".equals(vanillaId)
+                ? new ChristmasSnowmanBlock(properties)
+                : (Block) ConstructorCloner.clone(original.getClass(), original, BlockBehaviour.Properties.class, properties, null);
             Registry.register(BuiltInRegistries.BLOCK, pair.block(), copy);
             BLOCKS.put(vanillaId, copy);
 

@@ -198,6 +198,26 @@ def validate(args):
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
+    snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
+    snowman_blockstate = json_file(snowman_blockstate_path)
+    snowman_rotations = {"north": 0, "east": 90, "south": 180, "west": 270}
+    expected_snowman_variants = {}
+    for half, model in (("lower", "snowman_bottom"), ("upper", "snowman_top")):
+        for facing, rotation in snowman_rotations.items():
+            variant = {"model": f"{MOD_ID}:block/peony/{model}"}
+            if rotation:
+                variant["y"] = rotation
+            expected_snowman_variants[f"half={half},facing={facing}"] = variant
+    require(snowman_blockstate == {"variants": expected_snowman_variants},
+            "Christmas snowman must use the player-facing BlockState variants and original Blockbench models")
+    snowman_source = (java / "ChristmasSnowmanBlock.java").read_text(encoding="utf-8")
+    require("extends DoublePlantBlock" in snowman_source
+            and "BlockStateProperties.HORIZONTAL_FACING" in snowman_source
+            and "context.getHorizontalDirection().getOpposite()" in snowman_source
+            and '"peony".equals(vanillaId)' in blocks_source
+            and "ChristmasSnowmanBlock(properties)" in blocks_source,
+            "Christmas peony must face the player on placement without changing the vanilla peony")
+
     for lily_model_name in ("floe", "floe_2"):
         lily_model_path = assets / MOD_ID / "models/block/lily_pad" / f"{lily_model_name}.json"
         lily_model = json_file(lily_model_path)
@@ -745,6 +765,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
+            "com/den919191/christmasleaves/ChristmasSnowmanBlock.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
@@ -764,6 +785,7 @@ def check_jar(args):
             f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_s.png",
             f"assets/{MOD_ID}/items/christmas_garland.json",
+            f"assets/{MOD_ID}/blockstates/christmas_peony.json",
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",

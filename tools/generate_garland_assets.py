@@ -19,9 +19,12 @@ STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
 STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
 STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
 OFFSET_8_MODEL_ID = f"{BLOCK_ID}_offset_8"
+OFFSET_12_MODEL_ID = f"{BLOCK_ID}_offset_12"
 OFFSET_13_MODEL_ID = f"{BLOCK_ID}_offset_13"
 CORNER_OFFSET_8_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_8"
 CORNER_OFFSET_8_REVERSED_MODEL_ID = f"{CORNER_OFFSET_8_MODEL_ID}_reversed"
+CORNER_OFFSET_12_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_12"
+CORNER_OFFSET_12_REVERSED_MODEL_ID = f"{CORNER_OFFSET_12_MODEL_ID}_reversed"
 CORNER_OFFSET_13_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_13"
 CORNER_OFFSET_13_REVERSED_MODEL_ID = f"{CORNER_OFFSET_13_MODEL_ID}_reversed"
 BASE_TEXTURE_NAME = "texture"
@@ -515,6 +518,7 @@ def make_garland_blockstate():
             ({"mode": "6"}, STAIR_REVERSED_MODEL_ID),
             ({"mode": "7"}, STYPENKA2_MODEL_ID),
             ({"mode": "8"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "9"}, OFFSET_12_MODEL_ID),
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
@@ -526,12 +530,21 @@ def make_garland_blockstate():
             ({"mode": "2"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
             ({"mode": "3"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
             ({"mode": "4"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "9"}, CORNER_OFFSET_12_MODEL_ID, CORNER_OFFSET_12_REVERSED_MODEL_ID),
         ]
         for when, normal, reversed_model in corners:
             multipart.extend([
                 {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
                 {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},
             ])
+    for layers, model in enumerate((
+        "snow_height2", "snow_height4", "snow_height6", "snow_height8",
+        "snow_height10", "snow_height12", "snow_height14", "snow_block",
+    ), start=1):
+        multipart.append({
+            "when": {"snow_layers": str(layers)},
+            "apply": {"model": f"minecraft:block/{model}"},
+        })
     return {"multipart": multipart}
 
 
@@ -555,6 +568,7 @@ def main():
 
     model, base_texture, labpbr_texture = convert_model(source)
     offset_8_model = offset_model_y(model, 8, "lower half-block and lower stair face")
+    offset_12_model = offset_model_y(model, 12, "4-pixel-thick panel")
     offset_13_model = offset_model_y(model, 13, "closed bottom trapdoor")
     base_png = texture_bytes(base_texture, "base", (128, 128))
     labpbr_png = texture_bytes(labpbr_texture, "LabPBR", (128, 128))
@@ -596,6 +610,8 @@ def main():
     corner_reversed_model = mirror_corner_model(corner_model)
     corner_offset_8_model = offset_model_y(corner_model, 8, "lower corner")
     corner_offset_8_reversed_model = mirror_corner_model(corner_offset_8_model)
+    corner_offset_12_model = offset_model_y(corner_model, 12, "4-pixel-panel corner")
+    corner_offset_12_reversed_model = mirror_corner_model(corner_offset_12_model)
     corner_offset_13_model = offset_model_y(corner_model, 13, "trapdoor-height corner")
     corner_offset_13_reversed_model = mirror_corner_model(corner_offset_13_model)
     corner_size = (int(corner_texture.get("width", 0)), int(corner_texture.get("height", 0)))
@@ -625,9 +641,12 @@ def main():
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "models" / "block" / f"{OFFSET_8_MODEL_ID}.json", offset_8_model)
+    write_json(assets / "models" / "block" / f"{OFFSET_12_MODEL_ID}.json", offset_12_model)
     write_json(assets / "models" / "block" / f"{OFFSET_13_MODEL_ID}.json", offset_13_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_8_MODEL_ID}.json", corner_offset_8_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_8_REVERSED_MODEL_ID}.json", corner_offset_8_reversed_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_12_MODEL_ID}.json", corner_offset_12_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_12_REVERSED_MODEL_ID}.json", corner_offset_12_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_MODEL_ID}.json", corner_offset_13_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_REVERSED_MODEL_ID}.json", corner_offset_13_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
@@ -656,9 +675,9 @@ def main():
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
 
     print(
-        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes plus 8px/13px lowered models, "
+        f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes plus 8px/12px/13px lowered models, "
         "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "
-        "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, "
+        "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, eight snow-layer overlays, "
         "particle texture, angled inventory display, block item and loot table"
     )
 

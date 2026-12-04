@@ -517,6 +517,7 @@ def validate(args):
                 == {"textures": [f"{MOD_ID}:garland_bulb"]},
             "Garland particle definitions do not reference their individual sprites")
 
+    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     require('IntegerProperty.create("mode", 0, 3)' in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source

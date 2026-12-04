@@ -515,7 +515,7 @@ def make_garland_blockstate():
                 result["y"] = rotation
             return result
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "lowered_support": "false", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),

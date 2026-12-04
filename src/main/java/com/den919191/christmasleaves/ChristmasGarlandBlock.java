@@ -158,7 +158,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (itemStack.is(ItemTags.SHOVELS) && layers > 0) {
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(SNOW_LAYERS, layers - 1), Block.UPDATE_ALL);
-                itemStack.hurtAndBreak(1, player, hand);
+                if (!player.getAbilities().instabuild) itemStack.hurtAndBreak(1, player, hand);
             }
             return InteractionResult.SUCCESS;
         }

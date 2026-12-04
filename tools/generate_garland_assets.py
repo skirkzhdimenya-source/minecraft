@@ -557,7 +557,16 @@ def make_garland_blockstate():
             {"when": {"facing": facing, "mode": "8", "outer_corner_reversed": "true"}, "apply": apply(f"{CORNER_REVERSED_MODEL_ID}_lowered_12")},
             {"when": {"facing": facing, "mode": "9", "outer_corner_reversed": "true"}, "apply": apply(f"{CORNER_REVERSED_MODEL_ID}_lowered_13")},
         ])
+    for layers, model in enumerate((
+        "snow_height2", "snow_height4", "snow_height6", "snow_height8",
+        "snow_height10", "snow_height12", "snow_height14", "snow_block",
+    ), start=1):
+        multipart.append({
+            "when": {"snow_layers": str(layers)},
+            "apply": {"model": f"minecraft:block/{model}"},
+        })
     return {"multipart": multipart}
+
 
 def main():
     parser = argparse.ArgumentParser()

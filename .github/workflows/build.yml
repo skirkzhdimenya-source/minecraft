@@ -161,8 +161,11 @@ jobs:
       - name: Generate Christmas beacon beam texture
         run: python3 tools/generate_special_entity_assets.py --pack ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 
-      - name: Generate the wall-mounted Christmas garland model and texture
-        run: python3 tools/generate_garland_assets.py --model oeoqf.bbmodel --output src/generated/resources
+      - name: Install PNG crop dependency for the garland particle sprites
+        run: python3 -m pip install Pillow
+
+      - name: Generate the wall-mounted Christmas garland models and particles
+        run: python3 tools/generate_garland_assets.py --model oeoqf.bbmodel --stair-model stypenka.bbmodel --stair2-model stypenka2.bbmodel --air-model garlandinair.bbmodel --output src/generated/resources
 
       - name: Set English and Russian Christmas names
         run: python3 tools/set_christmas_names.py
@@ -195,7 +198,7 @@ jobs:
         run: gradle --no-daemon build
 
       - name: Validate packaged JAR
-        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.25.jar
+        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.26.jar
 
       - name: Smoke-test dedicated server and datapack loading
         run: python3 tools/preflight.py server
@@ -204,7 +207,7 @@ jobs:
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
           mkdir -p archive
-          built_jar="$(basename build/libs/christmas-collection-2.0.25.jar)"
+          built_jar="$(basename build/libs/christmas-collection-2.0.26.jar)"
           for existing_jar in christmas-collection-*.jar; do
             [ -f "$existing_jar" ] || continue
             [ "$existing_jar" = "$built_jar" ] && continue
@@ -213,17 +216,17 @@ jobs:
 
       - name: Copy JAR to repository root
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-        run: cp build/libs/christmas-collection-2.0.25.jar ./christmas-collection-2.0.25.jar
+        run: cp build/libs/christmas-collection-2.0.26.jar ./christmas-collection-2.0.26.jar
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: christmas-collection-2.0.25
-          path: build/libs/christmas-collection-2.0.25.jar
+          name: christmas-collection-2.0.26
+          path: build/libs/christmas-collection-2.0.26.jar
           if-no-files-found: error
 
-      - name: One-time cleanup of merged historical branches after 2.0.25
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Prune merged branches after 2.0.25 integration'
+      - name: One-time cleanup of merged historical branches after 2.0.26
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Prune merged branches after 2.0.26 integration'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -263,7 +266,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- ':(glob)christmas-collection-*.jar' ':(glob)archive/*.jar'
           if ! git diff --cached --quiet; then
-            git commit -m "Add compiled Christmas Collection 2.0.25 jar"
+            git commit -m "Add compiled Christmas Collection 2.0.26 jar"
           else
             echo "No JAR changes to commit"
           fi

@@ -2,9 +2,13 @@ package com.den919191.christmasleaves;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -19,8 +23,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -30,6 +36,16 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty OUTER_CORNER_REVERSED = BooleanProperty.create("outer_corner_reversed");
     public static final BooleanProperty STAIR_SIDE = BooleanProperty.create("stair_side");
     public static final BooleanProperty STAIR_REVERSED = BooleanProperty.create("stair_reversed");
+    public static final BooleanProperty AIR_SUPPORT = BooleanProperty.create("air_support");
+    public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
+    public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
+    public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 3);
+
+    private static final int MODE_AUTO = 0;
+    private static final int MODE_DEFAULT = 1;
+    private static final int MODE_STAIR = 2;
+    private static final int MODE_STYPENKA2 = 3;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -51,38 +67,38 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(OUTER_CORNER, false)
             .setValue(OUTER_CORNER_REVERSED, false)
             .setValue(STAIR_SIDE, false)
-            .setValue(STAIR_REVERSED, false));
+            .setValue(STAIR_REVERSED, false)
+            .setValue(AIR_SUPPORT, false)
+            .setValue(DIAGONAL_PAIR, false)
+            .setValue(PAIR_UP, false)
+            .setValue(PAIR_REVERSED, false)
+            .setValue(MODE, MODE_AUTO));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED);
+        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
+            AIR_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction facing = context.getHorizontalDirection().getOpposite();
-        BlockState placed = this.defaultBlockState()
-            .setValue(FACING, facing)
-            .setValue(OUTER_CORNER, false);
-        return applyStairVariant(context.getLevel(), context.getClickedPos(), placed);
+        return updateDerivedState(context.getLevel(), context.getClickedPos(),
+            this.defaultBlockState().setValue(FACING, facing));
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                            net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         level.updateNeighborsAt(getSupportPos(pos, state), this);
+        refreshDiagonalNeighbors(level, pos, state);
     }
 
     @Override
-    protected void neighborChanged(
-        BlockState state,
-        Level level,
-        BlockPos pos,
-        Block block,
-        Orientation orientation,
-        boolean movedByPiston
-    ) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                   Orientation orientation, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, block, orientation, movedByPiston);
         BlockState current = level.getBlockState(pos);
         if (!current.is(this)) return;
@@ -91,16 +107,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected BlockState updateShape(
-        BlockState state,
-        LevelReader level,
-        ScheduledTickAccess ticks,
-        BlockPos pos,
-        Direction directionToNeighbour,
-        BlockPos neighbourPos,
-        BlockState neighbourState,
-        RandomSource random
-    ) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                     BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos,
+                                     BlockState neighbourState, RandomSource random) {
         BlockState updated = super.updateShape(
             state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random
         );
@@ -108,45 +117,104 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected void affectNeighborsAfterRemoval(
-        BlockState state,
-        ServerLevel level,
-        BlockPos pos,
-        boolean movedByPiston
-    ) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         level.updateNeighborsAt(getSupportPos(pos, state), this);
+        refreshDiagonalNeighbors(level, pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hitResult) {
+        boolean onStair = getStairVariant(level, pos, state) != StairVariant.NONE;
+        boolean inPair = getDiagonalPair(level, pos, state) != null;
+        if (!onStair && !inPair) return InteractionResult.PASS;
+
+        int currentMode = state.getValue(MODE);
+        int nextMode;
+        if (onStair) {
+            nextMode = switch (currentMode) {
+                case MODE_AUTO -> MODE_DEFAULT;
+                case MODE_DEFAULT -> MODE_STAIR;
+                case MODE_STAIR -> MODE_STYPENKA2;
+                default -> MODE_DEFAULT;
+            };
+        } else {
+            nextMode = currentMode == MODE_DEFAULT ? MODE_AUTO : MODE_DEFAULT;
+        }
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         Direction facing = state.getValue(FACING);
+        PairVariant pair = getDiagonalPair(level, pos, state);
         BlockState updated = state
+            .setValue(AIR_SUPPORT, level.getBlockState(getSupportPos(pos, state)).isAir())
+            .setValue(DIAGONAL_PAIR, pair != null)
+            .setValue(PAIR_UP, pair != null && pair.up())
+            .setValue(PAIR_REVERSED, pair != null && pair.reversed())
             .setValue(OUTER_CORNER, hasOuterCorner(level, pos, state, facing.getCounterClockWise()))
             .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, state, facing.getClockWise()));
         return applyStairVariant(level, pos, updated);
     }
 
+    private void refreshDiagonalNeighbors(Level level, BlockPos pos, BlockState state) {
+        Direction facing = state.getValue(FACING);
+        for (Direction side : new Direction[]{facing.getClockWise(), facing.getCounterClockWise()}) {
+            for (int vertical : new int[]{-1, 1}) {
+                BlockPos neighborPos = pos.relative(side).above(vertical);
+                BlockState neighbor = level.getBlockState(neighborPos);
+                if (!neighbor.is(this)) continue;
+                BlockState updated = updateDerivedState(level, neighborPos, neighbor);
+                if (!updated.equals(neighbor)) {
+                    level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
     private BlockState applyStairVariant(LevelReader level, BlockPos pos, BlockState state) {
         StairVariant variant = getStairVariant(level, pos, state);
-        return state
-            .setValue(STAIR_SIDE, variant != StairVariant.NONE)
+        return state.setValue(STAIR_SIDE, variant != StairVariant.NONE)
             .setValue(STAIR_REVERSED, variant == StairVariant.REVERSED);
     }
 
     private StairVariant getStairVariant(LevelReader level, BlockPos pos, BlockState state) {
-        BlockPos supportPos = getSupportPos(pos, state);
-        BlockState supportState = level.getBlockState(supportPos);
-        if (!(supportState.getBlock() instanceof StairBlock)) return StairVariant.NONE;
-        if (supportState.getValue(StairBlock.HALF) != Half.BOTTOM
+        BlockState supportState = level.getBlockState(getSupportPos(pos, state));
+        if (!(supportState.getBlock() instanceof StairBlock)
+            || supportState.getValue(StairBlock.HALF) != Half.BOTTOM
             || supportState.getValue(StairBlock.SHAPE) != StairsShape.STRAIGHT) {
             return StairVariant.NONE;
         }
-
-        Direction stairDownhill = supportState.getValue(StairBlock.FACING).getOpposite();
-        Direction garlandFacing = state.getValue(FACING);
-        if (stairDownhill == garlandFacing.getClockWise()) return StairVariant.NORMAL;
-        if (stairDownhill == garlandFacing.getCounterClockWise()) return StairVariant.REVERSED;
+        Direction downhill = supportState.getValue(StairBlock.FACING).getOpposite();
+        Direction facing = state.getValue(FACING);
+        if (downhill == facing.getClockWise()) return StairVariant.NORMAL;
+        if (downhill == facing.getCounterClockWise()) return StairVariant.REVERSED;
         return StairVariant.NONE;
+    }
+
+    private PairVariant getDiagonalPair(LevelReader level, BlockPos pos, BlockState state) {
+        Direction facing = state.getValue(FACING);
+        Direction[] sides = {facing.getClockWise(), facing.getCounterClockWise()};
+        for (int index = 0; index < sides.length; index++) {
+            Direction side = sides[index];
+            boolean reversed = index == 1;
+            if (isMatchingGarland(level.getBlockState(pos.relative(side).above()), facing)) {
+                return new PairVariant(true, reversed);
+            }
+            if (isMatchingGarland(level.getBlockState(pos.relative(side).below()), facing)) {
+                return new PairVariant(false, reversed);
+            }
+        }
+        return null;
+    }
+
+    private static boolean isMatchingGarland(BlockState state, Direction facing) {
+        return state.getBlock() instanceof ChristmasGarlandBlock && state.getValue(FACING) == facing;
     }
 
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
@@ -154,8 +222,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         BlockState supportState = level.getBlockState(supportPos);
         BlockPos diagonalGarlandPos = supportPos.relative(cornerDirection);
         BlockState diagonalGarlandState = level.getBlockState(diagonalGarlandPos);
-        return !supportState.isAir()
-            && diagonalGarlandState.is(this)
+        return !supportState.isAir() && diagonalGarlandState.is(this)
             && diagonalGarlandState.getValue(FACING) == cornerDirection
             && getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos);
     }
@@ -166,7 +233,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean stairSide = state.getValue(STAIR_SIDE);
+        boolean stairSide = state.getValue(MODE) == MODE_STAIR
+            || (state.getValue(MODE) == MODE_AUTO && state.getValue(STAIR_SIDE)
+                && !state.getValue(DIAGONAL_PAIR) && !state.getValue(AIR_SUPPORT));
         return switch (state.getValue(FACING)) {
             case EAST -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
             case SOUTH -> stairSide ? SOUTH_STAIR_SHAPE : SOUTH_SHAPE;
@@ -176,9 +245,55 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         };
     }
 
-    private enum StairVariant {
-        NONE,
-        NORMAL,
-        REVERSED
+    @Override
+    public void spawnDestroyByEntityParticles(Level level, Entity entity, BlockPos pos, BlockState state) {
+        spawnGarlandParticles(level, pos, entity);
     }
+
+    @Override
+    public void spawnDestroyParticles(Level level, BlockPos pos, BlockState state) {
+        spawnGarlandParticles(level, pos, null);
+    }
+
+    private static void spawnGarlandParticles(Level level, BlockPos pos, Entity breaker) {
+        RandomSource random = level.getRandom();
+        int wireCount = 18;
+        int bulbCount = 4;
+        if (level instanceof ServerLevel serverLevel) {
+            for (ServerPlayer recipient : serverLevel.players()) {
+                if (recipient == breaker || recipient.distanceToSqr(
+                    pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D
+                ) > 64.0D * 64.0D) continue;
+                for (int i = 0; i < wireCount; i++) {
+                    sendParticle(serverLevel, recipient, ModGarlandParticles.GARLAND_WIRE, pos, random);
+                }
+                for (int i = 0; i < bulbCount; i++) {
+                    sendParticle(serverLevel, recipient, ModGarlandParticles.GARLAND_BULB, pos, random);
+                }
+            }
+            return;
+        }
+        if (!level.isClientSide()) return;
+        for (int i = 0; i < wireCount; i++) addParticle(level, ModGarlandParticles.GARLAND_WIRE, pos, random);
+        for (int i = 0; i < bulbCount; i++) addParticle(level, ModGarlandParticles.GARLAND_BULB, pos, random);
+    }
+
+    private static void sendParticle(ServerLevel level, ServerPlayer player, SimpleParticleType type,
+                                     BlockPos pos, RandomSource random) {
+        level.sendParticles(player, type, false, true,
+            pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
+            1, 0.0D, 0.0D, 0.0D, 0.025D);
+    }
+
+    private static void addParticle(Level level, SimpleParticleType type, BlockPos pos, RandomSource random) {
+        level.addParticle(type,
+            pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
+            (random.nextDouble() - 0.5D) * 0.12D, random.nextDouble() * 0.12D,
+            (random.nextDouble() - 0.5D) * 0.12D);
+    }
+
+    private record PairVariant(boolean up, boolean reversed) {
+    }
+
+    private enum StairVariant { NONE, NORMAL, REVERSED }
 }

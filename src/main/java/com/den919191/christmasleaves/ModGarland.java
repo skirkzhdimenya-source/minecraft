@@ -15,6 +15,7 @@ public final class ModGarland {
     public static Item ITEM;
 
     public static void initialize() {
+        ModGarlandParticles.initialize();
         Identifier id = ChristmasLeaves.id("christmas_garland");
         BlockItemId pair = BlockItemId.create(id, id);
 

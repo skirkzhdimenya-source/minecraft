@@ -13,6 +13,13 @@ CORNER_REVERSED_MODEL_ID = f"{CORNER_BLOCK_ID}_reversed"
 STAIR_MODEL_ID = f"{BLOCK_ID}_stypenka"
 STAIR_REVERSED_MODEL_ID = f"{STAIR_MODEL_ID}_reversed"
 STAIR_TEXTURE_ID = f"{MOD_ID}:block/{STAIR_MODEL_ID}"
+AIR_MODEL_ID = f"{BLOCK_ID}_air"
+AIR_TEXTURE_ID = f"{MOD_ID}:block/{AIR_MODEL_ID}"
+STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
+STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
+STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
+STYPENKA2_UP_MODEL_ID = f"{STYPENKA2_MODEL_ID}_up"
+STYPENKA2_UP_REVERSED_MODEL_ID = f"{STYPENKA2_UP_MODEL_ID}_reversed"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -298,6 +305,109 @@ def reverse_stair_model(model):
     return reversed_model
 
 
+def convert_auxiliary_model(source, label, texture_names, expected_elements, expected_lights, expected_bounds, texture_id):
+    if source.get("java_block_version") != "26.3" or source.get("meta", {}).get("model_format") != "java_block":
+        raise SystemExit(f"The {label} Blockbench project must target Minecraft Java 26.3")
+    textures = source.get("textures", [])
+    if len(textures) != 2 or [texture.get("name") for texture in textures] != texture_names:
+        raise SystemExit(f"The {label} project must contain its expected base and LabPBR textures")
+    base_texture, labpbr_texture = textures
+    base_uv_width = float(base_texture.get("uv_width", source["resolution"]["width"]))
+    base_uv_height = float(base_texture.get("uv_height", source["resolution"]["height"]))
+    labpbr_uv_width = float(labpbr_texture.get("uv_width", source["resolution"]["width"]))
+    labpbr_uv_height = float(labpbr_texture.get("uv_height", source["resolution"]["height"]))
+    if min(base_uv_width, base_uv_height, labpbr_uv_width, labpbr_uv_height) <= 0 or (base_uv_width, base_uv_height) != (labpbr_uv_width, labpbr_uv_height):
+        raise SystemExit(f"The {label} base and LabPBR UV dimensions must be positive and identical")
+    elements = []
+    for element in source.get("elements", []):
+        if not element.get("export", True):
+            continue
+        if element.get("type") != "cube" or "from" not in element or "to" not in element:
+            raise SystemExit(f"Unsupported or incomplete {label} element: {element.get('name')}")
+        output = {"from": element["from"], "to": element["to"],
+                  "light_emission": 15 if element.get("name") == "light" else 0, "faces": {}}
+        rotation = element.get("rotation")
+        if rotation not in (None, 0, 0.0):
+            axis = element.get("rotation_axis")
+            if axis not in ("x", "y", "z"):
+                raise SystemExit(f"{label} element has an unsupported rotation axis: {element.get('name')}")
+            output["rotation"] = {"origin": element.get("origin", [8, 8, 8]), "axis": axis,
+                                  "angle": rotation, "rescale": bool(element.get("rescale", False))}
+        for face_name, face in element.get("faces", {}).items():
+            if face.get("texture") is None:
+                continue
+            if face.get("texture") != 0:
+                raise SystemExit(f"{label} faces must use the base texture ({element.get('name')} {face_name})")
+            uv = face.get("uv")
+            if not isinstance(uv, list) or len(uv) != 4:
+                raise SystemExit(f"Invalid {label} UV mapping on {element.get('name')} ({face_name})")
+            item = {"uv": [uv[0] * 16.0 / base_uv_width, uv[1] * 16.0 / base_uv_height,
+                           uv[2] * 16.0 / base_uv_width, uv[3] * 16.0 / base_uv_height], "texture": "#0"}
+            if face.get("rotation") not in (None, 0): item["rotation"] = face["rotation"]
+            if face.get("cullface"): item["cullface"] = face["cullface"]
+            if face.get("tintindex") is not None: item["tintindex"] = face["tintindex"]
+            output["faces"][face_name] = item
+        if not output["faces"]:
+            raise SystemExit(f"{label} element has no visible faces: {element.get('name')}")
+        elements.append(output)
+    lights = sum(1 for e in source["elements"] if e.get("name") == "light" and e.get("export", True))
+    if len(elements) != expected_elements or lights != expected_lights:
+        raise SystemExit(f"Expected {expected_elements} {label} cubes and {expected_lights} lights; found {len(elements)} and {lights}")
+    bounds = (min(e["from"][0] for e in elements), max(e["to"][0] for e in elements),
+              min(e["from"][1] for e in elements), max(e["to"][1] for e in elements),
+              min(e["from"][2] for e in elements), max(e["to"][2] for e in elements))
+    if bounds != expected_bounds:
+        raise SystemExit(f"{label} geometry bounds changed: {bounds}")
+    return {"credit": f"Generated from {source.get('name', label)}.bbmodel",
+            "ambientocclusion": bool(source.get("ambientocclusion", True)),
+            "textures": {"0": texture_id, "particle": "#0"}, "elements": elements}, base_texture, labpbr_texture
+
+
+def mirror_model_y(model):
+    mirrored = copy.deepcopy(model)
+    mirrored["credit"] = "Generated from stypenka2.bbmodel with vertical geometry mirrored"
+    for element in mirrored["elements"]:
+        start, end = element["from"], element["to"]
+        element["from"] = [start[0], 16.0 - end[1], start[2]]
+        element["to"] = [end[0], 16.0 - start[1], end[2]]
+        faces = {}
+        for face_name, original in element["faces"].items():
+            face = copy.deepcopy(original)
+            target = {"up": "down", "down": "up"}.get(face_name, face_name)
+            uv = face["uv"]
+            if face_name not in ("up", "down"):
+                face["uv"] = [uv[0], uv[3], uv[2], uv[1]]
+            faces[target] = face
+        element["faces"] = faces
+    return mirrored
+
+
+def crop_particle_texture(texture, crop_box):
+    try:
+        from PIL import Image
+        import io
+        image_data = base64.b64decode(texture["source"].split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(image_data)) as image:
+            output = io.BytesIO()
+            image.convert("RGBA").crop(crop_box).save(output, format="PNG")
+            return output.getvalue()
+    except Exception as error:
+        raise SystemExit(f"Could not crop the original garland particle texture: {error}") from error
+
+
+def make_garland_particles(output, source):
+    base_texture = next(texture for texture in source["textures"] if texture.get("name") == "texture")
+    wire_png = crop_particle_texture(base_texture, (0, 0, 64, 4))
+    bulb_png = crop_particle_texture(base_texture, (84, 24, 88, 28))
+    assets = output / "assets" / MOD_ID
+    (assets / "textures" / "particle").mkdir(parents=True, exist_ok=True)
+    (assets / "particles").mkdir(parents=True, exist_ok=True)
+    (assets / "textures" / "particle" / "garland_wire.png").write_bytes(wire_png)
+    (assets / "textures" / "particle" / "garland_bulb.png").write_bytes(bulb_png)
+    write_json(assets / "particles" / "garland_wire.json", {"textures": [f"{MOD_ID}:particle/garland_wire"]})
+    write_json(assets / "particles" / "garland_bulb.json", {"textures": [f"{MOD_ID}:particle/garland_bulb"]})
+
+
 def convert_corner_model(source):
     if source.get("java_block_version") != "26.3":
         raise SystemExit("The outer-corner Blockbench project must target Minecraft Java 26.3")
@@ -385,44 +495,45 @@ def mirror_corner_model(model):
 def make_garland_blockstate():
     multipart = []
     for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-        main_apply = {"model": f"{MOD_ID}:block/{BLOCK_ID}"}
-        stair_apply = {"model": f"{MOD_ID}:block/{STAIR_MODEL_ID}"}
-        stair_reversed_apply = {"model": f"{MOD_ID}:block/{STAIR_REVERSED_MODEL_ID}"}
-        corner_apply = {"model": f"{MOD_ID}:block/{CORNER_BLOCK_ID}"}
-        corner_reversed_apply = {"model": f"{MOD_ID}:block/{CORNER_REVERSED_MODEL_ID}"}
-        if rotation:
-            main_apply["y"] = rotation
-            stair_apply["y"] = rotation
-            stair_reversed_apply["y"] = rotation
-            corner_apply["y"] = rotation
-            corner_reversed_apply["y"] = rotation
+        def apply(model):
+            result = {"model": f"{MOD_ID}:block/{model}"}
+            if rotation:
+                result["y"] = rotation
+            return result
+        entries = [
+            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "air_support": "true"}, AIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false"}, BLOCK_ID),
+            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "1"}, BLOCK_ID),
+            ({"mode": "2", "stair_reversed": "false"}, STAIR_MODEL_ID),
+            ({"mode": "2", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
+            ({"mode": "3", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "3", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "3", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
+            ({"mode": "3", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
+        ]
+        for when, model in entries:
+            multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         multipart.extend([
-            {"when": {"facing": facing, "stair_side": "false"}, "apply": main_apply},
-            {
-                "when": {"facing": facing, "stair_side": "true", "stair_reversed": "false"},
-                "apply": stair_apply,
-            },
-            {
-                "when": {"facing": facing, "stair_side": "true", "stair_reversed": "true"},
-                "apply": stair_reversed_apply,
-            },
-            {
-                "when": {"facing": facing, "outer_corner": "true", "stair_side": "false"},
-                "apply": corner_apply,
-            },
-            {
-                "when": {"facing": facing, "outer_corner_reversed": "true", "stair_side": "false"},
-                "apply": corner_reversed_apply,
-            },
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
+            {"when": {"facing": facing, "mode": "0", "diagonal_pair": "false", "air_support": "false", "stair_side": "false", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
+            {"when": {"facing": facing, "mode": "1", "outer_corner": "true"}, "apply": apply(CORNER_BLOCK_ID)},
+            {"when": {"facing": facing, "mode": "1", "outer_corner_reversed": "true"}, "apply": apply(CORNER_REVERSED_MODEL_ID)},
         ])
     return {"multipart": multipart}
-
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="oeoqf.bbmodel")
     parser.add_argument("--corner-model", default="garland_outer_corner.bbmodel")
     parser.add_argument("--stair-model", default="stypenka.bbmodel")
+    parser.add_argument("--stair2-model", default="stypenka2.bbmodel")
+    parser.add_argument("--air-model", default="garlandinair.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -446,6 +557,26 @@ def main():
     stair_reversed_model = reverse_stair_model(stair_model)
     stair_base_png = texture_bytes(stair_base_texture, "stypenka base", (128, 128))
     stair_labpbr_png = texture_bytes(stair_labpbr_texture, "stypenka LabPBR", (128, 128))
+    stair2_source = json.loads(Path(args.stair2_model).read_text(encoding="utf-8"))
+    stair2_model, stair2_base_texture, stair2_labpbr_texture = convert_auxiliary_model(
+        stair2_source, "stypenka2", ["texture", "texture"], 85, 37,
+        (0, 2, -10, 16, 0, 16), STYPENKA2_TEXTURE_ID
+    )
+    stair2_reversed_model = reverse_stair_model(stair2_model)
+    stair2_up_model = mirror_model_y(stair2_model)
+    stair2_up_reversed_model = reverse_stair_model(stair2_up_model)
+    stair2_base_png = texture_bytes(stair2_base_texture, "stypenka2 base", (128, 128))
+    stair2_labpbr_png = texture_bytes(stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128))
+
+    air_source = json.loads(Path(args.air_model).read_text(encoding="utf-8"))
+    air_model, air_base_texture, air_labpbr_texture = convert_auxiliary_model(
+        air_source, "garlandinair", ["texture", "texture_s.png"], 70, 46,
+        (-1, 2, 2.75, 16, 0, 16), AIR_TEXTURE_ID
+    )
+    air_base_png = texture_bytes(air_base_texture, "garlandinair base", (128, 128))
+    air_labpbr_png = texture_bytes(air_labpbr_texture, "garlandinair LabPBR", (128, 128))
+
+    make_garland_particles(output, source)
 
     corner_source_path = Path(args.corner_model)
     try:
@@ -467,10 +598,19 @@ def main():
     (texture_dir / f"{BLOCK_ID}_s.png").write_bytes(labpbr_png)
     (texture_dir / f"{STAIR_MODEL_ID}.png").write_bytes(stair_base_png)
     (texture_dir / f"{STAIR_MODEL_ID}_s.png").write_bytes(stair_labpbr_png)
+    (texture_dir / f"{AIR_MODEL_ID}.png").write_bytes(air_base_png)
+    (texture_dir / f"{AIR_MODEL_ID}_s.png").write_bytes(air_labpbr_png)
+    (texture_dir / f"{STYPENKA2_MODEL_ID}.png").write_bytes(stair2_base_png)
+    (texture_dir / f"{STYPENKA2_MODEL_ID}_s.png").write_bytes(stair2_labpbr_png)
     (texture_dir / f"{CORNER_BLOCK_ID}.png").write_bytes(corner_png)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)
+    write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_UP_MODEL_ID}.json", stair2_up_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_UP_REVERSED_MODEL_ID}.json", stair2_up_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())

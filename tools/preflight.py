@@ -551,6 +551,8 @@ def validate(args):
     require('IntegerProperty.create("mode", 0, 9)' in garland_block_source
             and 'BooleanProperty.create("slab_support")' in garland_block_source
             and 'BooleanProperty.create("bottom_slab_support")' in garland_block_source
+            and 'BooleanProperty.create("lowered_support")' in garland_block_source
+            and "isDownhillFrontStair(" in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source
@@ -563,6 +565,7 @@ def validate(args):
     require('BooleanProperty.create("stair_side")' in stair_block_source
             and 'BooleanProperty.create("stair_reversed")' in stair_block_source
             and 'BooleanProperty.create("slab_support")' in stair_block_source
+                and 'BooleanProperty.create("lowered_support")' in stair_block_source
             and "instanceof SlabBlock" in stair_block_source
             and "SlabType.DOUBLE" in stair_block_source
             and "getSlabPairVariant(" in stair_block_source
@@ -1358,6 +1361,12 @@ def check_jar(args):
         corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
         expected_corner_reversed = garland_generator["mirror_corner_model"](corner_model)
         corner_reversed_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_reversed.json"))
+        for offset, suffix in ((8, "lowered_8"), (12, "lowered_12"), (13, "lowered_13")):
+            expected_lowered_corner = garland_generator["shift_model_y"](corner_model, -offset, suffix)
+            expected_lowered_corner_reversed = garland_generator["shift_model_y"](corner_reversed_model, -offset, suffix)
+            require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_{suffix}.json")) == expected_lowered_corner
+                    and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_reversed_{suffix}.json")) == expected_lowered_corner_reversed,
+                    "Built JAR lowered corner overlay has incorrect geometry: " + suffix)
         require(corner_reversed_model == expected_corner_reversed,
                 "Built JAR reversed garland corner model does not mirror the Blockbench overlay")
         require(len(corner_model.get("elements", [])) == 1

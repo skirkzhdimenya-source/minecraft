@@ -374,6 +374,8 @@ def validate(args):
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_8_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13.json",
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13_reversed.json",
+        assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_15_75.json",
+        assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_15_75_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
         assets / MOD_ID / "models/block/christmas_garland_dual.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
@@ -438,30 +440,86 @@ def validate(args):
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
     corner_multipart = garland_blockstate.get("multipart", [])
+    corner_expectations = {
+        "5": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_offset_8_reversed"),
+        "6": ("christmas_garland_outer_corner_offset_8", "christmas_garland_outer_corner_reversed"),
+        "7": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_offset_15_75_reversed"),
+        "8": ("christmas_garland_outer_corner_offset_15_75", "christmas_garland_outer_corner_reversed"),
+        "9": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_reversed"),
+    }
     for facing in ("east", "south", "west", "north"):
-        for corner_property, corner_model in (
-            ("outer_corner", "christmas_garland_outer_corner"),
-            ("outer_corner_reversed", "christmas_garland_outer_corner_reversed"),
-        ):
-            expected_corner_model = f"{MOD_ID}:block/{corner_model}"
-            auto_corner = next((entry for entry in corner_multipart
-                                if entry.get("when", {}).get("facing") == facing
-                                and entry.get("when", {}).get("mode") == "0"
-                                and entry.get("when", {}).get("slab_support") == "false"
-                                and entry.get("when", {}).get("trapdoor_support") == "false"
-                                and entry.get("when", {}).get(corner_property) == "true"
-                                and entry.get("apply", {}).get("model") == expected_corner_model), None)
-            require(auto_corner is not None
-                    and "stair_side" not in auto_corner["when"]
-                    and "diagonal_pair" not in auto_corner["when"],
-                    f"Automatic {corner_property} overlay must also cover stypenka/stypenka2 models")
-            for mode in ("5", "6", "7", "8", "9"):
+        for mode, models in corner_expectations.items():
+            for property_name, model_name in zip(("outer_corner", "outer_corner_reversed"), models):
                 require(any(entry.get("when", {}).get("facing") == facing
                             and entry.get("when", {}).get("mode") == mode
-                            and entry.get("when", {}).get(corner_property) == "true"
-                            and entry.get("apply", {}).get("model") == expected_corner_model
+                            and entry.get("when", {}).get(property_name) == "true"
+                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
                             for entry in corner_multipart),
-                        f"Corner overlay {corner_property} is missing for garland mode {mode}")
+                        f"Corner overlay {property_name} for mode {mode} must use endpoint-aligned model {model_name}")
+        for reversed_pair, models in (
+            ("false", ("christmas_garland_outer_corner", "christmas_garland_outer_corner_offset_15_75_reversed")),
+            ("true", ("christmas_garland_outer_corner_offset_15_75", "christmas_garland_outer_corner_reversed")),
+        ):
+            for property_name, model_name in zip(("outer_corner", "outer_corner_reversed"), models):
+                require(any(entry.get("when", {}).get("facing") == facing
+                            and entry.get("when", {}).get("mode") == "0"
+                            and entry.get("when", {}).get("diagonal_pair") == "true"
+                            and entry.get("when", {}).get("pair_reversed") == reversed_pair
+                            and entry.get("when", {}).get(property_name) == "true"
+                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
+                            for entry in corner_multipart),
+                        f"Automatic stypenka2 corner for pair_reversed={reversed_pair} must match its source endpoint")
+        for reversed_stair, models in (
+            ("false", ("christmas_garland_outer_corner", "christmas_garland_outer_corner_offset_8_reversed")),
+            ("true", ("christmas_garland_outer_corner_offset_8", "christmas_garland_outer_corner_reversed")),
+        ):
+            for property_name, model_name in zip(("outer_corner", "outer_corner_reversed"), models):
+                require(any(entry.get("when", {}).get("facing") == facing
+                            and entry.get("when", {}).get("mode") == "0"
+                            and entry.get("when", {}).get("stair_side") == "true"
+                            and entry.get("when", {}).get("stair_reversed") == reversed_stair
+                            and entry.get("when", {}).get(property_name) == "true"
+                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
+                            for entry in corner_multipart),
+                        f"Automatic stypenka corner for stair_reversed={reversed_stair} must match its source endpoint")
+
+    def endpoint_y_bounds(project, endpoint):
+        elements = [element for element in project.get("elements", []) if element.get("export", True)]
+        if endpoint == "start":
+            elements = [element for element in elements if element["from"][2] < 1.001]
+        else:
+            elements = [element for element in elements if element["to"][2] > 14.999]
+        require(bool(elements), f"Missing {endpoint} geometry in a garland source model")
+        return (min(element["from"][1] for element in elements),
+                max(element["to"][1] for element in elements))
+
+    endpoint_projects = {
+        "main": json_file(ROOT / "assets-source/blockbench/oeqf.bbmodel"),
+        "stair": json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel"),
+        "stypenka2": json_file(ROOT / "assets-source/blockbench/stypenka2.bbmodel"),
+        "air": json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel"),
+    }
+    endpoint_profiles = {
+        "main": ((4.25, 16.0), (4.0, 16.0)),
+        "stair": ((2.0, 16.0), (0.25, 8.0)),
+        "stypenka2": ((1.5, 16.0), (-7.25, 0.25)),
+        "air": ((4.25, 16.0), (4.0, 16.0)),
+    }
+    for name, project in endpoint_projects.items():
+        actual = (endpoint_y_bounds(project, "start"), endpoint_y_bounds(project, "end"))
+        require(actual == endpoint_profiles[name],
+                f"{name} endpoint heights changed: expected {endpoint_profiles[name]}, found {actual}")
+    for bounds in ("new EndpointYBounds(4.25D, 16.0D)", "new EndpointYBounds(4.0D, 16.0D)",
+                   "new EndpointYBounds(2.0D, 16.0D)", "new EndpointYBounds(0.25D, 8.0D)",
+                   "new EndpointYBounds(1.5D, 16.0D)", "new EndpointYBounds(-7.25D, 0.25D)"):
+        require(bounds in garland_block_source,
+                f"Java endpoint collision data must match Blockbench profile {bounds}")
+    require("isStartEndpoint(" in garland_block_source
+            and "getEndpointYBounds(" in garland_block_source
+            and "isCanonicalCornerOwner(" in garland_block_source
+            and ".above(verticalOffset)" in garland_block_source
+            and "verticalOffset <= 1" in garland_block_source,
+            "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
@@ -545,8 +603,14 @@ def validate(args):
     require(json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_8.json")
                 == garland_generator["offset_model_y"](base_corner_model, 8, "lower corner")
             and json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_13.json")
-                == garland_generator["offset_model_y"](base_corner_model, 13, "trapdoor-height corner"),
-            "Offset outer-corner overlays must follow the same vertical translation as the garland")
+                == garland_generator["offset_model_y"](base_corner_model, 13, "trapdoor-height corner")
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_15_75.json")
+                == garland_generator["offset_model_y"](base_corner_model, 15.75, "lower stypenka2 endpoint")
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_15_75_reversed.json")
+                == garland_generator["mirror_corner_model"](
+                    garland_generator["offset_model_y"](base_corner_model, 15.75, "lower stypenka2 endpoint")
+                ),
+            "Offset outer-corner overlays must match the vertical position and mirror of their source-model endpoints")
     generated_blockstate = garland_generator["make_garland_blockstate"]()
     require(any(entry.get("when", {}).get("pair_reversed") == "false" for entry in generated_blockstate["multipart"])
             and any(entry.get("when", {}).get("pair_reversed") == "true" for entry in generated_blockstate["multipart"]),
@@ -687,10 +751,10 @@ def validate(args):
             and "context.getHorizontalDirection().getOpposite()" in garland_block_source
             and "setValue(FACING, facing)" in garland_block_source
             and "facing.getCounterClockWise()" in garland_block_source
-            and "diagonalGarlandPos" in garland_block_source
-            and "getMatchingFacing(diagonalGarlandState, cornerDirection)" in garland_block_source
-            and "supportState.isAir()" not in garland_block_source.split("private boolean hasOuterCorner", 1)[1].split("private static BlockPos getSupportPos", 1)[0]
-            and "getSupportPos(diagonalGarlandPos, neighborFacing).equals(supportPos)" in garland_block_source
+            and ".above(verticalOffset)" in garland_block_source
+            and "getMatchingFacing(neighborState, cornerDirection)" in garland_block_source
+            and "getEndpointYBounds(" in garland_block_source
+            and "isCanonicalCornerOwner(" in garland_block_source
             and "getMountFacings(state)" in garland_block_source
             and "isFaceSturdy" not in garland_block_source
             and "neighborChanged(" in garland_block_source
@@ -1091,6 +1155,8 @@ def check_jar(args):
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_8_reversed.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13_reversed.json",
+            f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_15_75.json",
+            f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_15_75_reversed.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_air.json",
             *[f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2{suffix}.json"
               for suffix in ("", "_reversed")],
@@ -1268,8 +1334,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.34.jar",
-                "Built JAR does not use the christmas-collection 2.0.34 release artifact name")
+        require(jar.name == "christmas-collection-2.0.35.jar",
+                "Built JAR does not use the christmas-collection 2.0.35 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1423,8 +1489,14 @@ def check_jar(args):
         require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_8.json"))
                     == garland_generator["offset_model_y"](main_corner_model, 8, "lower corner")
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_13.json"))
-                    == garland_generator["offset_model_y"](main_corner_model, 13, "trapdoor-height corner"),
-                "Built JAR offset corner overlays do not match exact vertical translations")
+                    == garland_generator["offset_model_y"](main_corner_model, 13, "trapdoor-height corner")
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_15_75.json"))
+                    == garland_generator["offset_model_y"](main_corner_model, 15.75, "lower stypenka2 endpoint")
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_15_75_reversed.json"))
+                    == garland_generator["mirror_corner_model"](
+                        garland_generator["offset_model_y"](main_corner_model, 15.75, "lower stypenka2 endpoint")
+                    ),
+                "Built JAR offset corner overlays do not match exact endpoint translations and mirrored geometry")
         stair_block_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
         require('BooleanProperty.create("stair_side")' in stair_block_source
                 and 'BooleanProperty.create("stair_reversed")' in stair_block_source

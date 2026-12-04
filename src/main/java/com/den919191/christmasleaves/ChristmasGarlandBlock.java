@@ -67,6 +67,15 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static final Direction[] HORIZONTAL_DIRECTIONS = {
         Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
     };
+    private static final double MODEL_PIXELS_PER_BLOCK = 16.0D;
+    private static final double CORNER_HEIGHT_EPSILON = 1.0E-6D;
+
+    private static final EndpointYBounds MAIN_START_BOUNDS = new EndpointYBounds(4.25D, 16.0D);
+    private static final EndpointYBounds MAIN_END_BOUNDS = new EndpointYBounds(4.0D, 16.0D);
+    private static final EndpointYBounds STAIR_START_BOUNDS = new EndpointYBounds(2.0D, 16.0D);
+    private static final EndpointYBounds STAIR_END_BOUNDS = new EndpointYBounds(0.25D, 8.0D);
+    private static final EndpointYBounds STYPENKA2_START_BOUNDS = new EndpointYBounds(1.5D, 16.0D);
+    private static final EndpointYBounds STYPENKA2_END_BOUNDS = new EndpointYBounds(-7.25D, 0.25D);
 
     private static final VoxelShape EAST_SHAPE = Shapes.box(0.0D, MIN_Y, 0.0D, THICKNESS, 1.0D, 1.0D);
     private static final VoxelShape SOUTH_SHAPE = Shapes.box(0.0D, MIN_Y, 0.0D, 1.0D, 1.0D, THICKNESS);
@@ -211,7 +220,6 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(FACING);
         BlockState supportState = level.getBlockState(getSupportPos(pos, state));
         PairVariant pair = getDiagonalPair(level, pos, state);
         BlockState updated = state
@@ -220,10 +228,12 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(TRAPDOOR_SUPPORT, isLowerTrapDoor(supportState))
             .setValue(DIAGONAL_PAIR, pair != null)
             .setValue(PAIR_UP, pair != null && pair.up())
-            .setValue(PAIR_REVERSED, pair != null && pair.reversed())
-            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, state, facing.getCounterClockWise()))
-            .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, state, facing.getClockWise()));
-        return applyStairVariant(level, pos, updated);
+            .setValue(PAIR_REVERSED, pair != null && pair.reversed());
+        updated = applyStairVariant(level, pos, updated);
+        Direction facing = updated.getValue(FACING);
+        return updated
+            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, updated, facing.getCounterClockWise()))
+            .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, updated, facing.getClockWise()));
     }
 
     private void refreshGarlandNeighborsAroundSupports(Level level, BlockPos pos, BlockState state) {
@@ -342,12 +352,82 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
+        Direction facing = state.getValue(FACING);
+        boolean ownEndpointAtStart = isStartEndpoint(facing, cornerDirection);
+        EndpointYBounds ownBounds = getEndpointYBounds(state, ownEndpointAtStart);
+        double ownEndpointTop = pos.getY() * MODEL_PIXELS_PER_BLOCK + ownBounds.maxY();
+
         BlockPos supportPos = getSupportPos(pos, state);
-        BlockPos diagonalGarlandPos = supportPos.relative(cornerDirection);
-        BlockState diagonalGarlandState = level.getBlockState(diagonalGarlandPos);
-        Direction neighborFacing = getMatchingFacing(diagonalGarlandState, cornerDirection);
-        return neighborFacing != null
-            && getSupportPos(diagonalGarlandPos, neighborFacing).equals(supportPos);
+        for (int verticalOffset = 0; verticalOffset <= 1; verticalOffset++) {
+            BlockPos neighborPos = supportPos.relative(cornerDirection).above(verticalOffset);
+            BlockState neighborState = level.getBlockState(neighborPos);
+            Direction neighborFacing = getMatchingFacing(neighborState, cornerDirection);
+            if (neighborFacing == null) continue;
+
+            BlockPos neighborSupport = getSupportPos(neighborPos, neighborFacing);
+            if (neighborSupport.getX() != supportPos.getX()
+                || neighborSupport.getZ() != supportPos.getZ()) continue;
+
+            boolean neighborEndpointAtStart = isStartEndpoint(neighborFacing, facing);
+            EndpointYBounds neighborBounds = getEndpointYBounds(neighborState, neighborEndpointAtStart);
+            double neighborEndpointBottom = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.minY();
+            double neighborEndpointTop = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.maxY();
+
+            if (ownEndpointTop > neighborEndpointTop + CORNER_HEIGHT_EPSILON) continue;
+            if (neighborEndpointBottom > ownEndpointTop + CORNER_HEIGHT_EPSILON) continue;
+            if (Math.abs(ownEndpointTop - neighborEndpointTop) <= CORNER_HEIGHT_EPSILON
+                && !isCanonicalCornerOwner(pos, neighborPos)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isStartEndpoint(Direction facing, Direction sideDirection) {
+        return sideDirection == facing.getCounterClockWise();
+    }
+
+    private static boolean isCanonicalCornerOwner(BlockPos currentPos, BlockPos otherPos) {
+        if (currentPos.getY() != otherPos.getY()) return currentPos.getY() < otherPos.getY();
+        if (currentPos.getX() != otherPos.getX()) return currentPos.getX() < otherPos.getX();
+        return currentPos.getZ() < otherPos.getZ();
+    }
+
+    private static EndpointYBounds getEndpointYBounds(BlockState state, boolean atStart) {
+        int mode = state.getValue(MODE);
+        if (mode == MODE_AUTO) {
+            if (state.getValue(DIAGONAL_PAIR)) {
+                return selectEndpointBounds(STYPENKA2_START_BOUNDS, STYPENKA2_END_BOUNDS,
+                    atStart, state.getValue(PAIR_REVERSED));
+            }
+            if (state.getValue(STAIR_SIDE)) {
+                return selectEndpointBounds(STAIR_START_BOUNDS, STAIR_END_BOUNDS,
+                    atStart, state.getValue(STAIR_REVERSED));
+            }
+            if (state.getValue(SLAB_SUPPORT)) return offsetEndpointBounds(atStart, 8.0D);
+            if (state.getValue(TRAPDOOR_SUPPORT)) return offsetEndpointBounds(atStart, 13.0D);
+            return atStart ? MAIN_START_BOUNDS : MAIN_END_BOUNDS;
+        }
+
+        return switch (mode) {
+            case MODE_OFFSET_8 -> offsetEndpointBounds(atStart, 8.0D);
+            case MODE_OFFSET_13 -> offsetEndpointBounds(atStart, 13.0D);
+            case MODE_STAIR -> atStart ? STAIR_START_BOUNDS : STAIR_END_BOUNDS;
+            case MODE_STAIR_REVERSED -> atStart ? STAIR_END_BOUNDS : STAIR_START_BOUNDS;
+            case MODE_STYPENKA2 -> atStart ? STYPENKA2_START_BOUNDS : STYPENKA2_END_BOUNDS;
+            case MODE_STYPENKA2_REVERSED -> atStart ? STYPENKA2_END_BOUNDS : STYPENKA2_START_BOUNDS;
+            default -> atStart ? MAIN_START_BOUNDS : MAIN_END_BOUNDS;
+        };
+    }
+
+    private static EndpointYBounds selectEndpointBounds(EndpointYBounds start, EndpointYBounds end,
+                                                          boolean atStart, boolean reversed) {
+        boolean selectedStart = reversed ? !atStart : atStart;
+        return selectedStart ? start : end;
+    }
+
+    private static EndpointYBounds offsetEndpointBounds(boolean atStart, double pixels) {
+        EndpointYBounds bounds = atStart ? MAIN_START_BOUNDS : MAIN_END_BOUNDS;
+        return new EndpointYBounds(bounds.minY() - pixels, bounds.maxY() - pixels);
     }
 
     private static BlockPos getSupportPos(BlockPos pos, BlockState state) {
@@ -444,6 +524,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private record PairVariant(boolean up, boolean reversed) {
+    }
+
+    private record EndpointYBounds(double minY, double maxY) {
     }
 
     private enum StairVariant { NONE, NORMAL, REVERSED }

@@ -437,6 +437,27 @@ def validate(args):
             }, "Garland blockstate must overlay the correct vanilla snow model at all eight layer heights")
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
+    corner_multipart = garland_blockstate.get("multipart", [])
+    for facing in ("east", "south", "west", "north"):
+        for corner_property in ("outer_corner", "outer_corner_reversed"):
+            auto_corner = next((entry for entry in corner_multipart
+                                if entry.get("when", {}).get("facing") == facing
+                                and entry.get("when", {}).get("mode") == "0"
+                                and entry.get("when", {}).get("slab_support") == "false"
+                                and entry.get("when", {}).get("trapdoor_support") == "false"
+                                and entry.get("when", {}).get(corner_property) == "true"
+                                and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/christmas_garland_outer_corner"), None)
+            require(auto_corner is not None
+                    and "stair_side" not in auto_corner["when"]
+                    and "diagonal_pair" not in auto_corner["when"],
+                    f"Automatic {corner_property} overlay must also cover stypenka/stypenka2 models")
+            for mode in ("5", "6", "7", "8", "9"):
+                require(any(entry.get("when", {}).get("facing") == facing
+                            and entry.get("when", {}).get("mode") == mode
+                            and entry.get("when", {}).get(corner_property) == "true"
+                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/christmas_garland_outer_corner"
+                            for entry in corner_multipart),
+                        f"Corner overlay {corner_property} is missing for garland mode {mode}")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
@@ -586,7 +607,7 @@ def validate(args):
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source
-            and "refreshDiagonalNeighbors(" in garland_block_source
+            and "refreshGarlandNeighborsAroundSupports(" in garland_block_source
             and "MODE_STYPENKA2_REVERSED" in garland_block_source
             and "MODE_OFFSET_8" in garland_block_source
             and "MODE_OFFSET_13" in garland_block_source
@@ -663,15 +684,16 @@ def validate(args):
             and "setValue(FACING, facing)" in garland_block_source
             and "facing.getCounterClockWise()" in garland_block_source
             and "diagonalGarlandPos" in garland_block_source
-            and "diagonalGarlandState.is(this)" in garland_block_source
+            and "getMatchingFacing(diagonalGarlandState, cornerDirection)" in garland_block_source
             and "supportState.isAir()" not in garland_block_source.split("private boolean hasOuterCorner", 1)[1].split("private static BlockPos getSupportPos", 1)[0]
-            and "diagonalGarlandState.getValue(FACING) == cornerDirection" in garland_block_source
-            and "getSupportPos(diagonalGarlandPos, diagonalGarlandState).equals(supportPos)" in garland_block_source
+            and "getSupportPos(diagonalGarlandPos, neighborFacing).equals(supportPos)" in garland_block_source
+            and "getMountFacings(state)" in garland_block_source
             and "isFaceSturdy" not in garland_block_source
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
             and "updateSupportNeighbors(level, pos, state)" in garland_block_source
-            and "getSupportPos(pos, facing.getClockWise())" in garland_block_source
+            and "refreshGarlandNeighborsAroundSupports(level, pos, state)" in garland_block_source
+            and "for (Direction mountFacing : getMountFacings(state))" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,
             "Wall-garland must be freely placeable with a horizontal orientation based on the player's facing direction")
@@ -1242,8 +1264,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.33.jar",
-                "Built JAR does not use the christmas-collection 2.0.33 release artifact name")
+        require(jar.name == "christmas-collection-2.0.34.jar",
+                "Built JAR does not use the christmas-collection 2.0.34 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

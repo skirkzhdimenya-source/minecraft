@@ -588,16 +588,21 @@ def make_garland_blockstate():
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
-        corners = [
-            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "true"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "false", "trapdoor_support": "true"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "stair_side": "false", "slab_support": "false", "trapdoor_support": "false"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+        corner_variants = [
+            ({"mode": "0", "slab_support": "true"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "0", "slab_support": "false", "trapdoor_support": "true"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
+            ({"mode": "0", "slab_support": "false", "trapdoor_support": "false"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "1"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "2"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
             ({"mode": "3"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
             ({"mode": "4"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "5"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "6"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "7"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "8"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "9"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
         ]
-        for when, normal, reversed_model in corners:
+        for when, normal, reversed_model in corner_variants:
             multipart.extend([
                 {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
                 {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},

@@ -198,6 +198,13 @@ def validate(args):
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
+    for lily_model_name in ("floe", "floe_2"):
+        lily_model_path = assets / MOD_ID / "models/block/lily_pad" / f"{lily_model_name}.json"
+        lily_model = json_file(lily_model_path)
+        require("minecraft:block/packed_ice" in lily_model.get("textures", {}).values()
+                and "block/packed_ice" not in lily_model.get("textures", {}).values(),
+                f"Christmas lily-pad model must reference the vanilla packed-ice texture explicitly: {lily_model_name}")
+
     tree_replacement_source = (java / "TreeFoliageReplacement.java").read_text(encoding="utf-8")
     tree_decorator_mixin_path = java / "mixin/TreeDecoratorContextMixin.java"
     tree_decorator_mixin_source = tree_decorator_mixin_path.read_text(encoding="utf-8")
@@ -929,6 +936,11 @@ def check_jar(args):
         require("DataComponents.EQUIPPABLE" in item_cloner_source
                 and "DataComponents.GLIDER" in item_cloner_source,
                 "Built mod source does not assign elytra equip/glider components")
+        for lily_model_name in ("floe", "floe_2"):
+            lily_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/lily_pad/{lily_model_name}.json"))
+            require("minecraft:block/packed_ice" in lily_model.get("textures", {}).values()
+                    and "block/packed_ice" not in lily_model.get("textures", {}).values(),
+                    f"Built JAR lily-pad model has an unqualified packed-ice texture: {lily_model_name}")
         for item_id, expected_model in (
             ("bookshelf", f"{MOD_ID}:block/bookshelf/bookshelf"),
             ("lily_pad", f"{MOD_ID}:block/lily_pad/floe_2"),

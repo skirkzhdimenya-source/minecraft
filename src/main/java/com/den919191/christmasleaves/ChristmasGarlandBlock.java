@@ -137,7 +137,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             return StairVariant.NONE;
         }
 
-        Direction stairDownhill = supportState.getValue(StairBlock.FACING);
+        Direction stairDownhill = supportState.getValue(StairBlock.FACING).getOpposite();
         Direction garlandFacing = state.getValue(FACING);
         if (stairDownhill == garlandFacing.getClockWise()) return StairVariant.NORMAL;
         if (stairDownhill == garlandFacing.getCounterClockWise()) return StairVariant.REVERSED;

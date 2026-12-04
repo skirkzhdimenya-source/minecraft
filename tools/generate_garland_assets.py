@@ -25,6 +25,8 @@ CORNER_OFFSET_8_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_8"
 CORNER_OFFSET_8_REVERSED_MODEL_ID = f"{CORNER_OFFSET_8_MODEL_ID}_reversed"
 CORNER_OFFSET_13_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_13"
 CORNER_OFFSET_13_REVERSED_MODEL_ID = f"{CORNER_OFFSET_13_MODEL_ID}_reversed"
+CORNER_OFFSET_15_75_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_15_75"
+CORNER_OFFSET_15_75_REVERSED_MODEL_ID = f"{CORNER_OFFSET_15_75_MODEL_ID}_reversed"
 BASE_TEXTURE_NAME = "texture"
 LABPBR_TEXTURE_NAME = "texture_s.png"
 
@@ -589,17 +591,37 @@ def make_garland_blockstate():
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         corner_variants = [
-            ({"mode": "0", "slab_support": "true"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
-            ({"mode": "0", "slab_support": "false", "trapdoor_support": "true"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
-            ({"mode": "0", "slab_support": "false", "trapdoor_support": "false"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false",
+              "trapdoor_support": "false", "pair_reversed": "false"},
+             CORNER_BLOCK_ID, CORNER_OFFSET_15_75_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false",
+              "trapdoor_support": "false", "pair_reversed": "true"},
+             CORNER_OFFSET_15_75_MODEL_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "true"},
+             CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false",
+              "trapdoor_support": "true"},
+             CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false",
+              "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "false"},
+             CORNER_BLOCK_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false",
+              "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "true"},
+             CORNER_OFFSET_8_MODEL_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false",
+              "trapdoor_support": "false", "stair_side": "false", "air_support": "true"},
+             CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false",
+              "trapdoor_support": "false", "stair_side": "false", "air_support": "false"},
+             CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "1"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "2"}, CORNER_OFFSET_8_MODEL_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
             ({"mode": "3"}, CORNER_OFFSET_13_MODEL_ID, CORNER_OFFSET_13_REVERSED_MODEL_ID),
             ({"mode": "4"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
-            ({"mode": "5"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
-            ({"mode": "6"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
-            ({"mode": "7"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
-            ({"mode": "8"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "5"}, CORNER_BLOCK_ID, CORNER_OFFSET_8_REVERSED_MODEL_ID),
+            ({"mode": "6"}, CORNER_OFFSET_8_MODEL_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "7"}, CORNER_BLOCK_ID, CORNER_OFFSET_15_75_REVERSED_MODEL_ID),
+            ({"mode": "8"}, CORNER_OFFSET_15_75_MODEL_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "9"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
         ]
         for when, normal, reversed_model in corner_variants:
@@ -688,6 +710,8 @@ def main():
     corner_offset_8_reversed_model = mirror_corner_model(corner_offset_8_model)
     corner_offset_13_model = offset_model_y(corner_model, 13, "trapdoor-height corner")
     corner_offset_13_reversed_model = mirror_corner_model(corner_offset_13_model)
+    corner_offset_15_75_model = offset_model_y(corner_model, 15.75, "lower stypenka2 endpoint")
+    corner_offset_15_75_reversed_model = mirror_corner_model(corner_offset_15_75_model)
     corner_size = (int(corner_texture.get("width", 0)), int(corner_texture.get("height", 0)))
     if min(corner_size) <= 0:
         raise SystemExit("The outer-corner Blockbench texture has invalid dimensions")
@@ -721,6 +745,8 @@ def main():
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_8_REVERSED_MODEL_ID}.json", corner_offset_8_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_MODEL_ID}.json", corner_offset_13_model)
     write_json(assets / "models" / "block" / f"{CORNER_OFFSET_13_REVERSED_MODEL_ID}.json", corner_offset_13_reversed_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_15_75_MODEL_ID}.json", corner_offset_15_75_model)
+    write_json(assets / "models" / "block" / f"{CORNER_OFFSET_15_75_REVERSED_MODEL_ID}.json", corner_offset_15_75_reversed_model)
     write_json(assets / "blockstates" / f"{BLOCK_ID}.json", make_garland_blockstate())
 
     item_definition = {

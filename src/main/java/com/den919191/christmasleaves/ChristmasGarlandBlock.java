@@ -220,6 +220,15 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
+        BlockState structuralState = updateStructuralState(level, pos, state);
+        Direction facing = structuralState.getValue(FACING);
+        return structuralState
+            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, structuralState, facing.getCounterClockWise()))
+            .setValue(OUTER_CORNER_REVERSED,
+                hasOuterCorner(level, pos, structuralState, facing.getClockWise()));
+    }
+
+    private BlockState updateStructuralState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState supportState = level.getBlockState(getSupportPos(pos, state));
         PairVariant pair = getDiagonalPair(level, pos, state);
         BlockState updated = state
@@ -229,11 +238,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(DIAGONAL_PAIR, pair != null)
             .setValue(PAIR_UP, pair != null && pair.up())
             .setValue(PAIR_REVERSED, pair != null && pair.reversed());
-        updated = applyStairVariant(level, pos, updated);
-        Direction facing = updated.getValue(FACING);
-        return updated
-            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, updated, facing.getCounterClockWise()))
-            .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, updated, facing.getClockWise()));
+        return applyStairVariant(level, pos, updated);
     }
 
     private void refreshGarlandNeighborsAroundSupports(Level level, BlockPos pos, BlockState state) {
@@ -369,7 +374,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                 || neighborSupport.getZ() != supportPos.getZ()) continue;
 
             boolean neighborEndpointAtStart = isStartEndpoint(neighborFacing, facing);
-            EndpointYBounds neighborBounds = getEndpointYBounds(neighborState, neighborEndpointAtStart);
+            BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);
+            EndpointYBounds neighborBounds = getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart);
             double neighborEndpointBottom = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.minY();
             double neighborEndpointTop = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.maxY();
 

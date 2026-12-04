@@ -521,6 +521,12 @@ def validate(args):
             and ".above(verticalOffset)" in endpoint_java_source
             and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in endpoint_java_source,
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
+    require("private BlockState updateStructuralState(" in endpoint_java_source
+            and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
+            and "BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source
+            and "getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart)" in endpoint_java_source
+            and "getEndpointYBounds(neighborState, neighborEndpointAtStart)" not in endpoint_java_source,
+            "Corner endpoint profiles must be recalculated from live structural inputs, not cached neighbor flags")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

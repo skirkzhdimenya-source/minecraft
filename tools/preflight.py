@@ -589,7 +589,11 @@ def validate(args):
             and "useItemOn(" in garland_block_source
             and "itemStack.is(Items.SNOW)" in garland_block_source
             and "itemStack.is(ItemTags.SHOVELS)" in garland_block_source
-            and "Shapes.or(garlandShape, snowShape)" in garland_block_source,
+            and "Shapes.or(garlandShape, snowShape)" in garland_block_source
+            and "case MODE_OFFSET_8 -> MODE_OFFSET_12;" in garland_block_source
+            and "case MODE_OFFSET_12 -> MODE_OFFSET_13;" in garland_block_source
+            and "if (!player.getAbilities().instabuild) itemStack.shrink(1);" in garland_block_source
+            and "if (!player.getAbilities().instabuild) itemStack.hurtAndBreak(1, player, hand);" in garland_block_source,
             "Garland must expose all manual model variants, mirrored directions and same-height slab-pair updates")
 
     stair_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")

@@ -788,6 +788,7 @@ def validate(args):
 def check_jar(args):
     jar = (ROOT / args.jar).resolve()
     require(jar.is_file(), f"Built JAR not found: {jar}")
+        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
     with zipfile.ZipFile(jar) as archive:
         bad = archive.testzip()
         require(bad is None, f"Corrupt JAR entry: {bad}")
@@ -853,7 +854,6 @@ def check_jar(args):
             for language in ("en_us", "ru_ru")
         }
         name_maps = runpy.run_path(str(ROOT / "tools/set_christmas_names.py"))
-        blocks_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ModBlocks.java").read_text(encoding="utf-8")
         for language, name_index in (("en_us", 0), ("ru_ru", 1)):
             lang = language_docs[language]
             expected_garland_name = (

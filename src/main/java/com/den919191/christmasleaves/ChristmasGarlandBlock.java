@@ -41,6 +41,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty AIR_SUPPORT = BooleanProperty.create("air_support");
     public static final BooleanProperty SLAB_SUPPORT = BooleanProperty.create("slab_support");
     public static final BooleanProperty BOTTOM_SLAB_SUPPORT = BooleanProperty.create("bottom_slab_support");
+    public static final BooleanProperty LOWERED_SUPPORT = BooleanProperty.create("lowered_support");
     public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
@@ -81,6 +82,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(AIR_SUPPORT, false)
             .setValue(SLAB_SUPPORT, false)
             .setValue(BOTTOM_SLAB_SUPPORT, false)
+            .setValue(LOWERED_SUPPORT, false)
             .setValue(DIAGONAL_PAIR, false)
             .setValue(PAIR_UP, false)
             .setValue(PAIR_REVERSED, false)
@@ -90,7 +92,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
-            AIR_SUPPORT, SLAB_SUPPORT, BOTTOM_SLAB_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
+            AIR_SUPPORT, SLAB_SUPPORT, BOTTOM_SLAB_SUPPORT, LOWERED_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE);
     }
 
     @Override
@@ -167,6 +169,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(AIR_SUPPORT, supportState.isAir())
             .setValue(SLAB_SUPPORT, isHalfSlab(supportState))
             .setValue(BOTTOM_SLAB_SUPPORT, isBottomSlab(supportState))
+            .setValue(LOWERED_SUPPORT, isBottomSlab(supportState) || isDownhillFrontStair(supportState, state))
             .setValue(DIAGONAL_PAIR, pair != null)
             .setValue(PAIR_UP, pair != null && pair.up())
             .setValue(PAIR_REVERSED, pair != null && pair.reversed())
@@ -231,6 +234,13 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private static boolean isBottomSlab(BlockState state) {
         return state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM;
+    }
+
+    private static boolean isDownhillFrontStair(BlockState supportState, BlockState garlandState) {
+        return supportState.getBlock() instanceof StairBlock
+            && supportState.getValue(StairBlock.HALF) == Half.BOTTOM
+            && supportState.getValue(StairBlock.SHAPE) == StairsShape.STRAIGHT
+            && supportState.getValue(StairBlock.FACING).getOpposite() == garlandState.getValue(FACING);
     }
 
     private PairVariant getDiagonalPair(LevelReader level, BlockPos pos, BlockState state) {

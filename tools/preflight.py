@@ -439,14 +439,18 @@ def validate(args):
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
     corner_multipart = garland_blockstate.get("multipart", [])
     for facing in ("east", "south", "west", "north"):
-        for corner_property in ("outer_corner", "outer_corner_reversed"):
+        for corner_property, corner_model in (
+            ("outer_corner", "christmas_garland_outer_corner"),
+            ("outer_corner_reversed", "christmas_garland_outer_corner_reversed"),
+        ):
+            expected_corner_model = f"{MOD_ID}:block/{corner_model}"
             auto_corner = next((entry for entry in corner_multipart
                                 if entry.get("when", {}).get("facing") == facing
                                 and entry.get("when", {}).get("mode") == "0"
                                 and entry.get("when", {}).get("slab_support") == "false"
                                 and entry.get("when", {}).get("trapdoor_support") == "false"
                                 and entry.get("when", {}).get(corner_property) == "true"
-                                and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/christmas_garland_outer_corner"), None)
+                                and entry.get("apply", {}).get("model") == expected_corner_model), None)
             require(auto_corner is not None
                     and "stair_side" not in auto_corner["when"]
                     and "diagonal_pair" not in auto_corner["when"],
@@ -455,7 +459,7 @@ def validate(args):
                 require(any(entry.get("when", {}).get("facing") == facing
                             and entry.get("when", {}).get("mode") == mode
                             and entry.get("when", {}).get(corner_property) == "true"
-                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/christmas_garland_outer_corner"
+                            and entry.get("apply", {}).get("model") == expected_corner_model
                             for entry in corner_multipart),
                         f"Corner overlay {corner_property} is missing for garland mode {mode}")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")

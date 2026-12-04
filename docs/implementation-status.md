@@ -271,10 +271,12 @@
 - [ ] `minecraft:chest_minecart` → `christmas_leaves:christmas_chest_minecart`
 - [ ] `minecraft:cocoa_beans` → `christmas_leaves:christmas_cocoa_beans`
   Это единственный предмет какао: он же размещает блок `christmas_leaves:christmas_cocoa` и выпадает из его растения. Отдельного предмета `christmas_cocoa` нет.
-- [ ] `minecraft:cookie` → `christmas_leaves:christmas_cookie`
+- [ ] `minecraft:cookie` → `christmas_leaves:christmas_cookie` — в 2.0.25 добавлены ванильные компоненты еды (2 голода, 0.1 насыщения).
 - [ ] `minecraft:magma_cream` → `christmas_leaves:christmas_magma_cream`
 - [ ] `minecraft:slime_ball` → `christmas_leaves:christmas_slime_ball`
 - [ ] `minecraft:slime_spawn_egg` → `christmas_leaves:christmas_slime_spawn_egg`
+
+- [ ] Рецепт блока рождественской слизи из 9 рождественских сгустков слизи (3×3) добавлен в генератор; проверить крафт в игре.
 
 ## 3. Дополнительные реализации и ресурсы
 

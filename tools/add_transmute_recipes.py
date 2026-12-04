@@ -130,6 +130,18 @@ def main():
         )
         written += 2
 
+    slime_block_recipe = {
+        "type": "minecraft:crafting_shaped",
+        "category": "building",
+        "pattern": ["SSS", "SSS", "SSS"],
+        "key": {"S": {"item": f"{MOD_ID}:christmas_slime_ball"}},
+        "result": {"id": f"{MOD_ID}:christmas_slime_block", "count": 1},
+    }
+    (recipe_dir / "christmas_slime_block_from_balls.json").write_text(
+        json.dumps(slime_block_recipe, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+
     unique_block_items = len(block_ids) - len(BLOCKS_WITHOUT_STANDALONE_ITEM)
     unique_standalone_items = len(item_ids) - len(ITEMS_SHARED_WITH_BLOCKS)
     expected = (unique_block_items + unique_standalone_items) * 2

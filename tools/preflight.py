@@ -134,6 +134,16 @@ def transmute_recipe_specs(block_ids, item_ids):
     return specs
 
 
+def christmas_slime_block_recipe():
+    return {
+        "type": "minecraft:crafting_shaped",
+        "category": "building",
+        "pattern": ["SSS", "SSS", "SSS"],
+        "key": {"S": {"item": f"{MOD_ID}:christmas_slime_ball"}},
+        "result": {"id": f"{MOD_ID}:christmas_slime_block", "count": 1},
+    }
+
+
 def nested(value):
     if isinstance(value, dict):
         yield value
@@ -656,6 +666,10 @@ def validate(args):
         require(actual_recipe == expected_recipe,
                 f"Incorrect one-to-one transmutation recipe: {filename}")
 
+    slime_block_recipe_path = transmute_recipe_dir / "christmas_slime_block_from_balls.json"
+    require(json_file(slime_block_recipe_path) == christmas_slime_block_recipe(),
+            "Christmas slime balls must craft into the Christmas slime block using a 3x3 recipe")
+
     axe_tag_path = data / "minecraft/tags/block/mineable/axe.json"
     pickaxe_tag_path = data / "minecraft/tags/block/mineable/pickaxe.json"
     axe_tag = json_file(axe_tag_path)
@@ -793,6 +807,9 @@ def check_jar(args):
             require(packaged == expected_recipe,
                     f"Built JAR has an invalid one-to-one transmutation recipe: {filename}")
 
+        slime_block_recipe_path = f"data/{MOD_ID}/recipe/christmas_slime_block_from_balls.json"
+        require(json.loads(archive.read(slime_block_recipe_path)) == christmas_slime_block_recipe(),
+                "Built JAR is missing the 3x3 Christmas slime-ball to Christmas slime-block recipe")
         meta = json.loads(archive.read("fabric.mod.json"))
         require(meta.get("id") == MOD_ID, "Built JAR has the wrong Fabric mod ID")
         require(meta.get("name") == "Christmas Collection", "Built JAR has the wrong display name")
@@ -904,6 +921,11 @@ def check_jar(args):
         item_cloner_source = (
             ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
         ).read_text(encoding="utf-8")
+        require('if (path.equals("cookie"))' in item_cloner_source
+                and "properties.food(new FoodProperties.Builder())" in item_cloner_source
+                and ".nutrition(2)" in item_cloner_source
+                and ".saturationModifier(0.1F)" in item_cloner_source,
+                "Christmas cookie must preserve vanilla food nutrition and saturation")
         require("DataComponents.EQUIPPABLE" in item_cloner_source
                 and "DataComponents.GLIDER" in item_cloner_source,
                 "Built mod source does not assign elytra equip/glider components")

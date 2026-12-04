@@ -7,6 +7,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
@@ -30,6 +31,12 @@ public final class ItemCloner {
             || path.equals("chest_minecart")
             || path.endsWith("shulker_box")) {
             properties.stacksTo(1);
+        }
+        if (path.equals("cookie")) {
+            properties.food(new FoodProperties.Builder()
+                .nutrition(2)
+                .saturationModifier(0.1F)
+                .build());
         }
         if (path.equals("elytra")) {
             ResourceKey<EquipmentAsset> equipmentAsset = ResourceKey.create(

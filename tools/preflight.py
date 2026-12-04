@@ -370,6 +370,17 @@ def validate(args):
         garland_model_path, garland_texture_path, garland_specular_texture_path,
         assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
+        assets / MOD_ID / "models/block/christmas_garland_air.json",
+        *[assets / MOD_ID / "models/block" / f"christmas_garland_stypenka2{suffix}.json"
+          for suffix in ("", "_reversed", "_up", "_up_reversed")],
+        assets / MOD_ID / "textures/block/christmas_garland_air.png",
+        assets / MOD_ID / "textures/block/christmas_garland_air_s.png",
+        assets / MOD_ID / "textures/block/christmas_garland_stypenka2.png",
+        assets / MOD_ID / "textures/block/christmas_garland_stypenka2_s.png",
+        assets / MOD_ID / "textures/particle/garland_wire.png",
+        assets / MOD_ID / "textures/particle/garland_bulb.png",
+        assets / MOD_ID / "particles/garland_wire.json",
+        assets / MOD_ID / "particles/garland_bulb.json",
         assets / MOD_ID / "textures/block/christmas_garland_stypenka.png",
         assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png",
         garland_corner_model_path, garland_corner_texture_path,
@@ -459,6 +470,63 @@ def validate(args):
     require((assets / MOD_ID / "textures/block/christmas_garland_stypenka.png").read_bytes() == stair_base_png
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
             "Stair-side garland textures differ from the original stypenka Blockbench PNG bytes")
+    air_project = json_file(ROOT / "garlandinair.bbmodel")
+    air_model, air_base_texture, air_labpbr_texture = garland_generator["convert_auxiliary_model"](
+        air_project, "garlandinair", ["texture", "texture_s.png"], 70, 46,
+        (-1, 2, 2.75, 16, 0, 16), "christmas_leaves:block/christmas_garland_air"
+    )
+    air_model_path = assets / MOD_ID / "models/block/christmas_garland_air.json"
+    require(json_file(air_model_path) == air_model,
+            "Air-supported garland model differs from garlandinair.bbmodel")
+    require((assets / MOD_ID / "textures/block/christmas_garland_air.png").read_bytes()
+                == garland_generator["texture_bytes"](air_base_texture, "garlandinair base", (128, 128))
+            and (assets / MOD_ID / "textures/block/christmas_garland_air_s.png").read_bytes()
+                == garland_generator["texture_bytes"](air_labpbr_texture, "garlandinair LabPBR", (128, 128)),
+            "Air-supported garland textures differ from garlandinair.bbmodel")
+
+    stair2_project = json_file(ROOT / "stypenka2.bbmodel")
+    stair2_model, stair2_base_texture, stair2_labpbr_texture = garland_generator["convert_auxiliary_model"](
+        stair2_project, "stypenka2", ["texture", "texture"], 85, 37,
+        (0, 2, -10, 16, 0, 16), "christmas_leaves:block/christmas_garland_stypenka2"
+    )
+    stair2_models = {
+        "christmas_garland_stypenka2": stair2_model,
+        "christmas_garland_stypenka2_reversed": garland_generator["reverse_stair_model"](stair2_model),
+        "christmas_garland_stypenka2_up": garland_generator["mirror_model_y"](stair2_model),
+    }
+    stair2_models["christmas_garland_stypenka2_up_reversed"] = garland_generator["reverse_stair_model"](
+        stair2_models["christmas_garland_stypenka2_up"]
+    )
+    for model_name, expected_model in stair2_models.items():
+        require(json_file(assets / MOD_ID / "models/block" / f"{model_name}.json") == expected_model,
+                f"Diagonal-pair model differs from the stypenka2 source transformation: {model_name}")
+    require((assets / MOD_ID / "textures/block/christmas_garland_stypenka2.png").read_bytes()
+                == garland_generator["texture_bytes"](stair2_base_texture, "stypenka2 base", (128, 128))
+            and (assets / MOD_ID / "textures/block/christmas_garland_stypenka2_s.png").read_bytes()
+                == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
+            "stypenka2 base and LabPBR textures differ from their Blockbench source")
+
+    particle_source_texture = blockbench_project["textures"][0]
+    wire_particle = assets / MOD_ID / "textures/particle/garland_wire.png"
+    bulb_particle = assets / MOD_ID / "textures/particle/garland_bulb.png"
+    require(wire_particle.read_bytes() == garland_generator["crop_particle_texture"](
+                particle_source_texture, (0, 0, 64, 4))
+            and bulb_particle.read_bytes() == garland_generator["crop_particle_texture"](
+                particle_source_texture, (84, 24, 88, 28)),
+            "Garland wire and bulb particle sprites differ from the original garland texture regions")
+    require(json_file(assets / MOD_ID / "particles/garland_wire.json")
+                == {"textures": [f"{MOD_ID}:particle/garland_wire"]}
+            and json_file(assets / MOD_ID / "particles/garland_bulb.json")
+                == {"textures": [f"{MOD_ID}:particle/garland_bulb"]},
+            "Garland particle definitions do not reference their individual sprites")
+
+    require('IntegerProperty.create("mode", 0, 3)' in garland_block_source
+            and "useWithoutItem(" in garland_block_source
+            and "getDiagonalPair(" in garland_block_source
+            and "refreshDiagonalNeighbors(" in garland_block_source
+            and "MODE_STYPENKA2" in garland_block_source,
+            "Garland must expose empty-hand mode switching and recalculate both sides of a diagonal pair")
+
     stair_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     require('BooleanProperty.create("stair_side")' in stair_block_source
             and 'BooleanProperty.create("stair_reversed")' in stair_block_source
@@ -893,6 +961,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/ChristmasPottedFlowerBlock.class",
             "com/den919191/christmasleaves/ModPottedFlowers.class",
             "com/den919191/christmasleaves/ChristmasGarlandBlock.class",
+            "com/den919191/christmasleaves/ModGarlandParticles.class",
             "com/den919191/christmasleaves/ChristmasBeaconRenderer.class",
             "com/den919191/christmasleaves/ModBoatEntities.class",
             "com/den919191/christmasleaves/ChristmasBoatRenderers.class",
@@ -906,6 +975,17 @@ def check_jar(args):
             "com/den919191/christmasleaves/ModGarland.class",
             f"assets/{MOD_ID}/blockstates/christmas_garland.json",
             f"assets/{MOD_ID}/models/block/christmas_garland.json",
+            f"assets/{MOD_ID}/models/block/christmas_garland_air.json",
+            *[f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2{suffix}.json"
+              for suffix in ("", "_reversed", "_up", "_up_reversed")],
+            f"assets/{MOD_ID}/textures/block/christmas_garland_air.png",
+            f"assets/{MOD_ID}/textures/block/christmas_garland_air_s.png",
+            f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka2.png",
+            f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka2_s.png",
+            f"assets/{MOD_ID}/textures/particle/garland_wire.png",
+            f"assets/{MOD_ID}/textures/particle/garland_bulb.png",
+            f"assets/{MOD_ID}/particles/garland_wire.json",
+            f"assets/{MOD_ID}/particles/garland_bulb.json",
             f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json",
             f"assets/{MOD_ID}/textures/block/christmas_garland.png",
             f"assets/{MOD_ID}/textures/block/christmas_garland_outer_corner.png",

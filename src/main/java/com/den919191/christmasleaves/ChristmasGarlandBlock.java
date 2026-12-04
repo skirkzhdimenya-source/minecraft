@@ -27,6 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty OUTER_CORNER = BooleanProperty.create("outer_corner");
+    public static final BooleanProperty OUTER_CORNER_REVERSED = BooleanProperty.create("outer_corner_reversed");
     public static final BooleanProperty STAIR_SIDE = BooleanProperty.create("stair_side");
     public static final BooleanProperty STAIR_REVERSED = BooleanProperty.create("stair_reversed");
 
@@ -48,13 +49,14 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         this.registerDefaultState(this.stateDefinition.any()
             .setValue(FACING, Direction.NORTH)
             .setValue(OUTER_CORNER, false)
+            .setValue(OUTER_CORNER_REVERSED, false)
             .setValue(STAIR_SIDE, false)
             .setValue(STAIR_REVERSED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OUTER_CORNER, STAIR_SIDE, STAIR_REVERSED);
+        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED);
     }
 
     @Override
@@ -117,7 +119,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
-        BlockState updated = state.setValue(OUTER_CORNER, hasOuterCorner(level, pos, state));
+        Direction facing = state.getValue(FACING);
+        BlockState updated = state
+            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, state, facing.getCounterClockWise()))
+            .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, state, facing.getClockWise()));
         return applyStairVariant(level, pos, updated);
     }
 
@@ -144,9 +149,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         return StairVariant.NONE;
     }
 
-    private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state) {
-        Direction facing = state.getValue(FACING);
-        Direction cornerDirection = facing.getCounterClockWise();
+    private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
         BlockPos supportPos = getSupportPos(pos, state);
         BlockState supportState = level.getBlockState(supportPos);
         BlockPos diagonalGarlandPos = supportPos.relative(cornerDirection);

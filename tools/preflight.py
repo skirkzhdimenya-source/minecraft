@@ -204,6 +204,7 @@ def validate(args):
         assets / MOD_ID / "textures/block/christmas_garland_stypenka.png",
         assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png",
         garland_corner_model_path, garland_corner_texture_path,
+        assets / MOD_ID / "models/block/christmas_garland_outer_corner_reversed.json",
         garland_blockstate_path, garland_item_path, garland_loot_path,
     ):
         require(required_path.is_file(),
@@ -253,6 +254,9 @@ def validate(args):
                 "particle": "#0",
             },
             "Outer-corner overlay must use its own texture and particle texture")
+    corner_reversed_model = json_file(assets / MOD_ID / "models/block/christmas_garland_outer_corner_reversed.json")
+    require(corner_reversed_model == garland_generator["mirror_corner_model"](corner_model),
+            "Reversed garland corner model must mirror the Blockbench overlay to the opposite side")
     corner_texture_bytes = garland_corner_texture_path.read_bytes()
     require(len(corner_texture_bytes) >= 24
             and corner_texture_bytes[:8] == bytes.fromhex("89504e470d0a1a0a")
@@ -957,6 +961,10 @@ def check_jar(args):
                 and "supportState.getValue(StairBlock.FACING).getOpposite()" in stair_block_source,
                 "Built mod source does not select the downhill stair-side garland state from bottom straight stairs")
         corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
+        expected_corner_reversed = garland_generator["mirror_corner_model"](corner_model)
+        corner_reversed_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_reversed.json"))
+        require(corner_reversed_model == expected_corner_reversed,
+                "Built JAR reversed garland corner model does not mirror the Blockbench overlay")
         require(len(corner_model.get("elements", [])) == 1
                 and corner_model["elements"][0].get("from") == [0, 15, -1]
                 and corner_model["elements"][0].get("to") == [1, 16, 0]

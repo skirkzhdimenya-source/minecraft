@@ -12,7 +12,7 @@ This document tracks pack targets whose appearance or behavior is not covered by
 - Five shared 4×4 UV islands on the LabPBR map describe the lamp faces; the same authored map is packed as `christmas_garland_s.png` alongside `christmas_garland.png`.
 - The model is anchored at the thin X edge (bounds `X=0..2`, `Z=0..16`). Four horizontal-facing blockstate variants rotate that edge so it stays on the side opposite the player's horizontal facing direction.
 - The block is freely placeable in any normal block-placement position, without requiring a supporting block. Clicking a floor or ceiling still places an upright model; it does not pitch the model vertically. It emits world light level 15.
-- Corner/junction-specific geometry is deferred for a future model variant.
+- The outer-corner overlay has mirrored left/right variants and is selected when a neighboring garland shares the same support block on either horizontal side.
 - `stypenka.bbmodel` adds a second geometry for the side of a straight lower stair. It is generated as two mirrored downhill directions and selected by blockstate properties on the same `christmas_garland` block when the support block is a bottom-half straight `StairBlock`; no additional block or item is registered. Inner/outer corner stairs and upside-down stairs keep the ordinary garland model because their side profiles do not match the supplied geometry.
 - Client-side orientation, stair-side detection, chain placement, LabPBR emission and lighting still require in-game confirmation.
 

@@ -75,7 +75,7 @@ def main():
             raise SystemExit(f"Lily-pad model does not reference its source packed-ice texture: {model_path}")
         for key in ice_texture_keys:
             textures[key] = "minecraft:block/packed_ice"
-        model_path.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        model_path.write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     leaf_litter_model_id = "christmas_leaf_litter"
     leaf_litter_model = item_models / f"{leaf_litter_model_id}.json"

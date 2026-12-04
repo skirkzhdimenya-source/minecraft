@@ -329,6 +329,7 @@ def validate(args):
             and "@Mixin(PistonBaseBlock.class)" in piston_base_mixin_source
             and 'method = "moveBlocks"' in piston_base_mixin_source
             and "Blocks;PISTON_HEAD" in piston_base_mixin_source
+            and "PISTON_HEAD:Lnet/minecraft/world/level/block/Block;" in piston_base_mixin_source
             and "ModBlocks.getChristmasStickyPistonHead()" in piston_base_mixin_source
             and "registerChristmasStickyPistonHead()" in blocks_source,
             "Only the Christmas sticky piston must create its dedicated Christmas head block")

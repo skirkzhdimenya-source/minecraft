@@ -515,11 +515,11 @@ def make_garland_blockstate():
                 result["y"] = rotation
             return result
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "lowered_support": "true"}, LOWERED_8_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "true", "pair_reversed": "false"}, STYPENKA2_UP_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "pair_up": "true", "pair_reversed": "true"}, STYPENKA2_UP_REVERSED_MODEL_ID),
+            ({"mode": "0", "lowered_support": "true"}, LOWERED_8_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "true", "bottom_slab_support": "false"}, BLOCK_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),

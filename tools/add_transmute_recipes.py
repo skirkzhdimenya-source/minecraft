@@ -138,7 +138,7 @@ def main():
         "result": {"id": f"{MOD_ID}:christmas_slime_block", "count": 1},
     }
     (recipe_dir / "christmas_slime_block_from_balls.json").write_text(
-        json.dumps(slime_block_recipe, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(slime_block_recipe, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 

@@ -922,7 +922,7 @@ def check_jar(args):
             ROOT / "src/main/java/com/den919191/christmasleaves/ItemCloner.java"
         ).read_text(encoding="utf-8")
         require('if (path.equals("cookie"))' in item_cloner_source
-                and "properties.food(new FoodProperties.Builder())" in item_cloner_source
+                and "properties.food(new FoodProperties.Builder()" in item_cloner_source
                 and ".nutrition(2)" in item_cloner_source
                 and ".saturationModifier(0.1F)" in item_cloner_source,
                 "Christmas cookie must preserve vanilla food nutrition and saturation")

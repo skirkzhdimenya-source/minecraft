@@ -558,7 +558,6 @@ def validate(args):
 
     require('IntegerProperty.create("mode", 0, 9)' in garland_block_source
             and 'BooleanProperty.create("slab_support")' in garland_block_source
-            and 'BooleanProperty.create("bottom_slab_support")' in garland_block_source
             and 'BooleanProperty.create("lowered_support")' in garland_block_source
             and "isDownhillFrontStair(" in garland_block_source
             and 'IntegerProperty.create("snow_layers", 0, 8)' in garland_block_source

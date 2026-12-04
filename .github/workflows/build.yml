@@ -221,7 +221,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: christmas-collection-2.0.29
+          name: christmas-collection-2.0.30
           path: build/libs/christmas-collection-2.0.30.jar
           if-no-files-found: error
 

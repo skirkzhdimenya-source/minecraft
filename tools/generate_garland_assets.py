@@ -617,8 +617,6 @@ def main():
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
-    write_json(assets / "models" / "block" / f"{LOWERED_8_MODEL_ID}.json", lowered_8_model)
-    write_json(assets / "models" / "block" / f"{LOWERED_13_MODEL_ID}.json", lowered_13_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_LOWERED_8_MODEL_ID}.json", corner_lowered_8_model)

@@ -104,7 +104,7 @@ def make_snowman_blockstate():
     snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
     snowman_blockstate_path.parent.mkdir(parents=True, exist_ok=True)
     snowman_blockstate_path.write_text(
-        json.dumps(make_snowman_blockstate(), ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(make_snowman_blockstate(), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 

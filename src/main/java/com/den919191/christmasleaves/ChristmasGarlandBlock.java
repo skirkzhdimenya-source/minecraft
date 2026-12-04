@@ -202,12 +202,13 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         Direction[] sides = {facing.getClockWise(), facing.getCounterClockWise()};
         for (int index = 0; index < sides.length; index++) {
             Direction side = sides[index];
-            boolean reversed = index == 1;
+            boolean neighborAbove = true;
             if (isMatchingGarland(level.getBlockState(pos.relative(side).above()), facing)) {
-                return new PairVariant(true, reversed);
+                return new PairVariant(true, (index == 1) ^ neighborAbove);
             }
+            neighborAbove = false;
             if (isMatchingGarland(level.getBlockState(pos.relative(side).below()), facing)) {
-                return new PairVariant(false, reversed);
+                return new PairVariant(false, (index == 1) ^ neighborAbove);
             }
         }
         return null;
@@ -279,16 +280,21 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private static void sendParticle(ServerLevel level, ServerPlayer player, SimpleParticleType type,
                                      BlockPos pos, RandomSource random) {
+        double relX = random.nextDouble();
+        double relY = random.nextDouble();
+        double relZ = random.nextDouble();
         level.sendParticles(player, type, false, true,
-            pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
-            1, 0.0D, 0.0D, 0.0D, 0.025D);
+            pos.getX() + relX, pos.getY() + relY, pos.getZ() + relZ,
+            0, relX - 0.5D, relY - 0.5D, relZ - 0.5D, 1.0D);
     }
 
     private static void addParticle(Level level, SimpleParticleType type, BlockPos pos, RandomSource random) {
+        double relX = random.nextDouble();
+        double relY = random.nextDouble();
+        double relZ = random.nextDouble();
         level.addParticle(type,
-            pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(), pos.getZ() + random.nextDouble(),
-            (random.nextDouble() - 0.5D) * 0.12D, random.nextDouble() * 0.12D,
-            (random.nextDouble() - 0.5D) * 0.12D);
+            pos.getX() + relX, pos.getY() + relY, pos.getZ() + relZ,
+            relX - 0.5D, relY - 0.5D, relZ - 0.5D);
     }
 
     private record PairVariant(boolean up, boolean reversed) {

@@ -3,7 +3,6 @@ package com.den919191.christmasleaves;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
-import net.minecraft.client.particle.EndRodParticle;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
@@ -28,10 +27,10 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
         ChristmasBoatRenderers.register();
         ChristmasMinecartRenderers.register();
         ParticleProviderRegistry.getInstance().register(
-            ModGarlandParticles.GARLAND_WIRE, EndRodParticle.Provider::new
+            ModGarlandParticles.GARLAND_WIRE, GarlandParticle.Provider::new
         );
         ParticleProviderRegistry.getInstance().register(
-            ModGarlandParticles.GARLAND_BULB, EndRodParticle.Provider::new
+            ModGarlandParticles.GARLAND_BULB, GarlandParticle.Provider::new
         );
     }
 

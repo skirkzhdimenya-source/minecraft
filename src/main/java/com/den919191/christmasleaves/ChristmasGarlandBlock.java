@@ -48,7 +48,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
-    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 9);
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 8);
     public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
     private static final int MODE_AUTO = 0;
@@ -60,7 +60,6 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static final int MODE_STAIR_REVERSED = 6;
     private static final int MODE_STYPENKA2 = 7;
     private static final int MODE_STYPENKA2_REVERSED = 8;
-    private static final int MODE_OFFSET_12 = 9;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -173,8 +172,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         int nextMode = switch (currentMode) {
             case MODE_AUTO -> MODE_DEFAULT;
             case MODE_DEFAULT -> MODE_OFFSET_8;
-            case MODE_OFFSET_8 -> MODE_OFFSET_12;
-            case MODE_OFFSET_12 -> MODE_OFFSET_13;
+            case MODE_OFFSET_8 -> MODE_OFFSET_13;
             case MODE_OFFSET_13 -> MODE_AIR;
             case MODE_AIR -> MODE_STAIR;
             case MODE_STAIR -> MODE_STAIR_REVERSED;

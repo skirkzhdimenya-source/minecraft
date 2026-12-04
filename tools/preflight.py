@@ -292,6 +292,7 @@ def validate(args):
             and "instanceof StairBlock" in stair_block_source
             and "Half.BOTTOM" in stair_block_source
             and "StairsShape.STRAIGHT" in stair_block_source
+            and "supportState.getValue(StairBlock.FACING).getOpposite()" in stair_block_source
             and "getClockWise()" in stair_block_source
             and "getCounterClockWise()" in stair_block_source
             and "EAST_STAIR_SHAPE" in stair_block_source,
@@ -948,8 +949,9 @@ def check_jar(args):
                 and 'BooleanProperty.create("stair_reversed")' in stair_block_source
                 and "instanceof StairBlock" in stair_block_source
                 and "Half.BOTTOM" in stair_block_source
-                and "StairsShape.STRAIGHT" in stair_block_source,
-                "Built mod source does not select the stair-side garland state from bottom straight stairs")
+                and "StairsShape.STRAIGHT" in stair_block_source
+                and "supportState.getValue(StairBlock.FACING).getOpposite()" in stair_block_source,
+                "Built mod source does not select the downhill stair-side garland state from bottom straight stairs")
         corner_model = json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner.json"))
         require(len(corner_model.get("elements", [])) == 1
                 and corner_model["elements"][0].get("from") == [0, 15, -1]

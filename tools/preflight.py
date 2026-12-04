@@ -241,6 +241,9 @@ def validate(args):
                 f"Missing Christmas potted flower overlay model: {flower}")
         loot = json_file(data / MOD_ID / "loot_table/blocks" / f"christmas_potted_{flower}.json")
         loot_items = {node.get("name") for node in nested(loot) if isinstance(node.get("name"), str)}
+        require(all(pool.get("condition") == {"type": "minecraft:survives_explosion"} for pool in loot.get("pools", []))
+                and len(loot.get("pools", [])) == 2,
+                f"Christmas potted flower loot must use two valid survival-conditioned pools: {flower}")
         require({f"{MOD_ID}:christmas_flower_pot", f"{MOD_ID}:christmas_{flower}"}.issubset(loot_items),
                 f"Christmas potted flower loot must return the mug and matching flower: {flower}")
     for design in mug_designs:
@@ -822,6 +825,10 @@ def check_jar(args):
             f"assets/{MOD_ID}/items/christmas_garland.json",
             f"assets/{MOD_ID}/blockstates/christmas_peony.json",
             f"assets/{MOD_ID}/blockstates/christmas_flower_pot.json",
+            *[f"assets/{MOD_ID}/models/block/pot_mugs/{design}.json" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
+            *[f"assets/{MOD_ID}/models/block/potted_flower_overlay/{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
+            *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
+            *[f"data/{MOD_ID}/loot_table/blocks/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/blockstates/christmas_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",

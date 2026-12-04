@@ -62,9 +62,9 @@ def potted_loot(flower):
     return {
         "type": "minecraft:block",
         "pools": [
-            {"rolls": 1.0, "conditions": [{"condition": "minecraft:survives_explosion"}],
+            {"rolls": 1.0, "condition": {"type": "minecraft:survives_explosion"},
              "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:christmas_flower_pot"}]},
-            {"rolls": 1.0, "conditions": [{"condition": "minecraft:survives_explosion"}],
+            {"rolls": 1.0, "condition": {"type": "minecraft:survives_explosion"},
              "entries": [{"type": "minecraft:item", "name": f"{MOD_ID}:christmas_{flower}"}]},
         ],
         "random_sequence": f"{MOD_ID}:blocks/christmas_potted_{flower}",

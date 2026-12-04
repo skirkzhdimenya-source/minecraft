@@ -5,7 +5,7 @@ These rules apply to every future assistant work session in this repository. Rea
 ## 20-minute session limit and time tracking
 
 1. At the start of each work session, obtain the current local date/time for Europe/Brussels and record it as the session start.
-2. Immediately after **every tool/action step** (GitHub read/write, shell or build command, file inspection, workflow check, download, and so on), obtain the current local date/time again and record/check elapsed time. Do not rely on estimates or the machine's UTC timestamp.
+2. Obtain the current local date/time after each **top-level tool/action batch** and record/check elapsed time. Batch independent GitHub reads and inspections into one `functions.exec` call, then take one timestamp for that batch; do not add a separate clock/API round-trip for every file inside the batch. Check time separately after an edit/commit, CI transition, merge, or publication. Never rely on estimates or the machine's UTC timestamp.
 3. A single work session must never exceed 20 minutes from its recorded start. Do not start an action that is likely to run past the limit.
 4. At about 17–18 minutes, stop adding scope. Summarize completed work, exact repository commit/workflow state, outstanding checks, and the next concrete step. End the session before 20 minutes. Continue only as a new session with a new start timestamp and a fresh read of this file.
 5. Never claim that a check, upload, build, publication, or in-game test succeeded unless its result was actually observed.
@@ -20,6 +20,45 @@ These rules apply to every future assistant work session in this repository. Rea
 6. If a release workflow races with documentation or source commits, reconcile against the current branch and preserve all commits. Never force-push over concurrent work or discard changes to make a build pass.
 7. Update release versions, validators, workflow references, README, and implementation-status documentation together when they are affected. Verify the exact produced JAR path and checksum before sharing a download link.
 8. Explain important technical decisions in plain Russian, but keep progress messages short and substantive. Do not make the user repeat repository, version, loader, or mod details already known.
+
+## Required fast project workflow
+
+These rules are mandatory for every repository task. The goal is one coherent change, one review, and no leftover branches.
+
+### Start and scope
+1. At the start, read `AGENTS.md`, then batch-fetch the current `main` SHA, open PRs, branch names and only the task-relevant files. Do not fetch the same unchanged files repeatedly.
+2. Before creating a branch, check whether an open PR or existing branch already represents the same task. Continue that work instead of creating another branch.
+3. Create **one task branch only**, from the latest `main`. Never create separate `feature/`, `review/`, `verify/` and `fix/` branches for successive attempts at the same task. Never open a validation-only PR alongside the real implementation PR.
+4. Keep the task bounded. Do not add optional modes, model variants, features, version bumps or cleanup unrelated to the user's request.
+
+### Edit and commit
+1. Inspect the source of truth and all affected implementation, generator, validator, workflow and documentation files before editing.
+2. Prepare the complete change set before committing. Update source, generators, Preflight, version references, README and `docs/implementation-status.md` together whenever they are affected.
+3. Make **one atomic commit per coherent task**. Do not call GitHub `update_file` once per file, because each call creates another commit. When using the GitHub API for several files, use Git Trees API to create the changed blobs/tree, create one commit, then advance the task branch ref with an expected-SHA guard. When working locally, stage all related files and make one Git commit.
+4. Before CI, review the complete diff and search for stale identifiers and references: old/new JAR names and versions, removed mode/property/model names, generated asset names, Preflight expectations, archive paths and README/docs text. Verify every expected version is consistent. Do not use CI as a substitute for this static review.
+5. Keep project knowledge in the right place: durable assistant workflow, user instructions and repository-wide constraints go in this file; feature-specific implementation details, release history, checksums and test outcomes go in `docs/implementation-status.md`. Do not leave a new durable correction only in chat.
+
+### Tests and CI
+1. Run cheap local/static checks first (syntax checks, generator/preflight checks and targeted searches), then start the PR CI only after the whole change set is ready.
+2. Aim for exactly one PR CI run and, after merge, the one production workflow that publishes the JAR. Do not launch separate PRs or builds just to check intermediate pieces.
+3. If CI fails, inspect the failing job log and identify the exact failed assertion/step before editing. Fix the root cause in the same task branch and rerun only failed jobs when GitHub supports it; otherwise allow one fresh PR run. Do not make speculative changes.
+4. Do not poll GitHub Actions in rapid loops. Batch run/job/step status reads; normally wait at least 45–60 seconds between status checks unless a known transition is expected. Check again at meaningful stage changes, not every few seconds.
+5. Treat PR CI and production CI separately. Verify production run completion, artifact, root JAR path and checksum before reporting a release. Automated server success still does not prove client rendering.
+
+### Pull requests and branch hygiene
+1. Keep one PR per task. Include implementation, tests, docs and workflow changes in that PR before merging; avoid follow-up documentation commits after publication.
+2. Merge only after required PR checks pass. Use squash merge unless the repository/task explicitly requires another method.
+3. Merged task branches must be deleted automatically. `.github/workflows/delete-merged-branch.yml` handles same-repository PRs only after they are merged; it must never delete `main`, fork branches or unmerged PR branches.
+4. Never keep abandoned `review/` or `verify/` branches. Do not delete a branch with an open PR or unmerged work without first checking its diff and asking when its purpose is unclear. For old merged branches, verify their PR merge state before deleting; do not use a hard-coded cleanup list tied to an exact commit message.
+5. At task completion, check the branch list and open PR list once. Expected state: `main`, plus only genuinely active task branches.
+
+### Record process improvements
+When the user corrects a mistake, supplies a durable instruction, or a task reveals a repeatable workflow failure, update this file in the same task. Record the cause and the prevention rule, not a verbatim chat transcript. Do not remove earlier project constraints without confirming that they are obsolete.
+
+### 2026-12-04 process postmortem
+- The 2.0.32 correction used multiple one-file commits, had one stale `2.0.31.jar` expectation left in Preflight, and polled CI too frequently. Prevention: atomic multi-file commit, repository-wide stale-reference scan before CI, and batched 45–60 second status checks.
+- The previous branch cleanup was gated on one exact commit message, so it was skipped after the actual merge commit had a different message. Prevention: event-driven cleanup on a merged PR, not a commit-message condition or static historical branch list.
+- The user explicitly requires durable corrections and working rules to be captured in `AGENTS.md`; apply this throughout future tasks.
 
 ## Repository file organization
 

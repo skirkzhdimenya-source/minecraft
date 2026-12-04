@@ -521,6 +521,20 @@ def validate(args):
             and ".above(verticalOffset)" in endpoint_java_source
             and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in endpoint_java_source,
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
+    require("private BlockState updateStructuralState(" in endpoint_java_source
+            and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
+            and "BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source
+            and "getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart)" in endpoint_java_source
+            and "getEndpointYBounds(neighborState, neighborEndpointAtStart)" not in endpoint_java_source,
+            "Corner endpoint profiles must be recalculated from live structural inputs, not cached neighbor flags")
+    placement_method_start = endpoint_java_source.index("public void setPlacedBy(")
+    placement_method_end = endpoint_java_source.index("@Override", placement_method_start)
+    placement_method = endpoint_java_source[placement_method_start:placement_method_end]
+    require("BlockState placedState = level.getBlockState(pos);" in placement_method
+            and "BlockState updated = updateDerivedState(level, pos, placedState);" in placement_method
+            and placement_method.index("updateDerivedState(level, pos, placedState)")
+                < placement_method.index("refreshGarlandNeighborsAroundSupports(level, pos, placedState)"),
+            "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
@@ -1335,8 +1349,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.35.jar",
-                "Built JAR does not use the christmas-collection 2.0.35 release artifact name")
+        require(jar.name == "christmas-collection-2.0.36.jar",
+                "Built JAR does not use the christmas-collection 2.0.36 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

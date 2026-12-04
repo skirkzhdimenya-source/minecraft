@@ -70,6 +70,8 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - The garland dual-mount behavior uses the existing `christmas_garland` block/item only: a second placement of the same item on a perpendicular horizontal face of the occupied garland cell adds the second mount in that same cell. The generated `christmas_garland_dual` model is selected by structural `mode=9`; it must never be added to the manual empty-hand cycling sequence or introduce a new registry ID.
 - Keep outer-corner connectors as independent multipart overlays rather than restricting them to a subset of main models. Automatic/manual `stypenka` and `stypenka2` variants must retain corners, and matching/refresh logic must recognize both facing directions and both support blocks of a `mode=9` dual mount.
 - There must be exactly one corner overlay per physical garland joint, never one per participating block. Determine the joint from the two facing-side model endpoints (including their endpoint-specific vertical ranges), assign one canonical owner, and offset that owner's corner to its endpoint height. A neighbor one block above may connect through its lower model endpoint only when the endpoint profiles actually meet.
+- When comparing a neighbor endpoint, never trust cached `DIAGONAL_PAIR`, `STAIR_SIDE`, `SLAB_SUPPORT`, or other derived blockstate flags. Recompute that neighbor's structural profile from its current mode/facing and support blocks before reading endpoint bounds; otherwise a one-pass refresh can depend on which block was updated first.
+- Remember `getStateForPlacement()` runs before the new garland is written into the world. In `setPlacedBy()`, re-read the placed block from the level and recompute its own derived state after placement before refreshing neighboring garlands; otherwise its own corner can be calculated against neighbors that have not yet seen it.
 
 ## Project-specific constraints
 
@@ -97,3 +99,8 @@ Record:
 - exact next step.
 
 Do not exceed the 20-minute session limit to finish documentation or to obtain one more status check.
+
+
+### 2026-12-05 garland update-order correction
+- The 2.0.35 endpoint comparison read the neighbor's persisted derived flags (`DIAGONAL_PAIR`, `STAIR_SIDE`, etc.) while another garland could still hold an older blockstate. Because neighbor refresh is a single pass, endpoint selection could vary with notification/placement order and leave one side stale.
+- Prevention: derive a neighbor's structural state from its current support, facing and mode immediately before calculating its endpoint profile. Do not let endpoint matching depend on another block's cached derived flags. Also recalculate the newly placed block itself in `setPlacedBy()`, because `getStateForPlacement()` runs before it is present in the world. Keep the final one-corner canonical-owner rule unchanged.

@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
@@ -24,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ChristmasMugBlock extends Block {
     public static final EnumProperty<MugDesign> DESIGN = EnumProperty.create("design", MugDesign.class);
-    public static final DirectionProperty HANDLE_FACING = DirectionProperty.create("handle_facing", Direction.Plane.HORIZONTAL);
+    public static final EnumProperty<Direction> HANDLE_FACING = EnumProperty.create("handle_facing", Direction.class, Direction.Plane.HORIZONTAL);
     private static final VoxelShape SHAPE = Block.column(6.0, 0.0, 6.0);
 
     public ChristmasMugBlock(BlockBehaviour.Properties properties) {

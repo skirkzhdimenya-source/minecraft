@@ -420,8 +420,14 @@ def validate(args):
 
     garland_blockstate = json_file(garland_blockstate_path)
     garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
-    require(sum(1 for entry in garland_blockstate.get("multipart", []) if "snow_layers" in entry.get("when", {})) == 8,
-            "Garland blockstate must overlay all eight vanilla snow layer heights")
+    snow_models = {int(entry["when"]["snow_layers"]): entry["apply"]["model"]
+                   for entry in garland_blockstate.get("multipart", []) if "snow_layers" in entry.get("when", {})}
+    require(snow_models == {
+                1: "minecraft:block/snow_height2", 2: "minecraft:block/snow_height4",
+                3: "minecraft:block/snow_height6", 4: "minecraft:block/snow_height8",
+                5: "minecraft:block/snow_height10", 6: "minecraft:block/snow_height12",
+                7: "minecraft:block/snow_height14", 8: "minecraft:block/snow_block",
+            }, "Garland blockstate must overlay the correct vanilla snow model at all eight layer heights")
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the stair-side model only for the matching stair-side block states")
 
@@ -560,6 +566,10 @@ def validate(args):
             and "itemStack.is(Items.SNOW)" in garland_block_source
             and "itemStack.is(ItemTags.SHOVELS)" in garland_block_source
             and "Shapes.or(garlandShape, snowShape)" in garland_block_source
+            and "case MODE_LOWERED_8 -> MODE_LOWERED_12;" in garland_block_source
+            and "case MODE_LOWERED_12 -> MODE_LOWERED_13;" in garland_block_source
+            and "if (!player.getAbilities().instabuild) itemStack.hurtAndBreak(1, player, hand);" in garland_block_source
+            and "if (!itemStack.isEmpty()) return InteractionResult.PASS;" in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source

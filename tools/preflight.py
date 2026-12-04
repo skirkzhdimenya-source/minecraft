@@ -511,6 +511,8 @@ def validate(args):
             and bulb_particle.read_bytes() == garland_generator["crop_particle_texture"](
                 particle_source_texture, (84, 24, 88, 28)),
             "Garland wire and bulb particle sprites differ from the original garland texture regions")
+    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+
     require(json_file(assets / MOD_ID / "particles/garland_wire.json")
                 == {"textures": [f"{MOD_ID}:garland_wire"]}
             and json_file(assets / MOD_ID / "particles/garland_bulb.json")
@@ -532,7 +534,6 @@ def validate(args):
     require("(index == 1) ^ neighborAbove" in garland_block_source,
             "Both endpoints of a diagonal garland pair must select the same slope orientation")
 
-    garland_block_source = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     require('IntegerProperty.create("mode", 0, 3)' in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source

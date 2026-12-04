@@ -70,7 +70,10 @@ def main():
             raise SystemExit(f"Required lily-pad model is missing: {model_path}")
         model = json.loads(model_path.read_text(encoding="utf-8"))
         textures = model.get("textures", {})
-        ice_texture_keys = [key for key, value in textures.items() if value == "block/packed_ice"]
+        ice_texture_keys = [
+            key for key, value in textures.items()
+            if value in {"block/packed_ice", "minecraft:block/packed_ice"}
+        ]
         if not ice_texture_keys:
             raise SystemExit(f"Lily-pad model does not reference its source packed-ice texture: {model_path}")
         for key in ice_texture_keys:

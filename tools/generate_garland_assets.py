@@ -695,7 +695,7 @@ def main():
     print(
         f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes and three lowered variants (-8/-12/-13 px), "
         "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "
-        "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, "
+        "four horizontal player-facing orientations, both downhill directions, conditional outer-corner geometry, eight snow overlay heights, "
         "particle texture, angled inventory display, block item and loot table"
     )
 

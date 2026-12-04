@@ -420,6 +420,8 @@ def validate(args):
 
     garland_blockstate = json_file(garland_blockstate_path)
     garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
+    require(sum(1 for entry in garland_blockstate.get("multipart", []) if "snow_layers" in entry.get("when", {})) == 8,
+            "Garland blockstate must overlay all eight vanilla snow layer heights")
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the stair-side model only for the matching stair-side block states")
 
@@ -553,6 +555,11 @@ def validate(args):
             and 'BooleanProperty.create("bottom_slab_support")' in garland_block_source
             and 'BooleanProperty.create("lowered_support")' in garland_block_source
             and "isDownhillFrontStair(" in garland_block_source
+            and 'IntegerProperty.create("snow_layers", 0, 8)' in garland_block_source
+            and "useItemOn(" in garland_block_source
+            and "itemStack.is(Items.SNOW)" in garland_block_source
+            and "itemStack.is(ItemTags.SHOVELS)" in garland_block_source
+            and "Shapes.or(garlandShape, snowShape)" in garland_block_source
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source
@@ -566,6 +573,9 @@ def validate(args):
             and 'BooleanProperty.create("stair_reversed")' in stair_block_source
             and 'BooleanProperty.create("slab_support")' in stair_block_source
                 and 'BooleanProperty.create("lowered_support")' in stair_block_source
+                and 'IntegerProperty.create("snow_layers", 0, 8)' in stair_block_source
+                and "itemStack.is(Items.SNOW)" in stair_block_source
+                and "itemStack.is(ItemTags.SHOVELS)" in stair_block_source
             and "instanceof SlabBlock" in stair_block_source
             and "SlabType.DOUBLE" in stair_block_source
             and "getSlabPairVariant(" in stair_block_source

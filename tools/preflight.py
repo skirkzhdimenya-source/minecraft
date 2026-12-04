@@ -494,7 +494,7 @@ def validate(args):
                 max(element["to"][1] for element in elements))
 
     endpoint_projects = {
-        "main": json_file(ROOT / "assets-source/blockbench/oeqf.bbmodel"),
+        "main": json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel"),
         "stair": json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel"),
         "stypenka2": json_file(ROOT / "assets-source/blockbench/stypenka2.bbmodel"),
         "air": json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel"),
@@ -518,7 +518,7 @@ def validate(args):
             and "getEndpointYBounds(" in garland_block_source
             and "isCanonicalCornerOwner(" in garland_block_source
             and ".above(verticalOffset)" in garland_block_source
-            and "verticalOffset <= 1" in garland_block_source,
+            and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in garland_block_source,
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")

@@ -358,7 +358,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         double ownEndpointTop = pos.getY() * MODEL_PIXELS_PER_BLOCK + ownBounds.maxY();
 
         BlockPos supportPos = getSupportPos(pos, state);
-        for (int verticalOffset = 0; verticalOffset <= 1; verticalOffset++) {
+        for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
             BlockPos neighborPos = supportPos.relative(cornerDirection).above(verticalOffset);
             BlockState neighborState = level.getBlockState(neighborPos);
             Direction neighborFacing = getMatchingFacing(neighborState, cornerDirection);

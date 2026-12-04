@@ -5,7 +5,7 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 DESIGNS = ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")
-FACING_ROTATIONS = {"south": 0, "west": 90, "north": 180, "east": 270}
+FACING_ROTATIONS = {"west": 0, "north": 90, "east": 180, "south": 270}
 FLOWERS = (
     "allium", "azure_bluet", "blue_orchid", "cornflower", "dandelion", "lily_of_the_valley",
     "oxeye_daisy", "poppy", "orange_tulip", "pink_tulip", "red_tulip", "white_tulip",

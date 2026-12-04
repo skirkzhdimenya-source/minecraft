@@ -221,9 +221,17 @@ def validate(args):
     mug_designs = ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")
     mug_facings = ("south", "west", "north", "east")
     mug_state = json_file(assets / MOD_ID / "blockstates/christmas_flower_pot.json")
-    expected_mug_states = {f"design={design},handle_facing={facing}" for design in mug_designs for facing in mug_facings}
-    require(set(mug_state.get("variants", {})) == expected_mug_states,
-            "Christmas mug must define all eight designs and four handle directions")
+    mug_rotations = {"west": 0, "north": 90, "east": 180, "south": 270}
+    expected_mug_states = {}
+    for design in mug_designs:
+        for facing, rotation in mug_rotations.items():
+            state = f"design={design},handle_facing={facing}"
+            expected = {"model": f"{MOD_ID}:block/pot_mugs/{design}"}
+            if rotation:
+                expected["y"] = rotation
+            expected_mug_states[state] = expected
+    require(mug_state.get("variants") == expected_mug_states,
+            "Christmas mug must map the model's original west-facing handle to the player's right for all eight designs")
     mug_java_source = (java / "ChristmasMugBlock.java").read_text(encoding="utf-8")
     potted_java_source = (java / "ChristmasPottedFlowerBlock.java").read_text(encoding="utf-8")
     potted_registry_source = (java / "ModPottedFlowers.java").read_text(encoding="utf-8")

@@ -465,3 +465,11 @@
 - Для примера `stypenka` north на `(-1387,63,1066)` и `stypenka2` west на `(-1388,64,1067)`: первый конец находится на Y=64; второй занимает Y=63.546875..64.015625. Поэтому один уголок размещается на верхнем конце нижней `stypenka`; верхняя `stypenka2` второй уголок не рисует.
 - Исходные текстуры и основные модели не меняются. Версия сборки: `christmas-collection-2.0.35.jar`.
 - Клиентский рендер в Minecraft 26.3 с Sodium, Iris и EMF остаётся обязательной ручной проверкой после CI.
+
+### Проверки и публикация версии 2.0.35
+
+- PR #37 объединён в `main` коммитом `51297285dbf41b12baf6b9e4ab6c97b16a7016e6`; PR CI run `47443793487` завершился успешно.
+- Production workflow run `47444386849` завершился успешно: генерация ресурсов, Preflight, Java build, packaged JAR validation и dedicated-server/datapack smoke test прошли; artifact загружен, JAR добавлен в корень репозитория.
+- Artifact `christmas-collection-2.0.35` ID `15898058899`, ZIP 1,361,897 bytes; SHA-256 `b3716d327fbfa99018031d0c2b9d47f9462c5d2fe9fb0c701cc3a83e2d676fa9`.
+- Production JAR: `christmas-collection-2.0.35.jar`, 1,799,387 bytes; Git blob SHA-1 `a68d9f2bb320505aa5091dae85701d745424765b`; SHA-256 `a61a354531dd059fdc9ce1f02b6679abbd96b894e29c8729f99bff580dd3a4dc`. Git blob SHA-1 рассчитан по скачанному artifact и совпал с опубликованным объектом JAR в `main`.
+- Проверка в клиенте Minecraft 26.3 с Sodium, Iris и EMF (визуальный рендер и размещение уголков в мире) ещё не выполнена.

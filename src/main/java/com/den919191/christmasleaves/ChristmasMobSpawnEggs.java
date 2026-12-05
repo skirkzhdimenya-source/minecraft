@@ -16,8 +16,6 @@ public final class ChristmasMobSpawnEggs {
         register("christmas_bee_spawn_egg", ModChristmasMobs.BEE);
         register("christmas_creeper_spawn_egg", ModChristmasMobs.CREEPER);
         register("christmas_shulker_spawn_egg", ModChristmasMobs.SHULKER);
-        ModItems.addCustomItem("christmas_slime_spawn_egg",
-            BuiltInRegistries.ITEM.getValue(ChristmasLeaves.id("christmas_slime_spawn_egg")));
     }
     private static void register(String path, EntityType<? extends Mob> type) {
         ResourceKey<Item> key = ResourceKey.create(BuiltInRegistries.ITEM.key(), ChristmasLeaves.id(path));

@@ -78,7 +78,7 @@ def vector3(value):
     return [float(component) for component in value]
 
 
-def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids):
+def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids, head_anchor_to_body=(0, 0, 0)):
     fresh_body = next((part for part in fresh_document["models"] if part.get("part") == "body"), None)
     old_head = next((part for part in christmas_document["models"] if part.get("part") == "head"), None)
     require(fresh_body is not None and old_head is not None,
@@ -86,7 +86,7 @@ def merge_christmas_head_decorations(fresh_document, christmas_document, decorat
     fresh_head = find_part(fresh_body.get("submodels", []), "head2")
     require(fresh_head is not None,
             "Fresh Animations model has no animated head2 part to attach Christmas decorations")
-    old_parent = vector3(old_head.get("translate"))
+    old_parent = [a + b for a, b in zip(vector3(old_head.get("translate")), vector3(list(head_anchor_to_body)))]
     new_parent = [a + b for a, b in zip(vector3(fresh_body.get("translate")), vector3(fresh_head.get("translate")))]
     available = {part.get("id"): part for part in old_head.get("submodels", [])}
     for identifier in decoration_ids:
@@ -186,7 +186,8 @@ def generate(pack_path, fresh_pack_path, output):
 
             decoration_ids = ("hat", "bone") if mob == "creeper" else ("hat",)
             fresh_document = merge_christmas_head_decorations(
-                fresh_document, christmas_document, decoration_ids
+                fresh_document, christmas_document, decoration_ids,
+                (0, 0, -2) if mob == "iron_golem" else (0, 0, 0)
             )
             if mob == "creeper":
                 fresh_document["textureSize"] = [64, 64]
@@ -207,7 +208,7 @@ def generate(pack_path, fresh_pack_path, output):
                 "assets/minecraft/optifine/cem/creeper.jem"
             ).decode("utf-8"))
         charge_document = merge_christmas_head_decorations(
-            charge_document, christmas_creeper, ("hat", "bone")
+            charge_document, christmas_creeper, ("hat", "bone"), (0, 0, 0)
         )
         charge_document["textureSize"] = [64, 64]
         write_resource(

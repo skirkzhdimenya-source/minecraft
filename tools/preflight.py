@@ -259,6 +259,14 @@ def validate(args):
 
     mob_names = ("witch", "iron_golem", "pig", "enderman", "slime", "bee", "creeper", "shulker")
     mob_source = (java / "ModChristmasMobs.java").read_text(encoding="utf-8")
+    village_golem_source = (java / "mixin/ChristmasVillageGolemMixin.java").read_text(encoding="utf-8")
+    require("@ModifyArg" in village_golem_source
+            and "method = \"spawnGolemIfNeeded\"" in village_golem_source
+            and "SpawnUtil;trySpawnMob(" in village_golem_source
+            and "index = 0" in village_golem_source
+            and "ChristmasMobSpawns.isWinterBiome" in village_golem_source
+            and "@Redirect" not in village_golem_source,
+            "Winter village golems must replace only the EntityType argument of Villager.spawnGolemIfNeeded SpawnUtil.trySpawnMob")
     mob_items_source = (java / "ChristmasMobSpawnEggs.java").read_text(encoding="utf-8")
     for mob_id in mob_names:
         require(f'"christmas_{mob_id}"' in mob_source, f"Missing Christmas mob registration: {mob_id}")

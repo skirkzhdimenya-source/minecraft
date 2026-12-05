@@ -1467,7 +1467,8 @@ def validate(args):
             require(lang.get(key) == name_maps["ITEM_NAMES"][item_id][name_index],
                     f"Incorrect {language} display name: {key}")
         for entity_id, display_names in name_maps["ENTITY_NAMES"].items():
-            key = f"entity.{MOD_ID}.christmas_{entity_id}"
+            key_id = entity_id if entity_id.startswith("christmas_") else f"christmas_{entity_id}"
+            key = f"entity.{MOD_ID}.{key_id}"
             require(lang.get(key) == display_names[name_index],
                     f"Incorrect {language} entity display name: {key}")
         require(f"item.{MOD_ID}.christmas_cocoa" not in lang,

@@ -26,6 +26,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "SplashManagerMixin",
-    "PigRendererAccessor"
+    "PigRendererAccessor",
+    "ChristmasPigEmfModelMappingMixin"
   ]
 }

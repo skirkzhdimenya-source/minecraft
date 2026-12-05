@@ -537,11 +537,15 @@ def validate(args):
             "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
     require("ArrayDeque<BlockPos> pending = new ArrayDeque<>();" in endpoint_java_source
             and "Set<BlockPos> queued = new HashSet<>();" in endpoint_java_source
-            and "private void enqueueGarlandNeighbors(" in endpoint_java_source
+            and "private void enqueueNearbyGarlands(" in endpoint_java_source
+            and "for (int x = -1; x <= 1; x++)" in endpoint_java_source
+            and "for (int y = -1; y <= 1; y++)" in endpoint_java_source
+            and "for (int z = -1; z <= 1; z++)" in endpoint_java_source
+            and "BlockPos candidatePos = pos.offset(x, y, z);" in endpoint_java_source
             and "while (!pending.isEmpty())" in endpoint_java_source
             and "queued.remove(neighborPos);" in endpoint_java_source
-            and "enqueueGarlandNeighbors(neighborPos, updated, pending, queued);" in endpoint_java_source,
-            "A changed garland must propagate derived-state refresh to the next connected garlands until the affected chain stabilizes")
+            and "enqueueNearbyGarlands(neighborPos, pending, queued);" in endpoint_java_source,
+            "A changed garland must refresh every nearby dependent, including diagonal-pair and corner matches, then propagate until the affected cluster stabilizes")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

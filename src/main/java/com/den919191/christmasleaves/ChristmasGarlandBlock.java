@@ -54,7 +54,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
     public static final BooleanProperty OUTER_CORNER_DUAL = PAIR_UP;
     public static final BooleanProperty OUTER_CORNER_DUAL_REVERSED = PAIR_REVERSED;
-    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 11);
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 15);
     public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
     private static final int MODE_AUTO = 0;
@@ -69,6 +69,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static final int MODE_DUAL = 9;
     private static final int MODE_TWO_VODNOI_AUTO = 10;
     private static final int MODE_TWO_VODNOI_MANUAL = 11;
+    private static final int MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW = 12;
+    private static final int MODE_TWO_VODNOI_STAIRS_AUTO_UP_CW = 13;
+    private static final int MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW = 14;
+    private static final int MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW = 15;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -226,7 +230,12 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             case MODE_STAIR -> MODE_STAIR_REVERSED;
             case MODE_STAIR_REVERSED -> MODE_STYPENKA2;
             case MODE_STYPENKA2 -> MODE_STYPENKA2_REVERSED;
-            case MODE_STYPENKA2_REVERSED, MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;
+            case MODE_STYPENKA2_REVERSED -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW;
+            case MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;
+            case MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW;
+            case MODE_TWO_VODNOI_STAIRS_AUTO_UP_CW -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW;
+            case MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW;
+            case MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW -> MODE_TWO_VODNOI_MANUAL;
             case MODE_TWO_VODNOI_MANUAL -> MODE_DEFAULT;
             default -> MODE_AUTO;
         };
@@ -245,11 +254,24 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState structuralState = updateStructuralState(level, pos, state);
         int currentMode = structuralState.getValue(MODE);
-        if (currentMode == MODE_AUTO || currentMode == MODE_TWO_VODNOI_AUTO) {
+        if (currentMode == MODE_AUTO || currentMode == MODE_TWO_VODNOI_AUTO
+            || currentMode == MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW
+            || currentMode == MODE_TWO_VODNOI_STAIRS_AUTO_UP_CW) {
             BlockState twoVodnoiCandidate = structuralState.setValue(MODE, MODE_TWO_VODNOI_AUTO);
             int connectedCorners = countDiagonalCornerConnections(level, pos, twoVodnoiCandidate);
-            structuralState = structuralState.setValue(MODE,
-                connectedCorners == 4 ? MODE_TWO_VODNOI_AUTO : MODE_AUTO);
+            if (connectedCorners == 4) {
+                structuralState = structuralState.setValue(MODE, MODE_TWO_VODNOI_AUTO);
+            } else {
+                BlockState stairsUpCounterClockwise = structuralState.setValue(MODE, MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW);
+                BlockState stairsUpClockwise = structuralState.setValue(MODE, MODE_TWO_VODNOI_STAIRS_AUTO_UP_CW);
+                if (hasTwoVodnoiForStairsConnections(level, pos, stairsUpCounterClockwise, true)) {
+                    structuralState = stairsUpCounterClockwise;
+                } else if (hasTwoVodnoiForStairsConnections(level, pos, stairsUpClockwise, false)) {
+                    structuralState = stairsUpClockwise;
+                } else {
+                    structuralState = structuralState.setValue(MODE, MODE_AUTO);
+                }
+            }
         }
         Direction facing = structuralState.getValue(FACING);
         BlockState updated = structuralState
@@ -266,6 +288,21 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                     facing, facing.getClockWise(), 1))
                 .setValue(PAIR_UP, hasOuterCornerProfile(level, pos, structuralState,
                     facing, facing.getCounterClockWise(), 1))
+                .setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getClockWise(), 0));
+        }
+        if (isTwoVodnoiForStairsMode(resolvedMode)) {
+            boolean upOnCounterClockwise = isTwoVodnoiForStairsUpCounterClockwise(resolvedMode);
+            int counterClockwiseLowProfile = upOnCounterClockwise ? 1 : 0;
+            return updated
+                .setValue(OUTER_CORNER, upOnCounterClockwise
+                    && hasOuterCornerProfile(level, pos, structuralState,
+                        facing, facing.getCounterClockWise(), 0))
+                .setValue(OUTER_CORNER_REVERSED, !upOnCounterClockwise
+                    && hasOuterCornerProfile(level, pos, structuralState,
+                        facing, facing.getClockWise(), 1))
+                .setValue(PAIR_UP, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getCounterClockWise(), counterClockwiseLowProfile))
                 .setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState,
                     facing, facing.getClockWise(), 0));
         }
@@ -439,22 +476,45 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         int connected = 0;
         for (Direction side : sides) {
             for (int verticalOffset : new int[]{-1, 1}) {
-                if (hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)
-                    || hasParallelDiagonalEndpointConnection(level, pos, candidate, facing, side,
-                        verticalOffset, false, -1)) {
-                    connected++;
-                }
+                if (hasDiagonalEndpointConnection(level, pos, candidate, facing, side,
+                        verticalOffset, false, -1)) connected++;
             }
         }
         return connected;
     }
 
+    private boolean hasTwoVodnoiForStairsConnections(LevelReader level, BlockPos pos,
+                                                      BlockState candidate, boolean upOnCounterClockwise) {
+        Direction facing = candidate.getValue(FACING);
+        Direction counterClockwise = facing.getCounterClockWise();
+        Direction clockwise = facing.getClockWise();
+        int counterClockwiseLow = upOnCounterClockwise ? 1 : 0;
+        int clockwiseLow = 0;
+        if (!hasDiagonalEndpointConnection(level, pos, candidate, facing, counterClockwise,
+                -1, false, counterClockwiseLow)
+            || !hasDiagonalEndpointConnection(level, pos, candidate, facing, clockwise,
+                -1, false, clockwiseLow)) return false;
+
+        Direction upperSide = upOnCounterClockwise ? counterClockwise : clockwise;
+        int upperProfile = upOnCounterClockwise ? 0 : 1;
+        return hasDiagonalEndpointConnection(level, pos, candidate, facing, upperSide,
+            1, false, upperProfile);
+    }
+
+    private boolean hasDiagonalEndpointConnection(LevelReader level, BlockPos pos, BlockState state,
+                                                  Direction mountFacing, Direction side,
+                                                  int verticalOffset, boolean enforceCanonicalOwner,
+                                                  int ownProfileIndex) {
+        return hasEndpointConnection(level, pos, state, mountFacing, side,
+                verticalOffset, enforceCanonicalOwner, ownProfileIndex)
+            || hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, side,
+                verticalOffset, enforceCanonicalOwner, ownProfileIndex);
+    }
+
     private boolean hasOuterCornerProfile(LevelReader level, BlockPos pos, BlockState state,
                                           Direction mountFacing, Direction cornerDirection, int profileIndex) {
         for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
-            if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection,
-                    verticalOffset, true, profileIndex)
-                || hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection,
+            if (hasDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection,
                     verticalOffset, true, profileIndex)) return true;
         }
         return false;
@@ -546,7 +606,23 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static boolean isTwoVodnoiMode(BlockState state) {
         if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
         int mode = state.getValue(MODE);
-        return mode == MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL;
+        return mode == MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL
+            || isTwoVodnoiForStairsMode(mode);
+    }
+
+    private static boolean isTwoVodnoiForStairsMode(int mode) {
+        return mode >= MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW
+            && mode <= MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW;
+    }
+
+    private static boolean isTwoVodnoiForStairsMode(BlockState state) {
+        return state.getBlock() instanceof ChristmasGarlandBlock
+            && isTwoVodnoiForStairsMode(state.getValue(MODE));
+    }
+
+    private static boolean isTwoVodnoiForStairsUpCounterClockwise(int mode) {
+        return mode == MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW
+            || mode == MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW;
     }
 
     private static EndpointYBounds[] getEndpointYProfiles(BlockState state, boolean atStart) {
@@ -554,6 +630,16 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (mode == MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL) {
             return atStart
                 ? new EndpointYBounds[]{STYPENKA2_START_BOUNDS, STYPENKA2_END_BOUNDS}
+                : new EndpointYBounds[]{STYPENKA2_END_BOUNDS, STYPENKA2_START_BOUNDS};
+        }
+        if (isTwoVodnoiForStairsMode(mode)) {
+            if (isTwoVodnoiForStairsUpCounterClockwise(mode)) {
+                return atStart
+                    ? new EndpointYBounds[]{STYPENKA2_START_BOUNDS, STYPENKA2_END_BOUNDS}
+                    : new EndpointYBounds[]{STYPENKA2_END_BOUNDS};
+            }
+            return atStart
+                ? new EndpointYBounds[]{STYPENKA2_END_BOUNDS}
                 : new EndpointYBounds[]{STYPENKA2_END_BOUNDS, STYPENKA2_START_BOUNDS};
         }
         return new EndpointYBounds[]{getEndpointYBounds(state, atStart)};
@@ -592,6 +678,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             case MODE_STAIR_REVERSED -> atStart ? STAIR_END_BOUNDS : STAIR_START_BOUNDS;
             case MODE_STYPENKA2 -> atStart ? STYPENKA2_START_BOUNDS : STYPENKA2_END_BOUNDS;
             case MODE_STYPENKA2_REVERSED -> atStart ? STYPENKA2_END_BOUNDS : STYPENKA2_START_BOUNDS;
+            case MODE_TWO_VODNOI_STAIRS_AUTO_UP_CCW, MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW ->
+                atStart ? STYPENKA2_START_BOUNDS : STYPENKA2_END_BOUNDS;
+            case MODE_TWO_VODNOI_STAIRS_AUTO_UP_CW, MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW ->
+                atStart ? STYPENKA2_END_BOUNDS : STYPENKA2_START_BOUNDS;
             default -> atStart ? MAIN_START_BOUNDS : MAIN_END_BOUNDS;
         };
     }

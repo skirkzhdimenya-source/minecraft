@@ -9,10 +9,7 @@ import subprocess
 import threading
 import time
 import zipfile
-from io import BytesIO
 from pathlib import Path
-
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD_ID = "christmas_leaves"
@@ -115,11 +112,6 @@ def normalize_cem_document(document, filename):
             part["part"] = remaps[old_name]
             changed += 1
     return normalized, changed
-
-
-def validate_pig_texture(data, label):
-    with Image.open(BytesIO(data)) as image:
-        require(image.size == (64, 64), f"{label} must use a 64x64 texture for the 26.3 pig model")
 
 
 def expected_spawn_egg_model(egg_id):
@@ -405,22 +397,13 @@ def validate(args):
             require(generated_path.is_file(), f"Generated mob texture is missing: {relative_path}")
             source_bytes = source_pack.read(source_path)
             generated_bytes = generated_path.read_bytes()
+            require(generated_bytes == source_bytes,
+                    f"Generated mob texture differs from the exact source-pack image: {relative_path}")
             if relative_path == "textures/entity/pig/pig.png":
-                with Image.open(BytesIO(source_bytes)) as source_image:
-                    source_image = source_image.convert("RGBA")
-                    if source_image.size == (64, 32):
-                        with Image.open(BytesIO(generated_bytes)) as generated_image:
-                            generated_image = generated_image.convert("RGBA")
-                            require(generated_image.size == (64, 64)
-                                    and generated_image.crop((0, 0, 64, 32)).tobytes() == source_image.tobytes()
-                                    and generated_image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
-                                    "Generated pig texture must preserve all source pixels in the top half and add transparent pixels below")
-                    else:
-                        require(source_image.size == (64, 64) and generated_bytes == source_bytes,
-                                f"64x64 source-pack pig texture must be copied unchanged, got {source_image.size}")
-            else:
-                require(generated_bytes == source_bytes,
-                        f"Generated mob texture differs from the exact source-pack image: {relative_path}")
+                require(len(generated_bytes) >= 24
+                        and int.from_bytes(generated_bytes[16:20], "big") == 64
+                        and int.from_bytes(generated_bytes[20:24], "big") == 32,
+                        "The Christmas pig texture must preserve its exact 64x32 source UV atlas")
 
         for mob_id, expected_count in (("bee", 4), ("shulker", 17)):
             source_prefix = f"assets/minecraft/textures/entity/{mob_id}/"
@@ -494,9 +477,11 @@ def validate(args):
                 and "ChristmasPigRenderer" in mob_renderers_source
                 and "PigVariant.ModelType.NORMAL" in mob_renderers_source
                 and "PigVariant.ModelType.COLD" in mob_renderers_source
-                and "PigModel.BABY_TRANSFORMER" in mob_renderers_source
-                and "new PigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
-                and "new PigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
+                and "ChristmasPigModel extends PigModel" in mob_renderers_source
+                and "LayerDefinition.create(createBasePigModel(deformation), 64, 32)" in mob_renderers_source
+                and "createBabyBodyLayer" in mob_renderers_source
+                and "new ChristmasPigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
+                and "new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
                 and "ColdPigModel" not in mob_renderers_source
                 and "BabyPigModel" not in mob_renderers_source
                 and "christmas$setModels" in mob_renderers_source
@@ -1806,7 +1791,15 @@ def check_jar(args):
         names = set(archive.namelist())
         pig_texture_member = f"assets/{MOD_ID}/textures/entity/pig/pig.png"
         require(pig_texture_member in names, "Built JAR is missing the Christmas pig texture")
-        validate_pig_texture(archive.read(pig_texture_member), "Built JAR pig texture")
+        packaged_pig_texture = archive.read(pig_texture_member)
+        require(len(packaged_pig_texture) >= 24
+                and int.from_bytes(packaged_pig_texture[16:20], "big") == 64
+                and int.from_bytes(packaged_pig_texture[20:24], "big") == 32,
+                "Built JAR Christmas pig texture must keep the original 64x32 UV atlas")
+        with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
+            source_pig_texture = source_pack.read("assets/minecraft/textures/entity/pig/pig.png")
+            require(packaged_pig_texture == source_pig_texture,
+                    "Built JAR Christmas pig texture must be byte-for-byte identical to the resource pack")
         for required in (
             "fabric.mod.json",
             f"data/{MOD_ID}/recipe/transmute.json",

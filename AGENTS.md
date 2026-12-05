@@ -111,3 +111,9 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 - Prevention: when a garland's derived state changes during neighbor refresh, enqueue the garlands around its own support positions and continue until no further derived states change. Recompute the newly placed block itself before starting this propagation. Preserve one canonical corner owner per physical joint.
 
 - Any change to a garland's `MODE` through manual right-click cycling must also recompute that block's derived state and propagate the refresh to nearby dependent garlands; changing the selected model changes endpoint geometry even when support and facing remain the same.
+
+
+### 2026-12-05 dual-mount secondary-arm corner correction
+- In `MODE_DUAL`, `getMountFacings()` yields the primary facing and its clockwise perpendicular facing. Corner checks must be run independently for both mount facings, using each mount's own `getSupportPos()` and endpoint-start/end orientation.
+- The secondary mount needs its own two corner flags and multipart overlays rotated by +90° relative to the primary facing. Reuse the existing `PAIR_UP` and `PAIR_REVERSED` state properties as the secondary corner flags only in `MODE_DUAL`; do not add more BooleanProperties, because that multiplies the eager blockstate combinations. For non-dual modes, preserve their original diagonal-pair meaning.
+- Regression example: dual garland at `(-1360, 63, 1082)`, facing east, mode 9; ordinary neighbor at `(-1359, 63, 1081)`, facing east, mode 0. The secondary south-facing mount support and the ordinary neighbor's west-facing support are both `(-1360, 63, 1081)`. The secondary mount must own the single corner at this shared support when its endpoint profiles meet.

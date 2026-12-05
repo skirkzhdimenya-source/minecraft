@@ -564,10 +564,11 @@ def mirror_corner_model(model):
 def make_garland_blockstate():
     multipart = []
     for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-        def apply(model):
+        def apply(model, y_rotation=None):
             result = {"model": f"{MOD_ID}:block/{model}"}
-            if rotation:
-                result["y"] = rotation
+            selected_rotation = rotation if y_rotation is None else y_rotation
+            if selected_rotation:
+                result["y"] = selected_rotation
             return result
         multipart.append({"when": {"facing": facing, "mode": "9"}, "apply": apply(DUAL_MODEL_ID)})
         entries = [
@@ -629,6 +630,13 @@ def make_garland_blockstate():
                 {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
                 {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},
             ])
+        dual_corner_rotation = (rotation + 90) % 360
+        multipart.extend([
+            {"when": {"facing": facing, "mode": "9", "pair_up": "true"},
+             "apply": apply(CORNER_BLOCK_ID, dual_corner_rotation)},
+            {"when": {"facing": facing, "mode": "9", "pair_reversed": "true"},
+             "apply": apply(CORNER_REVERSED_MODEL_ID, dual_corner_rotation)},
+        ])
     for layers, model in enumerate((
         "snow_height2", "snow_height4", "snow_height6", "snow_height8",
         "snow_height10", "snow_height12", "snow_height14", "snow_block",

@@ -549,10 +549,13 @@ def validate(args):
     mode_method_start = endpoint_java_source.index("protected InteractionResult useWithoutItem(")
     mode_method_end = endpoint_java_source.index("@Override", mode_method_start)
     mode_method = endpoint_java_source[mode_method_start:mode_method_end]
-    require("BlockState updated = updateDerivedState(level, pos, state.setValue(MODE, nextMode));" in mode_method
-            and "level.setBlock(pos, updated, Block.UPDATE_ALL);" in mode_method
+    require("level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);" in mode_method
+            and "BlockState current = level.getBlockState(pos);" in mode_method
+            and "BlockState updated = updateDerivedState(level, pos, current);" in mode_method
+            and mode_method.index("level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);")
+                < mode_method.index("BlockState updated = updateDerivedState(level, pos, current);")
             and "refreshGarlandNeighborsAround(level, pos);" in mode_method,
-            "Manual model cycling must recompute the changed garland and propagate updated endpoint profiles to nearby joins")
+            "Manual model cycling must store the new mode before recomputing the placed block and propagating updated endpoint profiles to nearby joins")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

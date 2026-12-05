@@ -225,9 +225,13 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             default -> MODE_AUTO;
         };
         if (!level.isClientSide()) {
-            BlockState updated = updateDerivedState(level, pos, state.setValue(MODE, nextMode));
-            level.setBlock(pos, updated, Block.UPDATE_ALL);
-            refreshGarlandNeighborsAround(level, pos);
+            level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);
+            BlockState current = level.getBlockState(pos);
+            if (current.is(this)) {
+                BlockState updated = updateDerivedState(level, pos, current);
+                if (!updated.equals(current)) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+                refreshGarlandNeighborsAround(level, pos);
+            }
         }
         return InteractionResult.SUCCESS;
     }

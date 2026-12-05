@@ -17,6 +17,25 @@ SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lim
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
 CHEST_BOAT_TEXTURES = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry")
 CHEST_RAFT_TEXTURE = "bamboo"
+MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
+MENU_GUI_TITLE_PREFIX = MENU_GUI_PREFIX + "title/"
+MENU_GUI_WIDGET_PREFIX = MENU_GUI_PREFIX + "sprites/widget/"
+MENU_GUI_ROOT_RESOURCES = {
+    MENU_GUI_PREFIX + "options_background.png",
+    MENU_GUI_PREFIX + "light_dirt_background.png",
+    MENU_GUI_PREFIX + "header_separator.png",
+    MENU_GUI_PREFIX + "footer_separator.png",
+}
+MENU_GUI_REQUIRED_RESOURCES = MENU_GUI_ROOT_RESOURCES | {
+    MENU_GUI_TITLE_PREFIX + "edition.png",
+    *(MENU_GUI_TITLE_PREFIX + f"background/panorama_{index}.png" for index in range(6)),
+    MENU_GUI_WIDGET_PREFIX + "button.png",
+    MENU_GUI_WIDGET_PREFIX + "button_highlighted.png",
+    MENU_GUI_WIDGET_PREFIX + "button_disabled.png",
+    MENU_GUI_WIDGET_PREFIX + "button.png.mcmeta",
+    MENU_GUI_WIDGET_PREFIX + "button_highlighted.png.mcmeta",
+    MENU_GUI_WIDGET_PREFIX + "button_disabled.png.mcmeta",
+}
 TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
@@ -46,6 +65,16 @@ LEAF_SAPLING_DROPS = {
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
+
+
+def menu_gui_resources(names):
+    return sorted(
+        name for name in names
+        if (name in MENU_GUI_ROOT_RESOURCES
+            or name.startswith(MENU_GUI_TITLE_PREFIX)
+            or name.startswith(MENU_GUI_WIDGET_PREFIX))
+        and not name.endswith("/")
+    )
 
 
 def json_file(path):
@@ -197,6 +226,20 @@ def validate(args):
     png_paths = list(assets.rglob("*.png"))
     for path in png_paths:
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
+
+    with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
+        source_menu_paths = menu_gui_resources(source_pack.namelist())
+        require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_paths),
+                "Source resource pack is missing required main-menu GUI resources")
+        for source_path in source_menu_paths:
+            generated_path = assets / source_path[len("assets/"):]
+            require(generated_path.is_file(),
+                    f"Generated resources are missing main-menu GUI file: {source_path}")
+            require(generated_path.read_bytes() == source_pack.read(source_path),
+                    f"Generated main-menu GUI file differs from source pack: {source_path}")
+    require(not any("/sprites/hud/" in path or "/sprites/social_interactions/" in path
+                    for path in source_menu_paths),
+            "HUD or social-interaction GUI resources must not be copied as part of the menu theme")
 
     snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
     snowman_blockstate = json_file(snowman_blockstate_path)
@@ -1658,8 +1701,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.41.jar",
-                "Built JAR does not use the christmas-collection 2.0.41 release artifact name")
+        require(jar.name == "christmas-collection-2.0.42.jar",
+                "Built JAR does not use the christmas-collection 2.0.42 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1680,6 +1723,17 @@ def check_jar(args):
                 for wood in CHEST_BOAT_TEXTURES
             }
             source_raft_texture = source_pack.read(f"assets/minecraft/textures/entity/chest_boat/{CHEST_RAFT_TEXTURE}.png")
+            source_menu_resources = {
+                name: source_pack.read(name)
+                for name in menu_gui_resources(source_pack.namelist())
+            }
+            require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_resources),
+                    "Source resource pack is missing required main-menu GUI resources")
+            for source_path, source_bytes in source_menu_resources.items():
+                require(source_path in names,
+                        f"Built JAR is missing main-menu GUI resource: {source_path}")
+                require(archive.read(source_path) == source_bytes,
+                        f"Built JAR main-menu GUI resource differs from source pack: {source_path}")
         require(archive.read(f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png")
                 == source_elytra_texture,
                 "Built JAR worn-elytra texture differs from the source pack PNG bytes")

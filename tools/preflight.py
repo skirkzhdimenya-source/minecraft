@@ -447,6 +447,24 @@ def validate(args):
         "8": ("christmas_garland_outer_corner_offset_15_75", "christmas_garland_outer_corner_reversed"),
         "9": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_reversed"),
     }
+    dual_corner_expectations = {
+        "east": ("south", 90),
+        "south": ("west", 180),
+        "west": ("north", 270),
+        "north": ("east", 0),
+    }
+    for facing, (secondary_facing, secondary_rotation) in dual_corner_expectations.items():
+        for property_name, model_name in (
+            ("outer_corner_dual", "christmas_garland_outer_corner"),
+            ("outer_corner_dual_reversed", "christmas_garland_outer_corner_reversed"),
+        ):
+            require(any(entry.get("when", {}).get("facing") == facing
+                        and entry.get("when", {}).get("mode") == "9"
+                        and entry.get("when", {}).get(property_name) == "true"
+                        and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
+                        and entry.get("apply", {}).get("y", 0) == secondary_rotation
+                        for entry in corner_multipart),
+                    f"Dual-mount {property_name} must rotate its corner overlay with secondary facing {secondary_facing}")
     for facing in ("east", "south", "west", "north"):
         for mode, models in corner_expectations.items():
             for property_name, model_name in zip(("outer_corner", "outer_corner_reversed"), models):
@@ -517,10 +535,25 @@ def validate(args):
                 f"Java endpoint collision data must match Blockbench profile {bounds}")
     require("isStartEndpoint(" in endpoint_java_source
             and "getEndpointYBounds(" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState,\\n                facing, facing.getCounterClockWise())" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState,\\n                facing, facing.getClockWise())" in endpoint_java_source
             and "isCanonicalCornerOwner(" in endpoint_java_source
             and ".above(verticalOffset)" in endpoint_java_source
             and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in endpoint_java_source,
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
+    require('BooleanProperty.create("outer_corner_dual")' in endpoint_java_source
+            and 'BooleanProperty.create("outer_corner_dual_reversed")' in endpoint_java_source
+            and ".setValue(OUTER_CORNER_DUAL, false)" in endpoint_java_source
+            and ".setValue(OUTER_CORNER_DUAL_REVERSED, false)" in endpoint_java_source
+            and "builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, OUTER_CORNER_DUAL, OUTER_CORNER_DUAL_REVERSED," in endpoint_java_source
+            and "Direction dualFacing = facing.getClockWise();" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState,\\n                dualFacing, dualFacing.getCounterClockWise())" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState,\\n                dualFacing, dualFacing.getClockWise())" in endpoint_java_source
+            and "Direction mountFacing, Direction cornerDirection" in endpoint_java_source
+            and "isStartEndpoint(mountFacing, cornerDirection)" in endpoint_java_source
+            and "getSupportPos(pos, mountFacing)" in endpoint_java_source
+            and "isStartEndpoint(neighborFacing, mountFacing)" in endpoint_java_source,
+            "Dual-mount garland must calculate secondary-arm corners from its own support and endpoint direction")
     require("private BlockState updateStructuralState(" in endpoint_java_source
             and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
             and "BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source

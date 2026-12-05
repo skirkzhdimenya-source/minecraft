@@ -198,7 +198,7 @@ jobs:
         run: gradle --no-daemon build
 
       - name: Validate packaged JAR
-        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.37.jar
+        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.38.jar
 
       - name: Smoke-test dedicated server and datapack loading
         run: python3 tools/preflight.py server
@@ -207,7 +207,7 @@ jobs:
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
           mkdir -p archive
-          built_jar="$(basename build/libs/christmas-collection-2.0.37.jar)"
+          built_jar="$(basename build/libs/christmas-collection-2.0.38.jar)"
           for existing_jar in christmas-collection-*.jar; do
             [ -f "$existing_jar" ] || continue
             [ "$existing_jar" = "$built_jar" ] && continue
@@ -216,13 +216,13 @@ jobs:
 
       - name: Copy JAR to repository root
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-        run: cp build/libs/christmas-collection-2.0.37.jar ./christmas-collection-2.0.37.jar
+        run: cp build/libs/christmas-collection-2.0.38.jar ./christmas-collection-2.0.38.jar
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: christmas-collection-2.0.37
-          path: build/libs/christmas-collection-2.0.37.jar
+          name: christmas-collection-2.0.38
+          path: build/libs/christmas-collection-2.0.38.jar
           if-no-files-found: error
 
       - name: Commit JAR to repository
@@ -232,7 +232,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- ':(glob)christmas-collection-*.jar' ':(glob)archive/*.jar'
           if ! git diff --cached --quiet; then
-            git commit -m "Add compiled Christmas Collection 2.0.37 jar"
+            git commit -m "Add compiled Christmas Collection 2.0.38 jar"
           else
             echo "No JAR changes to commit"
           fi

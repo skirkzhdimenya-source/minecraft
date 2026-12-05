@@ -44,6 +44,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty OUTER_CORNER = BooleanProperty.create("outer_corner");
     public static final BooleanProperty OUTER_CORNER_REVERSED = BooleanProperty.create("outer_corner_reversed");
+    public static final BooleanProperty OUTER_CORNER_DUAL = BooleanProperty.create("outer_corner_dual");
+    public static final BooleanProperty OUTER_CORNER_DUAL_REVERSED = BooleanProperty.create("outer_corner_dual_reversed");
     public static final BooleanProperty STAIR_SIDE = BooleanProperty.create("stair_side");
     public static final BooleanProperty STAIR_REVERSED = BooleanProperty.create("stair_reversed");
     public static final BooleanProperty AIR_SUPPORT = BooleanProperty.create("air_support");
@@ -97,6 +99,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(FACING, Direction.NORTH)
             .setValue(OUTER_CORNER, false)
             .setValue(OUTER_CORNER_REVERSED, false)
+            .setValue(OUTER_CORNER_DUAL, false)
+            .setValue(OUTER_CORNER_DUAL_REVERSED, false)
             .setValue(STAIR_SIDE, false)
             .setValue(STAIR_REVERSED, false)
             .setValue(AIR_SUPPORT, false)
@@ -111,7 +115,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
+        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, OUTER_CORNER_DUAL, OUTER_CORNER_DUAL_REVERSED,
+            STAIR_SIDE, STAIR_REVERSED,
             AIR_SUPPORT, SLAB_SUPPORT, TRAPDOOR_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE, SNOW_LAYERS);
     }
 
@@ -239,10 +244,17 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState structuralState = updateStructuralState(level, pos, state);
         Direction facing = structuralState.getValue(FACING);
+        Direction dualFacing = facing.getClockWise();
+        boolean dual = structuralState.getValue(MODE) == MODE_DUAL;
         return structuralState
-            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, structuralState, facing.getCounterClockWise()))
-            .setValue(OUTER_CORNER_REVERSED,
-                hasOuterCorner(level, pos, structuralState, facing.getClockWise()));
+            .setValue(OUTER_CORNER, hasOuterCorner(level, pos, structuralState,
+                facing, facing.getCounterClockWise()))
+            .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, structuralState,
+                facing, facing.getClockWise()))
+            .setValue(OUTER_CORNER_DUAL, dual && hasOuterCorner(level, pos, structuralState,
+                dualFacing, dualFacing.getCounterClockWise()))
+            .setValue(OUTER_CORNER_DUAL_REVERSED, dual && hasOuterCorner(level, pos, structuralState,
+                dualFacing, dualFacing.getClockWise()));
     }
 
     private BlockState updateStructuralState(LevelReader level, BlockPos pos, BlockState state) {
@@ -386,13 +398,13 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         return new Direction[]{facing};
     }
 
-    private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state, Direction cornerDirection) {
-        Direction facing = state.getValue(FACING);
-        boolean ownEndpointAtStart = isStartEndpoint(facing, cornerDirection);
+    private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state,
+                                   Direction mountFacing, Direction cornerDirection) {
+        boolean ownEndpointAtStart = isStartEndpoint(mountFacing, cornerDirection);
         EndpointYBounds ownBounds = getEndpointYBounds(state, ownEndpointAtStart);
         double ownEndpointTop = pos.getY() * MODEL_PIXELS_PER_BLOCK + ownBounds.maxY();
 
-        BlockPos supportPos = getSupportPos(pos, state);
+        BlockPos supportPos = getSupportPos(pos, mountFacing);
         for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
             BlockPos neighborPos = supportPos.relative(cornerDirection).above(verticalOffset);
             BlockState neighborState = level.getBlockState(neighborPos);
@@ -403,7 +415,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             if (neighborSupport.getX() != supportPos.getX()
                 || neighborSupport.getZ() != supportPos.getZ()) continue;
 
-            boolean neighborEndpointAtStart = isStartEndpoint(neighborFacing, facing);
+            boolean neighborEndpointAtStart = isStartEndpoint(neighborFacing, mountFacing);
             BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);
             EndpointYBounds neighborBounds = getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart);
             double neighborEndpointBottom = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.minY();

@@ -25,17 +25,12 @@ CEM_PART_REMAPS = {
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
 }
-EGG_TINTS = {
-    "christmas_witch_spawn_egg": (0x4B1E59, 0xC19FE3),
-    "christmas_iron_golem_spawn_egg": (0x8B9291, 0xB8C6B0),
-    "christmas_pig_spawn_egg": (0xE7A8A8, 0x704C43),
-    "christmas_enderman_spawn_egg": (0x30204A, 0xA67AE8),
-    "christmas_slime_spawn_egg": (0x5C9935, 0xB2DD76),
-    "christmas_bee_spawn_egg": (0xF5C542, 0x3E2A15),
-    "christmas_creeper_spawn_egg": (0x3D9C46, 0x132A17),
-    "christmas_shulker_spawn_egg": (0x9E7CB4, 0xD6B8DF),
-}
-MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
+EGG_IDS = (
+    "christmas_witch_spawn_egg", "christmas_iron_golem_spawn_egg",
+    "christmas_pig_spawn_egg", "christmas_enderman_spawn_egg",
+    "christmas_slime_spawn_egg", "christmas_bee_spawn_egg",
+    "christmas_creeper_spawn_egg", "christmas_shulker_spawn_egg",
+)MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
 MENU_GUI_TITLE_PREFIX = MENU_GUI_PREFIX + "title/"
 MENU_GUI_WIDGET_PREFIX = MENU_GUI_PREFIX + "sprites/widget/"
 MENU_GUI_HUD_PREFIX = MENU_GUI_PREFIX + "sprites/hud/"
@@ -116,13 +111,6 @@ def normalize_cem_document(document, filename):
             part["part"] = remaps[old_name]
             changed += 1
     return normalized, changed
-
-
-def expected_spawn_egg_tints(egg_id):
-    return [
-        {"type": "minecraft:constant", "value": EGG_TINTS[egg_id][0]},
-        {"type": "minecraft:constant", "value": EGG_TINTS[egg_id][1]},
-    ]
 
 
 def require(ok, message):
@@ -357,9 +345,8 @@ def validate(args):
         item_definition = json.loads(item_path.read_text(encoding="utf-8"))
         model_definition = item_definition.get("model", {})
         require(model_definition.get("type") == "minecraft:model"
-                and model_definition.get("model") == "minecraft:item/template_spawn_egg"
-                and model_definition.get("tints") == expected_spawn_egg_tints(egg_id),
-                f"Spawn egg model has missing or invalid two-layer tint definitions: {egg_id}")
+                and model_definition.get("model") == f"minecraft:item/{egg_id.removeprefix('christmas_')}",
+                f"Spawn egg does not use its dedicated vanilla 26.3 model: {egg_id}")
     for relative in (
         "textures/entity/witch.png", "textures/entity/iron_golem/iron_golem.png",
         "textures/entity/pig/pig.png", "textures/entity/enderman/enderman.png",
@@ -2029,15 +2016,14 @@ def check_jar(args):
                 require(packaged_document == expected_document,
                         f"Packaged CEM must preserve source geometry/UVs and change only required part names: {filename}")
 
-        for egg_id in EGG_TINTS:
+        for egg_id in EGG_IDS:
             member = f"assets/{MOD_ID}/items/{egg_id}.json"
             require(member in names, f"Built JAR is missing the Christmas spawn egg model: {egg_id}")
             item_definition = json.loads(archive.read(member).decode("utf-8"))
             model_definition = item_definition.get("model", {})
             require(model_definition.get("type") == "minecraft:model"
-                    and model_definition.get("model") == "minecraft:item/template_spawn_egg"
-                    and model_definition.get("tints") == expected_spawn_egg_tints(egg_id),
-                    f"Packaged spawn egg is missing or has invalid two-layer tint definitions: {egg_id}")
+                    and model_definition.get("model") == f"minecraft:item/{egg_id.removeprefix('christmas_')}",
+                    f"Packaged spawn egg does not use its dedicated vanilla 26.3 model: {egg_id}")
 
         require(jar.name == "christmas-collection-2.0.47.jar",
                 "Built JAR does not use the christmas-collection 2.0.47 release artifact name")

@@ -193,7 +193,7 @@ def generate(pack_path, fresh_pack_path, output):
             write_resource(
                 output,
                 "optifine/cem/" + mob + ".jem",
-                (json.dumps(fresh_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+                (json.dumps(fresh_document, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
             )
             write_resource(
                 output,
@@ -213,7 +213,7 @@ def generate(pack_path, fresh_pack_path, output):
         write_resource(
             output,
             "optifine/cem/creeper_charge.jem",
-            (json.dumps(charge_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+            (json.dumps(charge_document, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
         )
 
     for egg_id in EGGS:

@@ -1,0 +1,60 @@
+name: Extract Fresh Animations pig assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'FreshAnimations_v1.11.2_26.1+.zip'
+      - '.github/workflows/extract-fresh-pig.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  extract-pig:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Extract pig CEM files and related assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re
+
+          archive = Path("FreshAnimations_v1.11.2_26.1+.zip")
+          output = Path("fresh-pig-source")
+          output.mkdir(exist_ok=True)
+          pattern = re.compile(r"(^|/)pig([._/]|[0-9])", re.IGNORECASE)
+
+          with ZipFile(archive) as source:
+              names = sorted(
+                  name for name in source.namelist()
+                  if pattern.search(name)
+                  and name.startswith("assets/minecraft/")
+                  and not name.endswith("/")
+              )
+              (output / "archive-pig-files.txt").write_text(
+                  "\\n".join(names) + "\\n", encoding="utf-8"
+              )
+              for name in names:
+                  target = output / "source" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(source.read(name))
+
+          print(f"Found and extracted {len(names)} pig-related assets:")
+          for name in names:
+              print(name)
+          if not any(name.endswith("/pig.jem") or name.endswith("/pig.jem") for name in names):
+              raise SystemExit("No pig.jem found in Fresh Animations archive")
+          PY
+
+      - name: Upload extracted Fresh Animations pig assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: fresh-animations-pig-source
+          path: fresh-pig-source/
+          if-no-files-found: error
+          retention-days: 7

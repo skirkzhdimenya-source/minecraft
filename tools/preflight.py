@@ -588,7 +588,11 @@ def validate(args):
             ) and two_vodnoi_for_stairs_profiles_reversed == (
                 ((-7.25, 0.25),),
                 ((-7.25, 0.25), (1.5, 16.0)),
-            ), "2vodnoiforstairs must have two lower endpoint profiles and only one high upper-side profile")
+            ), (f"2vodnoiforstairs endpoint profile mismatch: profiles={two_vodnoi_for_stairs_profiles!r}; "
+                 f"reversed={two_vodnoi_for_stairs_profiles_reversed!r}; "
+                 f"normal_start={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_normal}, 'start')!r}; "
+                 f"normal_end={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_normal}, 'end')!r}; "
+                 f"rotated_end={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_rotated}, 'end')!r}"))
     endpoint_profiles = {
         "main": ((4.25, 16.0), (4.0, 16.0)),
         "stair": ((2.0, 16.0), (0.25, 8.0)),

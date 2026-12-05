@@ -24,10 +24,6 @@ CEM_PART_REMAPS = {
         "leg1": "right_hind_leg", "leg2": "left_hind_leg",
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
-    "pig.jem": {
-        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
-        "leg3": "right_front_leg", "leg4": "left_front_leg",
-    },
 }
 FRESH_ANIMATIONS_PACK = ROOT / "FreshAnimations_v1.11.2_26.1+.zip"
 EGG_IDS = (
@@ -450,7 +446,10 @@ def validate(args):
             require(pig_source.get("textureSize") == [64, 64],
                     "Fresh Animations pig.jem source atlas changed; review pig UV compatibility")
             expected_pig, remapped_count = normalize_cem_document(pig_source, "pig.jem")
-            require(remapped_count == 4, "Fresh Animations pig model must remap exactly four leg parts")
+            require(remapped_count == 0
+                    and {"head", "root", "body", "leg1", "leg2", "leg3", "leg4"}.issubset(
+                        {part.get("part") for part in expected_pig.get("models", []) if isinstance(part, dict)}),
+                    "Fresh Animations pig model must preserve its vanilla OptiFine part identifiers for the EMF model alias")
             expected_pig["textureSize"] = [64, 32]
             packaged_pig_path = assets / MOD_ID / "optifine/cem/pig.jem"
             require(json_file(packaged_pig_path) == expected_pig,
@@ -511,6 +510,7 @@ def validate(args):
                 and "ChristmasPigModel extends PigModel" in mob_renderers_source
                 and "LayerDefinition.create(createBasePigModel(deformation), 64, 32)" in mob_renderers_source
                 and "createBabyBodyLayer" in mob_renderers_source
+                and "ChristmasPigEmfModelMappingMixin" in mixin_config_source.get("client", [])
                 and "new ChristmasPigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
                 and "new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
                 and "ColdPigModel" not in mob_renderers_source
@@ -2105,7 +2105,10 @@ def check_jar(args):
             fresh_base = "assets/minecraft/optifine/cem/"
             pig_source = json.loads(fresh_pack.read(fresh_base + "pig.jem").decode("utf-8"))
             expected_pig, remapped_count = normalize_cem_document(pig_source, "pig.jem")
-            require(remapped_count == 4, "Fresh Animations pig model must remap exactly four leg parts")
+            require(remapped_count == 0
+                    and {"head", "root", "body", "leg1", "leg2", "leg3", "leg4"}.issubset(
+                        {part.get("part") for part in expected_pig.get("models", []) if isinstance(part, dict)}),
+                    "Fresh Animations pig model must preserve its vanilla OptiFine part identifiers for the EMF model alias")
             expected_pig["textureSize"] = [64, 32]
             pig_member = f"assets/{MOD_ID}/optifine/cem/pig.jem"
             packaged_pig = json.loads(archive.read(pig_member).decode("utf-8"))

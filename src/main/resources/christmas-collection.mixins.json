@@ -25,6 +25,7 @@
   },
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "SplashManagerMixin"
+    "SplashManagerMixin",
+    "PigRendererAccessor"
   ]
 }

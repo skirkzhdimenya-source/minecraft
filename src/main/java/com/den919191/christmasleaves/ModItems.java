@@ -39,6 +39,10 @@ public final class ModItems {
         return Collections.unmodifiableMap(ITEMS);
     }
 
+    public static void addCustomItem(String id, Item item) {
+        ITEMS.put(id, item);
+    }
+
     public static Item getChristmasItem(String vanillaId) {
         if ("cocoa_beans".equals(vanillaId)) {
             return ModBlocks.getChristmasBlockItem("cocoa");
@@ -69,7 +73,10 @@ public final class ModItems {
             EntityType<? extends AbstractBoat> boatType = ModBoatEntities.get(vanillaId);
             EntityType<? extends AbstractMinecart> minecartType = ModMinecartEntities.get(vanillaId);
             Item copy;
-            if (boatType != null && original instanceof BoatItem) {
+            if ("slime_spawn_egg".equals(vanillaId)) {
+                properties.spawnEgg(ModChristmasMobs.SLIME);
+                copy = new net.minecraft.world.item.SpawnEggItem(properties);
+            } else if (boatType != null && original instanceof BoatItem) {
                 copy = new BoatItem(boatType, properties);
             } else if (minecartType != null && original instanceof MinecartItem) {
                 copy = new MinecartItem(minecartType, properties);

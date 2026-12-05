@@ -159,6 +159,14 @@ ENTITY_NAMES = {
     "pale_oak_chest_boat": ("Pale Oak Boat with Christmas Chest", "Лодка с рождественским сундуком из бледного дуба"),
     "bamboo_chest_raft": ("Bamboo Raft with Christmas Chest", "Бамбуковый плот с рождественским сундуком"),
     "chest_minecart": ("Minecart with Christmas Chest", "Вагонетка с рождественским сундуком"),
+    "christmas_witch": ("Christmas Witch", "Рождественская ведьма"),
+    "christmas_iron_golem": ("Christmas Iron Golem", "Рождественский железный голем"),
+    "christmas_pig": ("Christmas Pig", "Рождественская свинья"),
+    "christmas_enderman": ("Christmas Enderman", "Рождественский эндермен"),
+    "christmas_slime": ("Christmas Slime", "Рождественский слизень"),
+    "christmas_bee": ("Christmas Bee", "Рождественская пчела"),
+    "christmas_creeper": ("Christmas Creeper", "Рождественский крипер"),
+    "christmas_shulker": ("Christmas Shulker", "Рождественский шалкер"),
 }
 
 
@@ -207,7 +215,20 @@ def main():
         apply_names(translations, "block", block_ids, BLOCK_NAMES, language)
         apply_names(translations, "item", item_ids, ITEM_NAMES, language)
         for entity_id, display_names in ENTITY_NAMES.items():
-            translations[f"entity.{MOD_ID}.christmas_{entity_id}"] = display_names[0 if language == "en_us" else 1]
+            key_id = entity_id if entity_id.startswith("christmas_") else f"christmas_{entity_id}"
+            translations[f"entity.{MOD_ID}.{key_id}"] = display_names[0 if language == "en_us" else 1]
+        egg_names = {
+            "christmas_witch_spawn_egg": ("Christmas Witch Spawn Egg", "Яйцо призыва рождественской ведьмы"),
+            "christmas_iron_golem_spawn_egg": ("Christmas Iron Golem Spawn Egg", "Яйцо призыва рождественского железного голема"),
+            "christmas_pig_spawn_egg": ("Christmas Pig Spawn Egg", "Яйцо призыва рождественской свиньи"),
+            "christmas_enderman_spawn_egg": ("Christmas Enderman Spawn Egg", "Яйцо призыва рождественского эндермена"),
+            "christmas_bee_spawn_egg": ("Christmas Bee Spawn Egg", "Яйцо призыва рождественской пчелы"),
+            "christmas_creeper_spawn_egg": ("Christmas Creeper Spawn Egg", "Яйцо призыва рождественского крипера"),
+            "christmas_shulker_spawn_egg": ("Christmas Shulker Spawn Egg", "Яйцо призыва рождественского шалкера"),
+            "christmas_slime_spawn_egg": ("Christmas Slime Spawn Egg", "Яйцо призыва рождественского слизня"),
+        }
+        for item_id, display_names in egg_names.items():
+            translations[f"item.{MOD_ID}.{item_id}"] = display_names[0 if language == "en_us" else 1]
 
         custom_garland_name = (
             "Christmas Wall Garland"

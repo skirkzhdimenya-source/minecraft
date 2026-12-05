@@ -13,7 +13,8 @@
     "EnderChestBlockEntityMixin",
     "SpreadingSnowyBlockMixin",
     "ShapelessRecipeMixin",
-    "TransmuteRecipeMixin"
+    "TransmuteRecipeMixin",
+    "ChristmasMobLootMixin"
   ],
   "injectors": {
     "defaultRequire": 1

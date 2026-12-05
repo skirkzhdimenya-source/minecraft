@@ -257,6 +257,29 @@ def validate(args):
                 f"Minecraft {label} item tag is missing Christmas dyeable items: "
                 + ", ".join(sorted(expected_values - actual_values)))
 
+    mob_names = ("witch", "iron_golem", "pig", "enderman", "slime", "bee", "creeper", "shulker")
+    mob_source = (java / "ModChristmasMobs.java").read_text(encoding="utf-8")
+    mob_items_source = (java / "ChristmasMobSpawnEggs.java").read_text(encoding="utf-8")
+    for mob_id in mob_names:
+        require(f'"christmas_{mob_id}"' in mob_source, f"Missing Christmas mob registration: {mob_id}")
+        egg_id = f"christmas_{mob_id}_spawn_egg"
+        require(egg_id in mob_items_source or mob_id == "slime", f"Missing mob spawn egg: {egg_id}")
+        item_path = assets / MOD_ID / "items" / f"{egg_id}.json"
+        require(item_path.is_file(), f"Missing generated mob spawn egg model: {egg_id}")
+    for relative in (
+        "textures/entity/witch.png", "textures/entity/iron_golem/iron_golem.png",
+        "textures/entity/pig/pig.png", "textures/entity/enderman/enderman.png",
+        "textures/entity/slime/slime.png", "textures/entity/creeper/creeper.png",
+        "textures/entity/bee/bee.png", "textures/entity/bee/bee_angry.png",
+        "textures/entity/bee/bee_nectar.png", "textures/entity/bee/bee_angry_nectar.png",
+        "textures/entity/shulker/shulker.png",
+    ):
+        require((assets / MOD_ID / relative).is_file(), f"Missing mob texture: {relative}")
+    for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+        require((assets / MOD_ID / "optifine/cem" / filename).is_file(), f"Missing CEM file: {filename}")
+    require((assets / MOD_ID / "optifine/random/entity/bee/bee18.png").is_file()
+            and (assets / MOD_ID / "optifine/random/entity/shulker/shulker_red.properties").is_file(),
+            "Missing Bee/Shulker ETF random texture data")
     json_paths = list(assets.rglob("*.json")) + list(data.rglob("*.json"))
     for path in json_paths:
         json_file(path)
@@ -1577,6 +1600,10 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/SplashManagerMixin.class",
+            "com/den919191/christmasleaves/mixin/ChristmasMobLootMixin.class",
+            "com/den919191/christmasleaves/ModChristmasMobs.class",
+            "com/den919191/christmasleaves/ChristmasMobSpawnEggs.class",
+            "com/den919191/christmasleaves/ChristmasMobRenderers.class",
             "data/christmas_leaves/painting_variant/christmas_graham.json",
             "data/christmas_leaves/painting_variant/christmas_skeleton.json",
             "data/christmas_leaves/painting_variant/christmas_wither.json",
@@ -1793,8 +1820,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.43.jar",
-                "Built JAR does not use the christmas-collection 2.0.43 release artifact name")
+        require(jar.name == "christmas-collection-2.0.44.jar",
+                "Built JAR does not use the christmas-collection 2.0.44 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

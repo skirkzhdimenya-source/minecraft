@@ -1,0 +1,118 @@
+package com.den919191.christmasleaves;
+
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.animal.bee.AdultBeeModel;
+import net.minecraft.client.model.animal.golem.IronGolemModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.monster.creeper.CreeperModel;
+import net.minecraft.client.model.monster.shulker.ShulkerModel;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.WitchRenderer;
+import net.minecraft.client.renderer.entity.IronGolemRenderer;
+import net.minecraft.client.renderer.entity.PigRenderer;
+import net.minecraft.client.renderer.entity.EndermanRenderer;
+import net.minecraft.client.renderer.entity.SlimeRenderer;
+import net.minecraft.client.renderer.entity.BeeRenderer;
+import net.minecraft.client.renderer.entity.CreeperRenderer;
+import net.minecraft.client.renderer.entity.ShulkerRenderer;
+import net.minecraft.client.renderer.entity.state.WitchRenderState;
+import net.minecraft.client.renderer.entity.state.PigRenderState;
+import net.minecraft.client.renderer.entity.state.EndermanRenderState;
+import net.minecraft.client.renderer.entity.state.SlimeRenderState;
+import net.minecraft.client.renderer.entity.state.BeeRenderState;
+import net.minecraft.client.renderer.entity.state.CreeperRenderState;
+import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
+import net.minecraft.client.renderer.entity.state.ShulkerRenderState;
+import net.minecraft.resources.Identifier;
+
+public final class ChristmasMobRenderers {
+    private static final ModelLayerLocation IRON_GOLEM_LAYER = new ModelLayerLocation(ChristmasLeaves.id("iron_golem"), "main");
+    private static final ModelLayerLocation BEE_LAYER = new ModelLayerLocation(ChristmasLeaves.id("bee"), "main");
+    private static final ModelLayerLocation CREEPER_LAYER = new ModelLayerLocation(ChristmasLeaves.id("creeper"), "main");
+    private static final ModelLayerLocation SHULKER_LAYER = new ModelLayerLocation(ChristmasLeaves.id("shulker"), "main");
+
+    public static void register() {
+        ModelLayerRegistry.registerModelLayer(IRON_GOLEM_LAYER, IronGolemModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(BEE_LAYER, AdultBeeModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(CREEPER_LAYER,
+            () -> CreeperModel.createBodyLayer(new CubeDeformation(0.0F)));
+        ModelLayerRegistry.registerModelLayer(SHULKER_LAYER, ShulkerModel::createBodyLayer);
+        EntityRenderers.register(ModChristmasMobs.WITCH, ChristmasWitchRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.IRON_GOLEM, ChristmasIronGolemRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.PIG, ChristmasPigRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.ENDERMAN, ChristmasEndermanRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.SLIME, ChristmasSlimeRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.BEE, ChristmasBeeRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.CREEPER, ChristmasCreeperRenderer::new);
+        EntityRenderers.register(ModChristmasMobs.SHULKER, ChristmasShulkerRenderer::new);
+    }
+
+    private static Identifier remap(Identifier original) {
+        return ChristmasLeaves.id(original.getPath());
+    }
+
+    private static final class ChristmasWitchRenderer extends WitchRenderer {
+        private ChristmasWitchRenderer(Context c) { super(c); }
+        @Override public Identifier getTextureLocation(WitchRenderState state) {
+            return ChristmasLeaves.id("textures/entity/witch.png");
+        }
+    }
+    private static final class ChristmasIronGolemRenderer extends IronGolemRenderer {
+        private ChristmasIronGolemRenderer(Context c) {
+            super(c);
+            this.model = new IronGolemModel(c.bakeLayer(IRON_GOLEM_LAYER));
+        }
+        @Override public Identifier getTextureLocation(IronGolemRenderState state) {
+            return ChristmasLeaves.id("textures/entity/iron_golem/iron_golem.png");
+        }
+    }
+    private static final class ChristmasPigRenderer extends PigRenderer {
+        private ChristmasPigRenderer(Context c) { super(c); }
+        @Override public Identifier getTextureLocation(PigRenderState state) {
+            return ChristmasLeaves.id("textures/entity/pig/pig.png");
+        }
+    }
+    private static final class ChristmasEndermanRenderer extends EndermanRenderer {
+        private ChristmasEndermanRenderer(Context c) { super(c); }
+        @Override public Identifier getTextureLocation(EndermanRenderState state) {
+            return ChristmasLeaves.id("textures/entity/enderman/enderman.png");
+        }
+    }
+    private static final class ChristmasSlimeRenderer extends SlimeRenderer {
+        private ChristmasSlimeRenderer(Context c) { super(c); }
+        @Override public Identifier getTextureLocation(SlimeRenderState state) {
+            return ChristmasLeaves.id("textures/entity/slime/slime.png");
+        }
+    }
+    private static final class ChristmasBeeRenderer extends BeeRenderer {
+        private ChristmasBeeRenderer(Context c) {
+            super(c);
+            this.model = new AdultBeeModel(c.bakeLayer(BEE_LAYER));
+        }
+        @Override public Identifier getTextureLocation(BeeRenderState state) {
+            return remap(super.getTextureLocation(state));
+        }
+    }
+    private static final class ChristmasCreeperRenderer extends CreeperRenderer {
+        private ChristmasCreeperRenderer(Context c) {
+            super(c);
+            this.model = new CreeperModel(c.bakeLayer(CREEPER_LAYER));
+        }
+        @Override public Identifier getTextureLocation(CreeperRenderState state) {
+            return ChristmasLeaves.id("textures/entity/creeper/creeper.png");
+        }
+    }
+    private static final class ChristmasShulkerRenderer extends ShulkerRenderer {
+        private ChristmasShulkerRenderer(Context c) {
+            super(c);
+            this.model = new ShulkerModel(c.bakeLayer(SHULKER_LAYER));
+        }
+        @Override public Identifier getTextureLocation(ShulkerRenderState state) {
+            return remap(super.getTextureLocation(state));
+        }
+    }
+
+    private ChristmasMobRenderers() {
+    }
+}

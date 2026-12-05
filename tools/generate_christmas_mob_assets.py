@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+import argparse
+import zipfile
+from pathlib import Path
+
+MOD_ID = "christmas_leaves"
+BASE = {
+    "assets/minecraft/textures/entity/witch.png": "textures/entity/witch.png",
+    "assets/minecraft/textures/entity/iron_golem/iron_golem.png": "textures/entity/iron_golem/iron_golem.png",
+    "assets/minecraft/textures/entity/pig/pig.png": "textures/entity/pig/pig.png",
+    "assets/minecraft/textures/entity/enderman/enderman.png": "textures/entity/enderman/enderman.png",
+    "assets/minecraft/textures/entity/slime/slime.png": "textures/entity/slime/slime.png",
+    "assets/minecraft/optifine/random/entity/creeper/creeper2.png": "textures/entity/creeper/creeper.png",
+}
+DIRECTORIES = {
+    "assets/minecraft/textures/entity/bee/": "textures/entity/bee/",
+    "assets/minecraft/textures/entity/shulker/": "textures/entity/shulker/",
+}
+CEM = ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem")
+RANDOM = ("bee", "shulker")
+EGGS = (
+    "christmas_witch_spawn_egg", "christmas_iron_golem_spawn_egg",
+    "christmas_pig_spawn_egg", "christmas_enderman_spawn_egg",
+    "christmas_slime_spawn_egg", "christmas_bee_spawn_egg",
+    "christmas_creeper_spawn_egg", "christmas_shulker_spawn_egg",
+)
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def validate_png(data, source_path):
+    require(len(data) >= 24 and data[:8] == bytes.fromhex("89504e470d0a1a0a")
+            and data[12:16] == b"IHDR", f"Invalid mob texture PNG: {source_path}")
+
+
+def write_resource(output, relative, data):
+    target = output / "assets" / MOD_ID / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
+def generate(pack_path, output):
+    import json
+    with zipfile.ZipFile(pack_path) as pack:
+        names = set(pack.namelist())
+        for source_path, target_path in BASE.items():
+            require(source_path in names, f"Missing source mob texture: {source_path}")
+            data = pack.read(source_path)
+            validate_png(data, source_path)
+            write_resource(output, target_path, data)
+        for prefix, destination in DIRECTORIES.items():
+            files = sorted(n for n in names if n.startswith(prefix) and n.endswith(".png"))
+            expected = 4 if "/bee/" in prefix else 17
+            require(len(files) == expected, f"Expected {expected} files under {prefix}, found {len(files)}")
+            for source_path in files:
+                data = pack.read(source_path)
+                validate_png(data, source_path)
+                write_resource(output, destination + source_path.removeprefix(prefix), data)
+        for filename in CEM:
+            source_path = "assets/minecraft/optifine/cem/" + filename
+            require(source_path in names, f"Missing source mob CEM: {source_path}")
+            data = pack.read(source_path)
+            parsed = json.loads(data.decode("utf-8"))
+            require(parsed.get("models"), f"Invalid empty CEM model: {filename}")
+            write_resource(output, "optifine/cem/" + filename, data)
+        random_count = 0
+        for mob in RANDOM:
+            prefix = f"assets/minecraft/optifine/random/entity/{mob}/"
+            files = sorted(n for n in names if n.startswith(prefix) and not n.endswith("/"))
+            require(files, f"Missing ETF texture set: {mob}")
+            for source_path in files:
+                data = pack.read(source_path)
+                if source_path.endswith(".png"):
+                    validate_png(data, source_path)
+                elif source_path.endswith(".properties"):
+                    data.decode("utf-8")
+                write_resource(output, source_path.removeprefix("assets/minecraft/"), data)
+                random_count += 1
+        props = pack.read("assets/minecraft/optifine/random/entity/creeper/creeper.properties").decode("utf-8").strip()
+        require(props == "textures.1=2", "Creeper source texture rule changed; review base texture")
+
+    for egg_id in EGGS:
+        path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            '{\n  "model": {\n    "type": "minecraft:model",\n'
+            '    "model": "minecraft:item/template_spawn_egg"\n  }\n}\n',
+            encoding="utf-8",
+        )
+    print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
+          f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
+    print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pack", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    generate(args.pack, args.output)
+
+
+if __name__ == "__main__":
+    main()

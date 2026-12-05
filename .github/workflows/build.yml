@@ -164,11 +164,11 @@ jobs:
       - name: Generate Christmas beacon beam texture
         run: python3 tools/generate_special_entity_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 
+      - name: Install Pillow for pig texture normalization and garland particles
+        run: python3 -m pip install Pillow
+
       - name: Generate independent Christmas mob copies and EMF/ETF assets
         run: python3 tools/generate_christmas_mob_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
-
-      - name: Install PNG crop dependency for the garland particle sprites
-        run: python3 -m pip install Pillow
 
       - name: Generate the wall-mounted Christmas garland models and particles
         run: python3 tools/generate_garland_assets.py --model assets-source/blockbench/oeoqf.bbmodel --dual-model assets-source/blockbench/stikblockov.bbmodel --stair-model assets-source/blockbench/stypenka.bbmodel --stair2-model assets-source/blockbench/stypenka2.bbmodel --air-model assets-source/blockbench/garlandinair.bbmodel --output src/generated/resources

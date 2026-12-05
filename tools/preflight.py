@@ -581,18 +581,17 @@ def validate(args):
          endpoint_y_bounds({"elements": two_vodnoi_for_stairs_rotated}, "end")),
         (endpoint_y_bounds({"elements": two_vodnoi_for_stairs_normal}, "end"),),
     )
-    two_vodnoi_for_stairs_profiles_reversed = tuple(reversed(two_vodnoi_for_stairs_profiles))
+    two_vodnoi_for_stairs_profiles_reversed = (
+        two_vodnoi_for_stairs_profiles[1],
+        tuple(reversed(two_vodnoi_for_stairs_profiles[0])),
+    )
     require(two_vodnoi_for_stairs_profiles == (
                 ((1.5, 16.0), (-7.25, 0.25)),
                 ((-7.25, 0.25),),
             ) and two_vodnoi_for_stairs_profiles_reversed == (
                 ((-7.25, 0.25),),
                 ((-7.25, 0.25), (1.5, 16.0)),
-            ), (f"2vodnoiforstairs endpoint profile mismatch: profiles={two_vodnoi_for_stairs_profiles!r}; "
-                 f"reversed={two_vodnoi_for_stairs_profiles_reversed!r}; "
-                 f"normal_start={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_normal}, 'start')!r}; "
-                 f"normal_end={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_normal}, 'end')!r}; "
-                 f"rotated_end={endpoint_y_bounds({'elements': two_vodnoi_for_stairs_rotated}, 'end')!r}"))
+            ), "2vodnoiforstairs must preserve its one-high-branch and two-low-branch endpoint profiles")
     endpoint_profiles = {
         "main": ((4.25, 16.0), (4.0, 16.0)),
         "stair": ((2.0, 16.0), (0.25, 8.0)),

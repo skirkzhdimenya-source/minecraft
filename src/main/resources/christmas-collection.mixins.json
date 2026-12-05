@@ -14,7 +14,11 @@
     "SpreadingSnowyBlockMixin",
     "ShapelessRecipeMixin",
     "TransmuteRecipeMixin",
-    "ChristmasMobLootMixin"
+    "ChristmasMobLootMixin",
+    "SpawnPlacementsAccessor",
+    "ChristmasNaturalSpawnerMixin",
+    "ChristmasVillageGolemMixin",
+    "ChristmasPumpkinGolemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,6 @@
 package com.den919191.christmasleaves;
 
+import com.den919191.christmasleaves.mixin.SpawnPlacementsAccessor;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,6 +37,7 @@ public final class ModChristmasMobs {
         BEE = register("christmas_bee", "bee", Bee::new);
         CREEPER = register("christmas_creeper", "creeper", Creeper::new);
         SHULKER = register("christmas_shulker", "shulker", Shulker::new);
+        copyVanillaSpawnPlacements();
     }
 
     private static <T extends Mob> EntityType<T> register(
@@ -55,6 +57,27 @@ public final class ModChristmasMobs {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
         FabricDefaultAttributeRegistry.register(type, DefaultAttributes.getSupplier(vanilla));
         return type;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void copyVanillaSpawnPlacements() {
+        java.util.Map placementData = SpawnPlacementsAccessor.christmas$getDataByType();
+        copyPlacement(placementData, "pig", PIG);
+        copyPlacement(placementData, "bee", BEE);
+        copyPlacement(placementData, "creeper", CREEPER);
+        copyPlacement(placementData, "enderman", ENDERMAN);
+        copyPlacement(placementData, "witch", WITCH);
+        copyPlacement(placementData, "shulker", SHULKER);
+        copyPlacement(placementData, "slime", SLIME);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void copyPlacement(java.util.Map placementData, String vanillaId, EntityType<?> christmasType) {
+        EntityType<?> vanillaType = BuiltInRegistries.ENTITY_TYPE.getValue(
+            Identifier.fromNamespaceAndPath("minecraft", vanillaId)
+        );
+        Object data = placementData.get(vanillaType);
+        if (data != null) placementData.put(christmasType, data);
     }
 
     private ModChristmasMobs() {}

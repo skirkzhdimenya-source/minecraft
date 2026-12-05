@@ -20,10 +20,6 @@ CHEST_BOAT_TEXTURES = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
 CHEST_RAFT_TEXTURE = "bamboo"
 CEM_PART_REMAPS = {
     "bee.jem": {"body": "bone", "torso": "body"},
-    "creeper.jem": {
-        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
-        "leg3": "right_front_leg", "leg4": "left_front_leg",
-    },
 }
 FRESH_ANIMATIONS_PACK = ROOT / "FreshAnimations_v1.11.2_26.1+.zip"
 EGG_IDS = (
@@ -113,6 +109,45 @@ def normalize_cem_document(document, filename):
             part["part"] = remaps[old_name]
             changed += 1
     return normalized, changed
+
+
+def find_cem_part(parts, identifier):
+    for part in parts:
+        if part.get("id") == identifier:
+            return part
+        found = find_cem_part(part.get("submodels", []), identifier)
+        if found is not None:
+            return found
+    return None
+
+
+def vector3(value):
+    value = value if isinstance(value, list) and len(value) == 3 else [0, 0, 0]
+    return [float(component) for component in value]
+
+
+def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids):
+    fresh_body = next((part for part in fresh_document["models"] if part.get("part") == "body"), None)
+    old_head = next((part for part in christmas_document["models"] if part.get("part") == "head"), None)
+    require(fresh_body is not None and old_head is not None,
+            "Cannot validate Christmas head decorations: body/head anchor missing")
+    fresh_head = find_cem_part(fresh_body.get("submodels", []), "head2")
+    require(fresh_head is not None,
+            "Fresh Animations model has no animated head2 part for Christmas decorations")
+    old_parent = vector3(old_head.get("translate"))
+    new_parent = [a + b for a, b in zip(vector3(fresh_body.get("translate")), vector3(fresh_head.get("translate")))]
+    available = {part.get("id"): part for part in old_head.get("submodels", [])}
+    for identifier in decoration_ids:
+        require(identifier in available,
+                f"Christmas source model is missing the expected head decoration: {identifier}")
+        decoration = copy.deepcopy(available[identifier])
+        old_child = vector3(decoration.get("translate"))
+        decoration["translate"] = [
+            round(old_parent[i] + old_child[i] - new_parent[i], 4)
+            for i in range(3)
+        ]
+        fresh_head.setdefault("submodels", []).append(decoration)
+    return fresh_document
 
 
 def expected_spawn_egg_model(egg_id):
@@ -369,9 +404,9 @@ def validate(args):
         "textures/entity/shulker/shulker.png",
     ):
         require((assets / MOD_ID / relative).is_file(), f"Missing mob texture: {relative}")
-    for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem", "pig.jem"):
+    for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem", "pig.jem", "creeper_charge.jem"):
         require((assets / MOD_ID / "optifine/cem" / filename).is_file(), f"Missing CEM file: {filename}")
-    for filename in ("pig_animations.jpm", "pig.properties"):
+    for filename in ("pig_animations.jpm", "pig.properties", "creeper_animations.jpm", "iron_golem_animations.jpm"):
         require((assets / MOD_ID / "optifine/cem" / filename).is_file(), f"Missing Fresh Animations pig companion asset: {filename}")
     require((assets / MOD_ID / "optifine/random/entity/bee/bee18.png").is_file()
             and (assets / MOD_ID / "optifine/random/entity/shulker/shulker_red.properties").is_file(),
@@ -423,7 +458,7 @@ def validate(args):
                         and generated_path.read_bytes() == source_pack.read(source_path),
                         f"Generated {mob_id} texture differs from the exact source-pack image: {relative_path}")
 
-        for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+        for filename in ("bee.jem", "shulker.jem"):
             source_path = f"assets/minecraft/optifine/cem/{filename}"
             generated_path = assets / MOD_ID / "optifine/cem" / filename
             require(source_path in source_pack_paths, f"Source pack is missing mob CEM: {filename}")
@@ -463,6 +498,30 @@ def validate(args):
                         f"Christmas pig Fresh Animations companion differs from its source: {filename}")
             require(not (assets / MOD_ID / "optifine/cem" / "pig_baby.jem").exists(),
                     "Do not apply the 32x32 Fresh Animations baby model to the 64x32 Christmas pig texture")
+
+            for mob, decoration_ids in (("creeper", ("hat", "bone")), ("iron_golem", ("hat",))):
+                fresh_document = json.loads(fresh_pack.read(fresh_base + mob + ".jem").decode("utf-8"))
+                source_document = json.loads(source_pack.read(f"assets/minecraft/optifine/cem/{mob}.jem").decode("utf-8"))
+                expected_document = merge_christmas_head_decorations(
+                    fresh_document, source_document, decoration_ids
+                )
+                if mob == "creeper":
+                    expected_document["textureSize"] = [64, 64]
+                generated_path = assets / MOD_ID / "optifine/cem" / (mob + ".jem")
+                require(json_file(generated_path) == expected_document,
+                        f"Christmas {mob} CEM must retain Fresh Animations rig and attach pack decorations to animated head2")
+                animation_path = assets / MOD_ID / "optifine/cem" / (mob + "_animations.jpm")
+                require(animation_path.is_file()
+                        and animation_path.read_bytes() == fresh_pack.read(fresh_base + mob + "_animations.jpm"),
+                        f"Christmas {mob} animation companion must be copied byte-for-byte from Fresh Animations")
+            fresh_charge = json.loads(fresh_pack.read(fresh_base + "creeper_charge.jem").decode("utf-8"))
+            source_creeper = json.loads(source_pack.read("assets/minecraft/optifine/cem/creeper.jem").decode("utf-8"))
+            expected_charge = merge_christmas_head_decorations(
+                fresh_charge, source_creeper, ("hat", "bone")
+            )
+            expected_charge["textureSize"] = [64, 64]
+            require(json_file(assets / MOD_ID / "optifine/cem/creeper_charge.jem") == expected_charge,
+                    "Charged Christmas creeper must retain its Fresh Animations rig and festive head decorations")
 
         for excluded_model in ("head_creeper.jem", "shulker_box.jem"):
             require(not (assets / MOD_ID / "optifine/cem" / excluded_model).exists(),
@@ -513,8 +572,9 @@ def validate(args):
                 and "ChristmasPigEmfModelMappingMixin" in mixin_config_source.get("client", [])
                 and '@Pseudo' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
                 and 'traben.entity_model_features.models.EMFModelMappings' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
-                and '"christmas_leaves:pig".equals(mobName)' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
-                and 'getKnownMap("pig")' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and '"christmas_leaves:pig" -> "pig"' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and '"christmas_leaves:creeper", "christmas_leaves:creeper_charge" -> "creeper"' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and '"christmas_leaves:iron_golem" -> "iron_golem"' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
                 and "new ChristmasPigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
                 and "new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
                 and "ColdPigModel" not in mob_renderers_source
@@ -1871,6 +1931,9 @@ def check_jar(args):
             f"assets/{MOD_ID}/optifine/cem/pig.jem",
             f"assets/{MOD_ID}/optifine/cem/pig_animations.jpm",
             f"assets/{MOD_ID}/optifine/cem/pig.properties",
+            f"assets/{MOD_ID}/optifine/cem/creeper_animations.jpm",
+            f"assets/{MOD_ID}/optifine/cem/creeper_charge.jem",
+            f"assets/{MOD_ID}/optifine/cem/iron_golem_animations.jpm",
             "data/christmas_leaves/painting_variant/christmas_graham.json",
             "data/christmas_leaves/painting_variant/christmas_skeleton.json",
             "data/christmas_leaves/painting_variant/christmas_wither.json",
@@ -2091,7 +2154,7 @@ def check_jar(args):
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
         with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
             source_paths = set(source_pack.namelist())
-            for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+            for filename in ("bee.jem", "shulker.jem"):
                 member = f"assets/{MOD_ID}/optifine/cem/{filename}"
                 source_member = f"assets/minecraft/optifine/cem/{filename}"
                 require(member in names and source_member in source_paths,
@@ -2126,6 +2189,28 @@ def check_jar(args):
                         f"Built JAR Fresh Animations companion differs from its source: {filename}")
             require(f"assets/{MOD_ID}/optifine/cem/pig_baby.jem" not in names,
                     "Built JAR must not apply Fresh Animations' incompatible 32x32 baby pig model")
+
+            with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as christmas_pack:
+                for mob, decoration_ids in (("creeper", ("hat", "bone")), ("iron_golem", ("hat",))):
+                    fresh_document = json.loads(fresh_pack.read(fresh_base + mob + ".jem").decode("utf-8"))
+                    source_document = json.loads(christmas_pack.read(f"assets/minecraft/optifine/cem/{mob}.jem").decode("utf-8"))
+                    expected_document = merge_christmas_head_decorations(
+                        fresh_document, source_document, decoration_ids
+                    )
+                    if mob == "creeper":
+                        expected_document["textureSize"] = [64, 64]
+                    member = f"assets/{MOD_ID}/optifine/cem/{mob}.jem"
+                    require(json.loads(archive.read(member).decode("utf-8")) == expected_document,
+                            f"Built JAR {mob} CEM does not preserve Fresh Animations and the Christmas head decorations")
+                    animation_member = f"assets/{MOD_ID}/optifine/cem/{mob}_animations.jpm"
+                    require(archive.read(animation_member) == fresh_pack.read(fresh_base + mob + "_animations.jpm"),
+                            f"Built JAR {mob} animation companion differs from Fresh Animations")
+                fresh_charge = json.loads(fresh_pack.read(fresh_base + "creeper_charge.jem").decode("utf-8"))
+                source_creeper = json.loads(christmas_pack.read("assets/minecraft/optifine/cem/creeper.jem").decode("utf-8"))
+                expected_charge = merge_christmas_head_decorations(fresh_charge, source_creeper, ("hat", "bone"))
+                expected_charge["textureSize"] = [64, 64]
+                require(json.loads(archive.read(f"assets/{MOD_ID}/optifine/cem/creeper_charge.jem").decode("utf-8")) == expected_charge,
+                        "Built JAR charged creeper model must preserve its festive head decorations")
 
         for egg_id in EGG_IDS:
             member = f"assets/{MOD_ID}/items/{egg_id}.json"

@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.animal.bee.AdultBeeModel;
 import net.minecraft.client.model.animal.golem.IronGolemModel;
 import net.minecraft.client.model.animal.pig.PigModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.AdultAndBabyModelPair;
 import net.minecraft.world.entity.animal.pig.PigVariant;
 import com.den919191.christmasleaves.mixin.PigRendererAccessor;
@@ -41,9 +43,9 @@ public final class ChristmasMobRenderers {
 
     public static void register() {
         ModelLayerRegistry.registerModelLayer(PIG_LAYER,
-            () -> PigModel.createBodyLayer(new CubeDeformation(0.0F)));
+            () -> ChristmasPigModel.createBodyLayer(new CubeDeformation(0.0F)));
         ModelLayerRegistry.registerModelLayer(PIG_BABY_LAYER,
-            () -> PigModel.createBodyLayer(new CubeDeformation(0.0F)).apply(PigModel.BABY_TRANSFORMER));
+            () -> ChristmasPigModel.createBabyBodyLayer(new CubeDeformation(0.0F)));
         ModelLayerRegistry.registerModelLayer(IRON_GOLEM_LAYER, IronGolemModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(BEE_LAYER, AdultBeeModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CREEPER_LAYER,
@@ -57,6 +59,20 @@ public final class ChristmasMobRenderers {
         EntityRenderers.register(ModChristmasMobs.BEE, ChristmasBeeRenderer::new);
         EntityRenderers.register(ModChristmasMobs.CREEPER, ChristmasCreeperRenderer::new);
         EntityRenderers.register(ModChristmasMobs.SHULKER, ChristmasShulkerRenderer::new);
+    }
+
+    private static final class ChristmasPigModel extends PigModel {
+        private ChristmasPigModel(ModelPart root) {
+            super(root);
+        }
+
+        private static LayerDefinition createBodyLayer(CubeDeformation deformation) {
+            return LayerDefinition.create(createBasePigModel(deformation), 64, 32);
+        }
+
+        private static LayerDefinition createBabyBodyLayer(CubeDeformation deformation) {
+            return createBodyLayer(deformation).apply(PigModel.BABY_TRANSFORMER);
+        }
     }
 
     private static Identifier remap(Identifier original) {
@@ -84,15 +100,15 @@ public final class ChristmasMobRenderers {
             PigRendererAccessor accessor = (PigRendererAccessor) (Object) this;
             accessor.christmas$setModels(Map.of(
                 PigVariant.ModelType.NORMAL, new AdultAndBabyModelPair<>(
-                    new PigModel(c.bakeLayer(PIG_LAYER)),
-                    new PigModel(c.bakeLayer(PIG_BABY_LAYER))
+                    new ChristmasPigModel(c.bakeLayer(PIG_LAYER)),
+                    new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))
                 ),
                 PigVariant.ModelType.COLD, new AdultAndBabyModelPair<>(
-                    new PigModel(c.bakeLayer(PIG_LAYER)),
-                    new PigModel(c.bakeLayer(PIG_BABY_LAYER))
+                    new ChristmasPigModel(c.bakeLayer(PIG_LAYER)),
+                    new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))
                 )
             ));
-            this.model = new PigModel(c.bakeLayer(PIG_LAYER));
+            this.model = new ChristmasPigModel(c.bakeLayer(PIG_LAYER));
         }
         @Override public Identifier getTextureLocation(PigRenderState state) {
             return ChristmasLeaves.id("textures/entity/pig/pig.png");

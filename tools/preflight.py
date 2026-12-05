@@ -533,7 +533,7 @@ def validate(args):
     require("BlockState placedState = level.getBlockState(pos);" in placement_method
             and "BlockState updated = updateDerivedState(level, pos, placedState);" in placement_method
             and placement_method.index("updateDerivedState(level, pos, placedState)")
-                < placement_method.index("refreshGarlandNeighborsAroundSupports(level, pos, placedState)"),
+                < placement_method.index("refreshGarlandNeighborsAround(level, pos)"),
             "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
     require("ArrayDeque<BlockPos> pending = new ArrayDeque<>();" in endpoint_java_source
             and "Set<BlockPos> queued = new HashSet<>();" in endpoint_java_source

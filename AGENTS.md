@@ -109,3 +109,5 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 ### 2026-12-05 garland refresh propagation correction
 - A one-ring neighbor refresh is insufficient when placing a third garland changes an existing neighbor's automatic endpoint model (`DIAGONAL_PAIR`/`STAIR_SIDE`). That neighbor can change its endpoint height and invalidate a farther join, while the farther garland retains a stale corner flag.
 - Prevention: when a garland's derived state changes during neighbor refresh, enqueue the garlands around its own support positions and continue until no further derived states change. Recompute the newly placed block itself before starting this propagation. Preserve one canonical corner owner per physical joint.
+
+- Any change to a garland's `MODE` through manual right-click cycling must also recompute that block's derived state and propagate the refresh to nearby dependent garlands; changing the selected model changes endpoint geometry even when support and facing remain the same.

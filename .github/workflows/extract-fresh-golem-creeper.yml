@@ -27,7 +27,7 @@ jobs:
           archive = Path("FreshAnimations_v1.11.2_26.1+.zip")
           output = Path("fresh-mob-source")
           output.mkdir(exist_ok=True)
-          pattern = re.compile(r"(^|/)(creeper|iron_golem)(_[^/]+)?\\.(jem|jpm|properties)$", re.IGNORECASE)
+          pattern = re.compile(r"(^|/)(creeper|iron_golem)(_[^/]+)?\.(jem|jpm|properties)$", re.IGNORECASE)
 
           with ZipFile(archive) as source:
               names = sorted(

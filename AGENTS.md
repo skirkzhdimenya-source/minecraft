@@ -75,7 +75,7 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 
 ## Project-specific constraints
 
-- Target: Minecraft Java 26.3, Fabric Loader 0.20.1+, Fabric API 0.166.0+26.3. The user uses Sodium, Iris, and EMF.
+- Target: Minecraft Java 26.3, Fabric Loader 0.20.1+, Fabric API 0.168.0+26.3. The user uses Sodium, Iris, and EMF.
 - Treat the committed `assets-source/packs/ChristmasPack_26.3_v3.3.zip` as the source of truth for copied textures and models. Inspect the actual source assets before adjusting generated geometry or UVs. The GUI theme copies `assets/minecraft/textures/gui/title/**`, `assets/minecraft/textures/gui/sprites/widget/**`, all HUD and social-interaction sprites, and four selected top-level GUI background/divider PNGs; preserve `.mcmeta` metadata. The same generator adds the three selected paintings as separate data-driven variants and appends the pack's splash text to vanilla after loading.
 - Do not change the main Christmas garland model, its original textures, LabPBR map, placed-world geometry, or lighting while working on unrelated blocks/items. The user explicitly asked to put the garland aside unless they reopen that task.
 - Preserve registry identities and backwards compatibility. Do not add a separate block/item/registry entry for a visual overlay unless explicitly requested.

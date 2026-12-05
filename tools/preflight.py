@@ -726,6 +726,8 @@ def validate(args):
             and "hasTwoVodnoiForStairsConnections(level, pos, stairsUpClockwise, false)" in endpoint_java_source
             and "if (connectedCorners == 4)" in endpoint_java_source
             and "int counterClockwiseLow = upOnCounterClockwise ? 1 : 0;" in endpoint_java_source
+            and "Direction upperSide = upOnCounterClockwise ? counterClockwise : clockwise;" in endpoint_java_source
+            and "int upperProfile = upOnCounterClockwise ? 0 : 1;" in endpoint_java_source
             and "return hasDiagonalEndpointConnection(level, pos, state, mountFacing, side," in endpoint_java_source,
             "2vodnoi and 2vodnoiforstairs auto-selection must check all live endpoint connections and expose the one-sided upper profile")
     require("case MODE_STYPENKA2_REVERSED -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW;" in endpoint_java_source
@@ -738,6 +740,11 @@ def validate(args):
             "2vodnoi must remain manually selectable and escapable through right-click cycling")
     require("isStartEndpoint(" in endpoint_java_source
             and "getEndpointYBounds(" in endpoint_java_source
+            and "if (isTwoVodnoiForStairsMode(resolvedMode))" in endpoint_java_source
+            and ".setValue(OUTER_CORNER, upOnCounterClockwise" in endpoint_java_source
+            and ".setValue(OUTER_CORNER_REVERSED, !upOnCounterClockwise" in endpoint_java_source
+            and ".setValue(PAIR_UP, hasOuterCornerProfile(level, pos, structuralState," in endpoint_java_source
+            and ".setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState," in endpoint_java_source
             and "hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection," in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
             and "facing, facing.getCounterClockWise())" in endpoint_java_source
@@ -1794,18 +1801,6 @@ def check_jar(args):
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoiforstairs_reversed.json"))
                     == expected_two_vodnoi_for_stairs_reversed,
                 "Built JAR must contain both exact 2vodnoiforstairs Blockbench model orientations")
-        two_vodnoi_for_stairs_project = json_file(ROOT / "assets-source/blockbench/2vodnoiforstairs.bbmodel")
-        expected_two_vodnoi_for_stairs_model, _, _ = garland_generator["convert_two_vodnoi_for_stairs_model"](
-            two_vodnoi_for_stairs_project, stypenka2_project
-        )
-        expected_two_vodnoi_for_stairs_reversed = garland_generator["reverse_stair_model"](
-            expected_two_vodnoi_for_stairs_model
-        )
-        two_vodnoi_for_stairs_path = f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoiforstairs.json"
-        two_vodnoi_for_stairs_reversed_path = f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoiforstairs_reversed.json"
-        require(json.loads(archive.read(two_vodnoi_for_stairs_path)) == expected_two_vodnoi_for_stairs_model
-                and json.loads(archive.read(two_vodnoi_for_stairs_reversed_path)) == expected_two_vodnoi_for_stairs_reversed,
-                "Built JAR normal/reversed 2vodnoiforstairs models must preserve the Blockbench geometry, one high strand and lower pair")
         stair_source = json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel")
         expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
         expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)

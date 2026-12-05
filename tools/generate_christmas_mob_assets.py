@@ -117,15 +117,11 @@ def generate(pack_path, output):
     for egg_id in EGGS:
         path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        tint_values = EGG_TINTS[egg_id]
+        vanilla_model = egg_id.removeprefix("christmas_")
         item_definition = {
             "model": {
                 "type": "minecraft:model",
-                "model": "minecraft:item/template_spawn_egg",
-                "tints": [
-                    {"type": "minecraft:constant", "value": tint_values[0]},
-                    {"type": "minecraft:constant", "value": tint_values[1]},
-                ],
+                "model": f"minecraft:item/{vanilla_model}",
             }
         }
         path.write_text(json.dumps(item_definition, indent=2) + "\n", encoding="utf-8")

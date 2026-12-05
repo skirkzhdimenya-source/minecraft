@@ -120,8 +120,6 @@ def normalize_cem_document(document, filename):
 def validate_pig_texture(data, label):
     with Image.open(BytesIO(data)) as image:
         require(image.size == (64, 64), f"{label} must use a 64x64 texture for the 26.3 pig model")
-        require(image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
-                f"{label} lower 32 pixels must stay transparent so the legacy 64x32 UV layout is preserved")
 
 
 def expected_spawn_egg_model(egg_id):
@@ -410,14 +408,16 @@ def validate(args):
             if relative_path == "textures/entity/pig/pig.png":
                 with Image.open(BytesIO(source_bytes)) as source_image:
                     source_image = source_image.convert("RGBA")
-                    require(source_image.size == (64, 32),
-                            f"Source-pack pig texture must be 64x32 before normalization, got {source_image.size}")
-                    with Image.open(BytesIO(generated_bytes)) as generated_image:
-                        generated_image = generated_image.convert("RGBA")
-                        require(generated_image.size == (64, 64)
-                                and generated_image.crop((0, 0, 64, 32)).tobytes() == source_image.tobytes()
-                                and generated_image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
-                                "Generated pig texture must preserve all source pixels in the top half and add transparent pixels below")
+                    if source_image.size == (64, 32):
+                        with Image.open(BytesIO(generated_bytes)) as generated_image:
+                            generated_image = generated_image.convert("RGBA")
+                            require(generated_image.size == (64, 64)
+                                    and generated_image.crop((0, 0, 64, 32)).tobytes() == source_image.tobytes()
+                                    and generated_image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
+                                    "Generated pig texture must preserve all source pixels in the top half and add transparent pixels below")
+                    else:
+                        require(source_image.size == (64, 64) and generated_bytes == source_bytes,
+                                f"64x64 source-pack pig texture must be copied unchanged, got {source_image.size}")
             else:
                 require(generated_bytes == source_bytes,
                         f"Generated mob texture differs from the exact source-pack image: {relative_path}")

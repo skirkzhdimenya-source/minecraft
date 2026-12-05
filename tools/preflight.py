@@ -569,10 +569,10 @@ def validate(args):
     # Regression layout supplied by the user: four same-facing diagonal neighbors around the center.
     center_pos = (-1392, 64, 1081)
     same_facing_diagonal_neighbors = (
-        ((-1391, 63, 1081), "east", -1, (5, 7), 0),
-        ((-1393, 63, 1081), "west", -1, (6, 8), 1),
-        ((-1393, 65, 1081), "west", 1, (7,), 0),
-        ((-1391, 65, 1081), "east", 1, (8,), 1),
+        ((-1391, 63, 1081), "north", "east", -1, (5, 7), 0),
+        ((-1393, 63, 1081), "north", "west", -1, (6, 8), 1),
+        ((-1393, 65, 1081), "north", "west", 1, (7,), 0),
+        ((-1391, 65, 1081), "north", "east", 1, (8,), 1),
     )
     mode_endpoint_bounds = {
         5: endpoint_profiles["stair"],
@@ -588,9 +588,11 @@ def validate(args):
     for east_lower_mode in (5, 7):
         for west_lower_mode in (6, 8):
             selected_modes = (east_lower_mode, west_lower_mode, 7, 8)
-            for (neighbor_pos, side, vertical_offset, allowed_modes, own_profile_index), mode in zip(
+            for (neighbor_pos, neighbor_facing, side, vertical_offset, allowed_modes, own_profile_index), mode in zip(
                 same_facing_diagonal_neighbors, selected_modes
             ):
+                require(neighbor_facing == "north",
+                        f"Same-facing 2vodnoi regression neighbor changed facing at {neighbor_pos}")
                 require(mode in allowed_modes,
                         f"Unexpected mode {mode} for same-facing 2vodnoi diagonal at {neighbor_pos}")
                 expected_x = center_pos[0] + (1 if side == "east" else -1)
@@ -1521,8 +1523,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.39.jar",
-                "Built JAR does not use the christmas-collection 2.0.39 release artifact name")
+        require(jar.name == "christmas-collection-2.0.40.jar",
+                "Built JAR does not use the christmas-collection 2.0.40 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

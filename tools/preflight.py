@@ -1804,6 +1804,9 @@ def check_jar(args):
         bad = archive.testzip()
         require(bad is None, f"Corrupt JAR entry: {bad}")
         names = set(archive.namelist())
+        pig_texture_member = f"assets/{MOD_ID}/textures/entity/pig/pig.png"
+        require(pig_texture_member in names, "Built JAR is missing the Christmas pig texture")
+        validate_pig_texture(archive.read(pig_texture_member), "Built JAR pig texture")
         for required in (
             "fabric.mod.json",
             f"data/{MOD_ID}/recipe/transmute.json",

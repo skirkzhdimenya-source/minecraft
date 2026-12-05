@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import copy
 import json
 import zipfile
 from pathlib import Path
@@ -62,6 +63,45 @@ def write_resource(output, relative, data):
     target.write_bytes(data)
 
 
+def find_part(parts, identifier):
+    for part in parts:
+        if part.get("id") == identifier:
+            return part
+        found = find_part(part.get("submodels", []), identifier)
+        if found is not None:
+            return found
+    return None
+
+
+def vector3(value):
+    value = value if isinstance(value, list) and len(value) == 3 else [0, 0, 0]
+    return [float(component) for component in value]
+
+
+def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids):
+    fresh_body = next((part for part in fresh_document["models"] if part.get("part") == "body"), None)
+    old_head = next((part for part in christmas_document["models"] if part.get("part") == "head"), None)
+    require(fresh_body is not None and old_head is not None,
+            "Cannot merge Christmas head decorations: body/head anchor missing")
+    fresh_head = find_part(fresh_body.get("submodels", []), "head2")
+    require(fresh_head is not None,
+            "Fresh Animations model has no animated head2 part to attach Christmas decorations")
+    old_parent = vector3(old_head.get("translate"))
+    new_parent = [a + b for a, b in zip(vector3(fresh_body.get("translate")), vector3(fresh_head.get("translate")))]
+    available = {part.get("id"): part for part in old_head.get("submodels", [])}
+    for identifier in decoration_ids:
+        require(identifier in available,
+                f"Christmas source model is missing the expected head decoration: {identifier}")
+        decoration = copy.deepcopy(available[identifier])
+        old_child = vector3(decoration.get("translate"))
+        decoration["translate"] = [
+            round(old_parent[i] + old_child[i] - new_parent[i], 4)
+            for i in range(3)
+        ]
+        fresh_head.setdefault("submodels", []).append(decoration)
+    return fresh_document
+
+
 def generate(pack_path, fresh_pack_path, output):
     with zipfile.ZipFile(pack_path) as pack:
         names = set(pack.namelist())
@@ -107,7 +147,11 @@ def generate(pack_path, fresh_pack_path, output):
     with zipfile.ZipFile(fresh_pack_path) as fresh_pack:
         fresh_names = set(fresh_pack.namelist())
         fresh_base = "assets/minecraft/optifine/cem/"
-        required_fresh_files = ("pig.jem", "pig_animations.jpm", "pig.properties")
+        required_fresh_files = (
+            "pig.jem", "pig_animations.jpm", "pig.properties",
+            "creeper.jem", "creeper_animations.jpm", "creeper_charge.jem",
+            "iron_golem.jem", "iron_golem_animations.jpm",
+        )
         for filename in required_fresh_files:
             source_path = fresh_base + filename
             require(source_path in fresh_names, f"Fresh Animations is missing required pig asset: {source_path}")
@@ -134,6 +178,44 @@ def generate(pack_path, fresh_pack_path, output):
             fresh_pack.read(fresh_base + "pig.properties"),
         )
 
+        for mob in ("creeper", "iron_golem"):
+            fresh_document = json.loads(fresh_pack.read(fresh_base + mob + ".jem").decode("utf-8"))
+            christmas_path = "assets/minecraft/optifine/cem/" + mob + ".jem"
+            with zipfile.ZipFile(pack_path) as christmas_pack:
+                christmas_document = json.loads(christmas_pack.read(christmas_path).decode("utf-8"))
+
+            decoration_ids = ("hat", "bone") if mob == "creeper" else ("hat",)
+            fresh_document = merge_christmas_head_decorations(
+                fresh_document, christmas_document, decoration_ids
+            )
+            if mob == "creeper":
+                fresh_document["textureSize"] = [64, 64]
+            write_resource(
+                output,
+                "optifine/cem/" + mob + ".jem",
+                (json.dumps(fresh_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+            )
+            write_resource(
+                output,
+                "optifine/cem/" + mob + "_animations.jpm",
+                fresh_pack.read(fresh_base + mob + "_animations.jpm"),
+            )
+
+        charge_document = json.loads(fresh_pack.read(fresh_base + "creeper_charge.jem").decode("utf-8"))
+        with zipfile.ZipFile(pack_path) as christmas_pack:
+            christmas_creeper = json.loads(christmas_pack.read(
+                "assets/minecraft/optifine/cem/creeper.jem"
+            ).decode("utf-8"))
+        charge_document = merge_christmas_head_decorations(
+            charge_document, christmas_creeper, ("hat", "bone")
+        )
+        charge_document["textureSize"] = [64, 64]
+        write_resource(
+            output,
+            "optifine/cem/creeper_charge.jem",
+            (json.dumps(charge_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+        )
+
     for egg_id in EGGS:
         path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -158,7 +240,7 @@ def generate(pack_path, fresh_pack_path, output):
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
     print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
-    print("Fresh Animations adult pig CEM/JPM/properties installed under christmas_leaves with vanilla OptiFine part identifiers and a 64x32 UV atlas")
+    print("Fresh Animations pig, creeper and iron-golem CEM/JPM assets installed with Christmas textures and retained festive hats")
     print("Only the slime spawn egg uses the exact custom item texture supplied by the source pack")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 

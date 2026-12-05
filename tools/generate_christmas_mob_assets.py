@@ -133,7 +133,7 @@ def generate(pack_path, fresh_pack_path, output):
         write_resource(
             output,
             "optifine/cem/pig.jem",
-            (json.dumps(pig_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+            (json.dumps(pig_document, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
         )
         write_resource(
             output, "optifine/cem/pig_animations.jpm",

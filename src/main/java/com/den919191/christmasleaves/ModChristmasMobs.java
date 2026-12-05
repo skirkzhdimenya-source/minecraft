@@ -67,7 +67,6 @@ public final class ModChristmasMobs {
         copyPlacement(placementData, "creeper", CREEPER);
         copyPlacement(placementData, "enderman", ENDERMAN);
         copyPlacement(placementData, "witch", WITCH);
-        copyPlacement(placementData, "shulker", SHULKER);
         copyPlacement(placementData, "slime", SLIME);
     }
 

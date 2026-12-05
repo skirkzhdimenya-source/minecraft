@@ -711,7 +711,7 @@ def validate(args):
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source
-            and "refreshGarlandNeighborsAroundSupports(" in garland_block_source
+            and "refreshGarlandNeighborsAround(" in garland_block_source
             and "MODE_STYPENKA2_REVERSED" in garland_block_source
             and "MODE_OFFSET_8" in garland_block_source
             and "MODE_OFFSET_13" in garland_block_source
@@ -796,7 +796,7 @@ def validate(args):
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
             and "updateSupportNeighbors(level, pos, state)" in garland_block_source
-            and "refreshGarlandNeighborsAroundSupports(level, pos, state)" in garland_block_source
+            and "refreshGarlandNeighborsAround(level, pos, state)" in garland_block_source
             and "for (Direction mountFacing : getMountFacings(state))" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,

@@ -378,6 +378,7 @@ def validate(args):
         assets / MOD_ID / "models/block/christmas_garland_outer_corner_offset_15_75_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka.json",
         assets / MOD_ID / "models/block/christmas_garland_dual.json",
+        assets / MOD_ID / "models/block/christmas_garland_2vodnoi.json",
         assets / MOD_ID / "models/block/christmas_garland_stypenka_reversed.json",
         assets / MOD_ID / "models/block/christmas_garland_air.json",
         *[assets / MOD_ID / "models/block" / f"christmas_garland_stypenka2{suffix}.json"
@@ -437,6 +438,13 @@ def validate(args):
                 5: "minecraft:block/snow_height10", 6: "minecraft:block/snow_height12",
                 7: "minecraft:block/snow_height14", 8: "minecraft:block/snow_block",
             }, "Garland blockstate must overlay the correct vanilla snow model at all eight layer heights")
+    for facing in ("east", "south", "west", "north"):
+        for mode in ("10", "11"):
+            require(any(entry.get("when", {}).get("facing") == facing
+                        and entry.get("when", {}).get("mode") == mode
+                        and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/christmas_garland_2vodnoi"
+                        for entry in garland_blockstate.get("multipart", [])),
+                    f"2vodnoi automatic/manual mode {mode} must render on facing {facing}")
     require(garland_blockstate == garland_generator["make_garland_blockstate"](),
             "Garland blockstate must select the correct support, diagonal, snow and corner models")
     corner_multipart = garland_blockstate.get("multipart", [])
@@ -446,6 +454,8 @@ def validate(args):
         "7": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_offset_15_75_reversed"),
         "8": ("christmas_garland_outer_corner_offset_15_75", "christmas_garland_outer_corner_reversed"),
         "9": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_reversed"),
+        "10": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_reversed"),
+        "11": ("christmas_garland_outer_corner", "christmas_garland_outer_corner_reversed"),
     }
     dual_corner_expectations = {
         "east": ("south", 90),
@@ -517,6 +527,24 @@ def validate(args):
         "stypenka2": json_file(ROOT / "assets-source/blockbench/stypenka2.bbmodel"),
         "air": json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel"),
     }
+    two_vodnoi_project = json_file(ROOT / "assets-source/blockbench/2vodnoi.bbmodel")
+    two_vodnoi_normal = [element for element in two_vodnoi_project["elements"]
+                         if element.get("rotation") in (None, 0, 0.0, [0, 0, 0])]
+    two_vodnoi_rotated = [element for element in two_vodnoi_project["elements"]
+                          if element.get("rotation") == [180, 0, 180]]
+    require(len(two_vodnoi_normal) == 66 and len(two_vodnoi_rotated) == 64
+            and len(two_vodnoi_normal) + len(two_vodnoi_rotated) == 130,
+            "2vodnoi must preserve 66 normal and 64 180-degree mirrored source elements")
+    two_vodnoi_profiles = (
+        (endpoint_y_bounds({"elements": two_vodnoi_normal}, "start"),
+         endpoint_y_bounds({"elements": two_vodnoi_rotated}, "end")),
+        (endpoint_y_bounds({"elements": two_vodnoi_normal}, "end"),
+         endpoint_y_bounds({"elements": two_vodnoi_rotated}, "start")),
+    )
+    require(two_vodnoi_profiles == (
+                ((1.5, 16.0), (-7.25, 0.25)),
+                ((-7.25, 0.25), (1.5, 16.0)),
+            ), "2vodnoi must preserve both high/low stypenka2 endpoint profiles")
     endpoint_profiles = {
         "main": ((4.25, 16.0), (4.0, 16.0)),
         "stair": ((2.0, 16.0), (0.25, 8.0)),
@@ -533,6 +561,19 @@ def validate(args):
                    "new EndpointYBounds(1.5D, 16.0D)", "new EndpointYBounds(-7.25D, 0.25D)"):
         require(bounds in endpoint_java_source,
                 f"Java endpoint collision data must match Blockbench profile {bounds}")
+    require('IntegerProperty.create("mode", 0, 11)' in endpoint_java_source
+            and "MODE_TWO_VODNOI_AUTO = 10;" in endpoint_java_source
+            and "MODE_TWO_VODNOI_MANUAL = 11;" in endpoint_java_source
+            and "countDiagonalCornerConnections(level, pos, twoVodnoiCandidate);" in endpoint_java_source
+            and "connectedCorners == 4 ? MODE_TWO_VODNOI_AUTO : MODE_AUTO" in endpoint_java_source
+            and "new int[]{-1, 1}" in endpoint_java_source
+            and "hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
+            and "getEndpointYProfiles(BlockState state, boolean atStart)" in endpoint_java_source
+            and "MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL" in endpoint_java_source,
+            "2vodnoi auto-selection must require all four live diagonal endpoint connections and expose both vertical profiles")
+    require("MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;" in endpoint_java_source
+            and "case MODE_TWO_VODNOI_MANUAL -> MODE_DEFAULT;" in endpoint_java_source,
+            "2vodnoi must remain manually selectable and escapable through right-click cycling")
     require("isStartEndpoint(" in endpoint_java_source
             and "getEndpointYBounds(" in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
@@ -557,9 +598,13 @@ def validate(args):
             "Dual-mount garland must calculate secondary-arm corners from its own support and endpoint direction")
     require("private BlockState updateStructuralState(" in endpoint_java_source
             and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
-            and "BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source
-            and "getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart)" in endpoint_java_source
-            and "getEndpointYBounds(neighborState, neighborEndpointAtStart)" not in endpoint_java_source,
+            and "BlockState neighborProfile = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source
+            and "getEndpointYProfiles(neighborProfile, neighborStart)" in endpoint_java_source
+            and "getEndpointYProfiles(neighborState, neighborStart)" not in endpoint_java_source
+            and "if (enforceCanonicalOwner) {" in endpoint_java_source
+            and "if (ownTop > neighborTop + CORNER_HEIGHT_EPSILON) continue;" in endpoint_java_source
+            and "if (ownTop < neighborBottom - CORNER_HEIGHT_EPSILON) continue;" in endpoint_java_source
+            and "if (neighborTop < ownBottom - CORNER_HEIGHT_EPSILON) continue;" in endpoint_java_source,
             "Corner endpoint profiles must be recalculated from live structural inputs, not cached neighbor flags")
     placement_method_start = endpoint_java_source.index("public void setPlacedBy(")
     placement_method_end = endpoint_java_source.index("@Override", placement_method_start)
@@ -703,6 +748,16 @@ def validate(args):
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka2_s.png").read_bytes()
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
             "stypenka2 base and LabPBR textures differ from their Blockbench source")
+    two_vodnoi_model, two_vodnoi_base, two_vodnoi_labpbr = garland_generator["convert_two_vodnoi_model"](
+        two_vodnoi_project, stair2_project
+    )
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_2vodnoi.json") == two_vodnoi_model,
+            "2vodnoi generated model must preserve its 130 source elements and mirrored strand")
+    require(garland_generator["texture_bytes"](two_vodnoi_base, "2vodnoi base", (128, 128))
+                == garland_generator["texture_bytes"](stair2_base_texture, "stypenka2 base", (128, 128))
+            and garland_generator["texture_bytes"](two_vodnoi_labpbr, "2vodnoi LabPBR", (128, 128))
+                == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
+            "2vodnoi must reuse stypenka2 base and LabPBR textures byte-for-byte")
 
     particle_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     particle_source_texture = particle_project["textures"][0]
@@ -736,7 +791,7 @@ def validate(args):
     require("(index == 1) ^ neighborAbove" in garland_block_source,
             "Both endpoints of a diagonal garland pair must select the same slope orientation")
 
-    require('IntegerProperty.create("mode", 0, 9)' in garland_block_source
+    require('IntegerProperty.create("mode", 0, 11)' in garland_block_source
             and "MODE_DUAL" in garland_block_source and "canBeReplaced(" in garland_block_source
             and "context.getClickedFace()" in garland_block_source
             and 'IntegerProperty.create("snow_layers", 0, 8)' in garland_block_source
@@ -747,6 +802,10 @@ def validate(args):
             and "getSlabPairVariant(" in garland_block_source
             and "refreshGarlandNeighborsAround(" in garland_block_source
             and "MODE_STYPENKA2_REVERSED" in garland_block_source
+            and "MODE_TWO_VODNOI_AUTO" in garland_block_source
+            and "MODE_TWO_VODNOI_MANUAL" in garland_block_source
+            and "case MODE_STYPENKA2_REVERSED, MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;" in garland_block_source
+            and "case MODE_TWO_VODNOI_MANUAL -> MODE_DEFAULT;" in garland_block_source
             and "MODE_OFFSET_8" in garland_block_source
             and "MODE_OFFSET_13" in garland_block_source
             and "MODE_STAIR_REVERSED" in garland_block_source
@@ -1404,8 +1463,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.38.jar",
-                "Built JAR does not use the christmas-collection 2.0.38 release artifact name")
+        require(jar.name == "christmas-collection-2.0.39.jar",
+                "Built JAR does not use the christmas-collection 2.0.39 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1531,6 +1590,14 @@ def check_jar(args):
         dual_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_dual.json"
         require(json.loads(archive.read(dual_model_path)) == expected_dual_model,
                 "Built JAR dual-mount garland model differs from stikblockov.bbmodel")
+        two_vodnoi_project = json_file(ROOT / "assets-source/blockbench/2vodnoi.bbmodel")
+        stypenka2_project = json_file(ROOT / "assets-source/blockbench/stypenka2.bbmodel")
+        expected_two_vodnoi_model = garland_generator["convert_two_vodnoi_model"](
+            two_vodnoi_project, stypenka2_project
+        )[0]
+        two_vodnoi_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoi.json"
+        require(json.loads(archive.read(two_vodnoi_model_path)) == expected_two_vodnoi_model,
+                "Built JAR 2vodnoi model must preserve the crossed two-strand Blockbench geometry")
         stair_source = json_file(ROOT / "assets-source/blockbench/stypenka.bbmodel")
         expected_stair_model, stair_base_texture, stair_labpbr_texture = garland_generator["convert_stair_model"](stair_source)
         expected_stair_reversed = garland_generator["reverse_stair_model"](expected_stair_model)

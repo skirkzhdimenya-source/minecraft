@@ -51,3 +51,5 @@ python3 tools/add_flower_recipes.py --data src/generated/resources/data
 python3 tools/add_transmute_recipes.py --data src/generated/resources/data
 python3 tools/set_christmas_names.py
 ```
+
+- The garland generator converts `assets-source/blockbench/2vodnoi.bbmodel` into a crossed two-strand stypenka2 model. The two embedded textures are checked byte-for-byte against stypenka2; its 64 `[180, 0, 180]` Euler rotations are emitted as equivalent 180° Y element rotations without changing geometry or UVs. Automatic mode 2vodnoi is selected only when all four endpoint-aware diagonal candidates (two sides × one block above/below) connect. The same model is independently selectable with right-click.

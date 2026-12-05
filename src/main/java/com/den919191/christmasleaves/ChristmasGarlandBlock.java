@@ -54,7 +54,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
     public static final BooleanProperty OUTER_CORNER_DUAL = PAIR_UP;
     public static final BooleanProperty OUTER_CORNER_DUAL_REVERSED = PAIR_REVERSED;
-    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 9);
+    public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 11);
     public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
     private static final int MODE_AUTO = 0;
@@ -67,6 +67,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private static final int MODE_STYPENKA2 = 7;
     private static final int MODE_STYPENKA2_REVERSED = 8;
     private static final int MODE_DUAL = 9;
+    private static final int MODE_TWO_VODNOI_AUTO = 10;
+    private static final int MODE_TWO_VODNOI_MANUAL = 11;
 
     private static final double MIN_Y = 2.75D / 16.0D;
     private static final double THICKNESS = 2.0D / 16.0D;
@@ -224,6 +226,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             case MODE_STAIR -> MODE_STAIR_REVERSED;
             case MODE_STAIR_REVERSED -> MODE_STYPENKA2;
             case MODE_STYPENKA2 -> MODE_STYPENKA2_REVERSED;
+            case MODE_STYPENKA2_REVERSED, MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;
+            case MODE_TWO_VODNOI_MANUAL -> MODE_DEFAULT;
             default -> MODE_AUTO;
         };
         if (!level.isClientSide()) {
@@ -240,12 +244,31 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState structuralState = updateStructuralState(level, pos, state);
+        int currentMode = structuralState.getValue(MODE);
+        if (currentMode == MODE_AUTO || currentMode == MODE_TWO_VODNOI_AUTO) {
+            BlockState twoVodnoiCandidate = structuralState.setValue(MODE, MODE_TWO_VODNOI_AUTO);
+            int connectedCorners = countDiagonalCornerConnections(level, pos, twoVodnoiCandidate);
+            structuralState = structuralState.setValue(MODE,
+                connectedCorners == 4 ? MODE_TWO_VODNOI_AUTO : MODE_AUTO);
+        }
         Direction facing = structuralState.getValue(FACING);
         BlockState updated = structuralState
             .setValue(OUTER_CORNER, hasOuterCorner(level, pos, structuralState,
                 facing, facing.getCounterClockWise()))
             .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, structuralState,
                 facing, facing.getClockWise()));
+        int resolvedMode = structuralState.getValue(MODE);
+        if (resolvedMode == MODE_TWO_VODNOI_AUTO || resolvedMode == MODE_TWO_VODNOI_MANUAL) {
+            return updated
+                .setValue(OUTER_CORNER, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getCounterClockWise(), 0))
+                .setValue(OUTER_CORNER_REVERSED, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getClockWise(), 1))
+                .setValue(PAIR_UP, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getCounterClockWise(), 1))
+                .setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState,
+                    facing, facing.getClockWise(), 0));
+        }
         if (structuralState.getValue(MODE) != MODE_DUAL) return updated;
 
         Direction dualFacing = facing.getClockWise();
@@ -399,34 +422,84 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state,
                                    Direction mountFacing, Direction cornerDirection) {
-        boolean ownEndpointAtStart = isStartEndpoint(mountFacing, cornerDirection);
-        EndpointYBounds ownBounds = getEndpointYBounds(state, ownEndpointAtStart);
-        double ownEndpointTop = pos.getY() * MODEL_PIXELS_PER_BLOCK + ownBounds.maxY();
-
-        BlockPos supportPos = getSupportPos(pos, mountFacing);
         for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
-            BlockPos neighborPos = supportPos.relative(cornerDirection).above(verticalOffset);
-            BlockState neighborState = level.getBlockState(neighborPos);
-            Direction neighborFacing = getMatchingFacing(neighborState, cornerDirection);
-            if (neighborFacing == null) continue;
-
-            BlockPos neighborSupport = getSupportPos(neighborPos, neighborFacing);
-            if (neighborSupport.getX() != supportPos.getX()
-                || neighborSupport.getZ() != supportPos.getZ()) continue;
-
-            boolean neighborEndpointAtStart = isStartEndpoint(neighborFacing, mountFacing);
-            BlockState neighborEndpointState = updateStructuralState(level, neighborPos, neighborState);
-            EndpointYBounds neighborBounds = getEndpointYBounds(neighborEndpointState, neighborEndpointAtStart);
-            double neighborEndpointBottom = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.minY();
-            double neighborEndpointTop = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK + neighborBounds.maxY();
-
-            if (ownEndpointTop > neighborEndpointTop + CORNER_HEIGHT_EPSILON) continue;
-            if (neighborEndpointBottom > ownEndpointTop + CORNER_HEIGHT_EPSILON) continue;
-            if (Math.abs(ownEndpointTop - neighborEndpointTop) <= CORNER_HEIGHT_EPSILON
-                && !isCanonicalCornerOwner(pos, neighborPos)) continue;
-            return true;
+            if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection, verticalOffset, true, -1)) {
+                return true;
+            }
         }
         return false;
+    }
+
+    private int countDiagonalCornerConnections(LevelReader level, BlockPos pos, BlockState candidate) {
+        Direction facing = candidate.getValue(FACING);
+        Direction[] sides = {facing.getClockWise(), facing.getCounterClockWise()};
+        int connected = 0;
+        for (Direction side : sides) {
+            for (int verticalOffset : new int[]{-1, 1}) {
+                if (hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)) connected++;
+            }
+        }
+        return connected;
+    }
+
+    private boolean hasOuterCornerProfile(LevelReader level, BlockPos pos, BlockState state,
+                                          Direction mountFacing, Direction cornerDirection, int profileIndex) {
+        for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
+            if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection,
+                verticalOffset, true, profileIndex)) return true;
+        }
+        return false;
+    }
+
+    private boolean hasEndpointConnection(LevelReader level, BlockPos pos, BlockState state,
+                                          Direction mountFacing, Direction cornerDirection,
+                                          int verticalOffset, boolean enforceCanonicalOwner, int ownProfileIndex) {
+        BlockPos supportPos = getSupportPos(pos, mountFacing);
+        BlockPos neighborPos = supportPos.relative(cornerDirection).above(verticalOffset);
+        BlockState neighborState = level.getBlockState(neighborPos);
+        Direction neighborFacing = getMatchingFacing(neighborState, cornerDirection);
+        if (neighborFacing == null) return false;
+        BlockPos neighborSupport = getSupportPos(neighborPos, neighborFacing);
+        if (neighborSupport.getX() != supportPos.getX() || neighborSupport.getZ() != supportPos.getZ()) return false;
+
+        boolean ownStart = isStartEndpoint(mountFacing, cornerDirection);
+        boolean neighborStart = isStartEndpoint(neighborFacing, mountFacing);
+        BlockState neighborProfile = updateStructuralState(level, neighborPos, neighborState);
+        EndpointYBounds[] ownProfiles = getEndpointYProfiles(state, ownStart);
+        EndpointYBounds[] neighborProfiles = getEndpointYProfiles(neighborProfile, neighborStart);
+        double ownBaseY = pos.getY() * MODEL_PIXELS_PER_BLOCK;
+        double neighborBaseY = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK;
+        for (int profileIndex = 0; profileIndex < ownProfiles.length; profileIndex++) {
+            if (ownProfileIndex >= 0 && profileIndex != ownProfileIndex) continue;
+            EndpointYBounds ownBounds = ownProfiles[profileIndex];
+            double ownBottom = ownBaseY + ownBounds.minY();
+            double ownTop = ownBaseY + ownBounds.maxY();
+            for (EndpointYBounds neighborBounds : neighborProfiles) {
+                double neighborBottom = neighborBaseY + neighborBounds.minY();
+                double neighborTop = neighborBaseY + neighborBounds.maxY();
+                if (enforceCanonicalOwner) {
+                    if (ownTop > neighborTop + CORNER_HEIGHT_EPSILON) continue;
+                    if (neighborBottom > ownTop + CORNER_HEIGHT_EPSILON) continue;
+                    if (Math.abs(ownTop - neighborTop) <= CORNER_HEIGHT_EPSILON
+                        && !isCanonicalCornerOwner(pos, neighborPos)) continue;
+                } else {
+                    if (ownTop < neighborBottom - CORNER_HEIGHT_EPSILON) continue;
+                    if (neighborTop < ownBottom - CORNER_HEIGHT_EPSILON) continue;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static EndpointYBounds[] getEndpointYProfiles(BlockState state, boolean atStart) {
+        int mode = state.getValue(MODE);
+        if (mode == MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL) {
+            return atStart
+                ? new EndpointYBounds[]{STYPENKA2_START_BOUNDS, STYPENKA2_END_BOUNDS}
+                : new EndpointYBounds[]{STYPENKA2_END_BOUNDS, STYPENKA2_START_BOUNDS};
+        }
+        return new EndpointYBounds[]{getEndpointYBounds(state, atStart)};
     }
 
     private static boolean isStartEndpoint(Direction facing, Direction sideDirection) {

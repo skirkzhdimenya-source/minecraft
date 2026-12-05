@@ -125,3 +125,5 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 - Keep automatic and manual 2vodnoi modes separate. Automatic mode may revert when any one of the four joints disappears. Manual 2vodnoi stays selected regardless of neighbor count and remains reachable/escapable through the right-click cycle. Preserve mode=9 dual-mount and its secondary corner flags.
 
 - The 2vodnoi auto-detection must compare endpoint interval overlap symmetrically in both height directions because it only decides whether a geometric neighbor exists. The visible single-corner path must retain the existing asymmetric endpoint-top/canonical-owner rule so one physical join still gets exactly one overlay. Keep these two semantics separate through `enforceCanonicalOwner`.
+
+- In `MODE_TWO_VODNOI_AUTO` and `MODE_TWO_VODNOI_MANUAL`, `PAIR_UP` and `PAIR_REVERSED` are independent lower-strand corner flags, not diagonal-pair flags and not secondary-mount flags. Generate their overlays with the `corner_offset_15_75` and reversed counterpart models on every facing; keep `MODE_DUAL` mode=9's pair flags and +90° overlays separate.

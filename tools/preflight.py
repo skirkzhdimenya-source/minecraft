@@ -510,6 +510,17 @@ def validate(args):
                             and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
                             for entry in corner_multipart),
                         f"Automatic stypenka corner for stair_reversed={reversed_stair} must match its source endpoint")
+        for mode in ("10", "11"):
+            for property_name, model_name in (
+                ("pair_up", "christmas_garland_outer_corner_offset_15_75"),
+                ("pair_reversed", "christmas_garland_outer_corner_offset_15_75_reversed"),
+            ):
+                require(any(entry.get("when", {}).get("facing") == facing
+                            and entry.get("when", {}).get("mode") == mode
+                            and entry.get("when", {}).get(property_name) == "true"
+                            and entry.get("apply", {}).get("model") == f"{MOD_ID}:block/{model_name}"
+                            for entry in corner_multipart),
+                        f"2vodnoi lower-strand corner {property_name} for mode {mode} must use {model_name}")
 
     def endpoint_y_bounds(project, endpoint):
         elements = [element for element in project.get("elements", []) if element.get("export", True)]

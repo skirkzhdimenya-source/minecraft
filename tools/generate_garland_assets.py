@@ -661,6 +661,13 @@ def make_garland_blockstate():
                 {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
                 {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},
             ])
+        for two_vodnoi_mode in ("10", "11"):
+            multipart.extend([
+                {"when": {"facing": facing, "mode": two_vodnoi_mode, "pair_up": "true"},
+                 "apply": apply(CORNER_OFFSET_15_75_MODEL_ID)},
+                {"when": {"facing": facing, "mode": two_vodnoi_mode, "pair_reversed": "true"},
+                 "apply": apply(CORNER_OFFSET_15_75_REVERSED_MODEL_ID)},
+            ])
         dual_corner_rotation = (rotation + 90) % 360
         multipart.extend([
             {"when": {"facing": facing, "mode": "9", "pair_up": "true"},

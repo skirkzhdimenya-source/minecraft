@@ -7,6 +7,7 @@ from pathlib import Path
 MOD_ID = "christmas_leaves"
 BLOCK_ID = "christmas_garland"
 DUAL_MODEL_ID = f"{BLOCK_ID}_dual"
+TWO_VODNOI_MODEL_ID = f"{BLOCK_ID}_2vodnoi"
 CORNER_BLOCK_ID = "christmas_garland_outer_corner"
 TEXTURE_ID = f"{MOD_ID}:block/{BLOCK_ID}"
 CORNER_TEXTURE_ID = f"{MOD_ID}:block/{CORNER_BLOCK_ID}"
@@ -451,6 +452,31 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
             "textures": {"0": texture_id, "particle": "#0"}, "elements": elements}, base_texture, labpbr_texture
 
 
+def convert_two_vodnoi_model(source, stypenka2_source):
+    prepared = copy.deepcopy(source)
+    rotated_elements = 0
+    for element in prepared.get("elements", []):
+        rotation = element.get("rotation")
+        if rotation in (None, 0, 0.0, [0, 0, 0]):
+            continue
+        if rotation != [180, 0, 180]:
+            raise SystemExit(f"Unexpected 2vodnoi Euler rotation on {element.get('name')}: {rotation}")
+        element["rotation"] = 180
+        element["rotation_axis"] = "y"
+        rotated_elements += 1
+    if rotated_elements != 64:
+        raise SystemExit(f"Expected 64 mirrored 2vodnoi elements, found {rotated_elements}")
+    model, base_texture, labpbr_texture = convert_auxiliary_model(
+        prepared, "2vodnoi", ["texture", "texture"], 130, 50,
+        (0, 5, -10, 16, 0, 16), STYPENKA2_TEXTURE_ID
+    )
+    if texture_bytes(base_texture, "2vodnoi base", (128, 128)) != texture_bytes(stypenka2_source["textures"][0], "stypenka2 base", (128, 128)):
+        raise SystemExit("The 2vodnoi base texture must match stypenka2 byte-for-byte")
+    if texture_bytes(labpbr_texture, "2vodnoi LabPBR", (128, 128)) != texture_bytes(stypenka2_source["textures"][1], "stypenka2 LabPBR", (128, 128)):
+        raise SystemExit("The 2vodnoi LabPBR texture must match stypenka2 byte-for-byte")
+    return model, base_texture, labpbr_texture
+
+
 def crop_particle_texture(texture, crop_box):
     try:
         from PIL import Image
@@ -571,6 +597,9 @@ def make_garland_blockstate():
                 result["y"] = selected_rotation
             return result
         multipart.append({"when": {"facing": facing, "mode": "9"}, "apply": apply(DUAL_MODEL_ID)})
+        for two_vodnoi_mode in ("10", "11"):
+            multipart.append({"when": {"facing": facing, "mode": two_vodnoi_mode},
+                              "apply": apply(TWO_VODNOI_MODEL_ID)})
         entries = [
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
@@ -624,11 +653,20 @@ def make_garland_blockstate():
             ({"mode": "7"}, CORNER_BLOCK_ID, CORNER_OFFSET_15_75_REVERSED_MODEL_ID),
             ({"mode": "8"}, CORNER_OFFSET_15_75_MODEL_ID, CORNER_REVERSED_MODEL_ID),
             ({"mode": "9"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "10"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
+            ({"mode": "11"}, CORNER_BLOCK_ID, CORNER_REVERSED_MODEL_ID),
         ]
         for when, normal, reversed_model in corner_variants:
             multipart.extend([
                 {"when": {"facing": facing, **when, "outer_corner": "true"}, "apply": apply(normal)},
                 {"when": {"facing": facing, **when, "outer_corner_reversed": "true"}, "apply": apply(reversed_model)},
+            ])
+        for two_vodnoi_mode in ("10", "11"):
+            multipart.extend([
+                {"when": {"facing": facing, "mode": two_vodnoi_mode, "pair_up": "true"},
+                 "apply": apply(CORNER_OFFSET_15_75_MODEL_ID)},
+                {"when": {"facing": facing, "mode": two_vodnoi_mode, "pair_reversed": "true"},
+                 "apply": apply(CORNER_OFFSET_15_75_REVERSED_MODEL_ID)},
             ])
         dual_corner_rotation = (rotation + 90) % 360
         multipart.extend([
@@ -657,6 +695,7 @@ def main():
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
     parser.add_argument("--dual-model", default="assets-source/blockbench/stikblockov.bbmodel")
+    parser.add_argument("--two-vodnoi-model", default="assets-source/blockbench/2vodnoi.bbmodel")
     parser.add_argument("--output", required=True, help="Generated resources root")
     args = parser.parse_args()
 
@@ -693,6 +732,8 @@ def main():
         stair2_source, "stypenka2", ["texture", "texture"], 85, 37,
         (0, 2, -10, 16, 0, 16), STYPENKA2_TEXTURE_ID
     )
+    two_vodnoi_source = json.loads(Path(args.two_vodnoi_model).read_text(encoding="utf-8"))
+    two_vodnoi_model, _, _ = convert_two_vodnoi_model(two_vodnoi_source, stair2_source)
     stair2_reversed_model = reverse_stair_model(stair2_model)
     stair2_base_png = texture_bytes(stair2_base_texture, "stypenka2 base", (128, 128))
     stair2_labpbr_png = texture_bytes(stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128))
@@ -739,6 +780,7 @@ def main():
     (texture_dir / f"{STYPENKA2_MODEL_ID}_s.png").write_bytes(stair2_labpbr_png)
     (texture_dir / f"{CORNER_BLOCK_ID}.png").write_bytes(corner_png)
     write_json(assets / "models" / "block" / f"{DUAL_MODEL_ID}.json", dual_model)
+    write_json(assets / "models" / "block" / f"{TWO_VODNOI_MODEL_ID}.json", two_vodnoi_model)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)

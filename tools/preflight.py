@@ -1,5 +1,6 @@
 import argparse
 import base64
+import copy
 import json
 import queue
 import re
@@ -17,6 +18,23 @@ SHULKER_COLORS = ("", "white", "orange", "magenta", "light_blue", "yellow", "lim
 CHEST_TEXTURES = ("normal", "normal_left", "normal_right", "trapped", "trapped_left", "trapped_right", "ender")
 CHEST_BOAT_TEXTURES = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry")
 CHEST_RAFT_TEXTURE = "bamboo"
+CEM_PART_REMAPS = {
+    "bee.jem": {"body": "bone", "torso": "body"},
+    "creeper.jem": {
+        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
+        "leg3": "right_front_leg", "leg4": "left_front_leg",
+    },
+}
+EGG_TINTS = {
+    "christmas_witch_spawn_egg": (0x4B1E59, 0xC19FE3),
+    "christmas_iron_golem_spawn_egg": (0x8B9291, 0xB8C6B0),
+    "christmas_pig_spawn_egg": (0xE7A8A8, 0x704C43),
+    "christmas_enderman_spawn_egg": (0x30204A, 0xA67AE8),
+    "christmas_slime_spawn_egg": (0x5C9935, 0xB2DD76),
+    "christmas_bee_spawn_egg": (0xF5C542, 0x3E2A15),
+    "christmas_creeper_spawn_egg": (0x3D9C46, 0x132A17),
+    "christmas_shulker_spawn_egg": (0x9E7CB4, 0xD6B8DF),
+}
 MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
 MENU_GUI_TITLE_PREFIX = MENU_GUI_PREFIX + "title/"
 MENU_GUI_WIDGET_PREFIX = MENU_GUI_PREFIX + "sprites/widget/"
@@ -88,6 +106,25 @@ LEAF_SAPLING_DROPS = {
     "cherry_leaves": "cherry_sapling",
     "pale_oak_leaves": "pale_oak_sapling",
 }
+def normalize_cem_document(document, filename):
+    normalized = copy.deepcopy(document)
+    remaps = CEM_PART_REMAPS.get(filename, {})
+    changed = 0
+    for part in normalized.get("models", []):
+        old_name = part.get("part") if isinstance(part, dict) else None
+        if old_name in remaps:
+            part["part"] = remaps[old_name]
+            changed += 1
+    return normalized, changed
+
+
+def expected_spawn_egg_tints(egg_id):
+    return [
+        {"type": "minecraft:constant", "value": EGG_TINTS[egg_id][0]},
+        {"type": "minecraft:constant", "value": EGG_TINTS[egg_id][1]},
+    ]
+
+
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
@@ -312,6 +349,12 @@ def validate(args):
         require(egg_id in mob_items_source or mob_id == "slime", f"Missing mob spawn egg: {egg_id}")
         item_path = assets / MOD_ID / "items" / f"{egg_id}.json"
         require(item_path.is_file(), f"Missing generated mob spawn egg model: {egg_id}")
+        item_definition = json.loads(item_path.read_text(encoding="utf-8"))
+        model_definition = item_definition.get("model", {})
+        require(model_definition.get("type") == "minecraft:model"
+                and model_definition.get("model") == "minecraft:item/template_spawn_egg"
+                and model_definition.get("tints") == expected_spawn_egg_tints(egg_id),
+                f"Spawn egg model has missing or invalid two-layer tint definitions: {egg_id}")
     for relative in (
         "textures/entity/witch.png", "textures/entity/iron_golem/iron_golem.png",
         "textures/entity/pig/pig.png", "textures/entity/enderman/enderman.png",
@@ -370,11 +413,15 @@ def validate(args):
             source_path = f"assets/minecraft/optifine/cem/{filename}"
             generated_path = assets / MOD_ID / "optifine/cem" / filename
             require(source_path in source_pack_paths, f"Source pack is missing mob CEM: {filename}")
-            require(generated_path.is_file()
-                    and generated_path.read_bytes() == source_pack.read(source_path),
-                    f"Generated mob CEM differs from the exact source-pack model: {filename}")
-            model_doc = json.loads(source_pack.read(source_path).decode("utf-8"))
-            require(model_doc.get("models"), f"Source mob CEM has no model parts: {filename}")
+            source_document = json.loads(source_pack.read(source_path).decode("utf-8"))
+            require(source_document.get("models"), f"Source mob CEM has no model parts: {filename}")
+            expected_document, remapped_count = normalize_cem_document(source_document, filename)
+            generated_document = json.loads(generated_path.read_text(encoding="utf-8")) if generated_path.is_file() else None
+            if filename in CEM_PART_REMAPS:
+                require(remapped_count > 0,
+                        f"Source CEM does not contain expected OptiFine part names for {filename}")
+            require(generated_document == expected_document,
+                    f"Generated CEM must preserve source geometry/UVs and change only the required part names: {filename}")
 
         for excluded_model in ("head_creeper.jem", "shulker_box.jem"):
             require(not (assets / MOD_ID / "optifine/cem" / excluded_model).exists(),
@@ -1961,8 +2008,34 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.46.jar",
-                "Built JAR does not use the christmas-collection 2.0.46 release artifact name")
+        with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
+            source_paths = set(source_pack.namelist())
+            for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+                member = f"assets/{MOD_ID}/optifine/cem/{filename}"
+                source_member = f"assets/minecraft/optifine/cem/{filename}"
+                require(member in names and source_member in source_paths,
+                        f"Built JAR is missing the mob CEM asset: {filename}")
+                source_document = json.loads(source_pack.read(source_member).decode("utf-8"))
+                expected_document, remapped_count = normalize_cem_document(source_document, filename)
+                packaged_document = json.loads(archive.read(member).decode("utf-8"))
+                if filename in CEM_PART_REMAPS:
+                    require(remapped_count > 0,
+                            f"Source CEM does not contain expected OptiFine part names for {filename}")
+                require(packaged_document == expected_document,
+                        f"Packaged CEM must preserve source geometry/UVs and change only required part names: {filename}")
+
+        for egg_id in EGG_TINTS:
+            member = f"assets/{MOD_ID}/items/{egg_id}.json"
+            require(member in names, f"Built JAR is missing the Christmas spawn egg model: {egg_id}")
+            item_definition = json.loads(archive.read(member).decode("utf-8"))
+            model_definition = item_definition.get("model", {})
+            require(model_definition.get("type") == "minecraft:model"
+                    and model_definition.get("model") == "minecraft:item/template_spawn_egg"
+                    and model_definition.get("tints") == expected_spawn_egg_tints(egg_id),
+                    f"Packaged spawn egg is missing or has invalid two-layer tint definitions: {egg_id}")
+
+        require(jar.name == "christmas-collection-2.0.47.jar",
+                "Built JAR does not use the christmas-collection 2.0.47 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

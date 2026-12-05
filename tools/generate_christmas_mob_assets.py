@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import zipfile
 from pathlib import Path
 
@@ -24,6 +25,23 @@ EGGS = (
     "christmas_slime_spawn_egg", "christmas_bee_spawn_egg",
     "christmas_creeper_spawn_egg", "christmas_shulker_spawn_egg",
 )
+CEM_PART_REMAPS = {
+    "bee.jem": {"body": "bone", "torso": "body"},
+    "creeper.jem": {
+        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
+        "leg3": "right_front_leg", "leg4": "left_front_leg",
+    },
+}
+EGG_TINTS = {
+    "christmas_witch_spawn_egg": (0x4B1E59, 0xC19FE3),
+    "christmas_iron_golem_spawn_egg": (0x8B9291, 0xB8C6B0),
+    "christmas_pig_spawn_egg": (0xE7A8A8, 0x704C43),
+    "christmas_enderman_spawn_egg": (0x30204A, 0xA67AE8),
+    "christmas_slime_spawn_egg": (0x5C9935, 0xB2DD76),
+    "christmas_bee_spawn_egg": (0xF5C542, 0x3E2A15),
+    "christmas_creeper_spawn_egg": (0x3D9C46, 0x132A17),
+    "christmas_shulker_spawn_egg": (0x9E7CB4, 0xD6B8DF),
+}
 
 
 def require(ok, message):
@@ -36,6 +54,18 @@ def validate_png(data, source_path):
             and data[12:16] == b"IHDR", f"Invalid mob texture PNG: {source_path}")
 
 
+def normalize_cem(data, filename):
+    document = json.loads(data.decode("utf-8"))
+    remaps = CEM_PART_REMAPS.get(filename, {})
+    changed = 0
+    for part in document.get("models", []):
+        old_name = part.get("part") if isinstance(part, dict) else None
+        if old_name in remaps:
+            part["part"] = remaps[old_name]
+            changed += 1
+    return (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8"), changed
+
+
 def write_resource(output, relative, data):
     target = output / "assets" / MOD_ID / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -43,7 +73,6 @@ def write_resource(output, relative, data):
 
 
 def generate(pack_path, output):
-    import json
     with zipfile.ZipFile(pack_path) as pack:
         names = set(pack.namelist())
         for source_path, target_path in BASE.items():
@@ -62,9 +91,12 @@ def generate(pack_path, output):
         for filename in CEM:
             source_path = "assets/minecraft/optifine/cem/" + filename
             require(source_path in names, f"Missing source mob CEM: {source_path}")
-            data = pack.read(source_path)
-            parsed = json.loads(data.decode("utf-8"))
+            source_data = pack.read(source_path)
+            parsed = json.loads(source_data.decode("utf-8"))
             require(parsed.get("models"), f"Invalid empty CEM model: {filename}")
+            data, remapped_count = normalize_cem(source_data, filename)
+            if filename in CEM_PART_REMAPS:
+                require(remapped_count > 0, f"Expected OptiFine part names were not found in {filename}")
             write_resource(output, "optifine/cem/" + filename, data)
         random_count = 0
         for mob in RANDOM:
@@ -85,13 +117,22 @@ def generate(pack_path, output):
     for egg_id in EGGS:
         path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            '{\n  "model": {\n    "type": "minecraft:model",\n'
-            '    "model": "minecraft:item/template_spawn_egg"\n  }\n}\n',
-            encoding="utf-8",
-        )
+        tint_values = EGG_TINTS[egg_id]
+        item_definition = {
+            "model": {
+                "type": "minecraft:model",
+                "model": "minecraft:item/template_spawn_egg",
+                "tints": [
+                    {"type": "minecraft:constant", "value": tint_values[0]},
+                    {"type": "minecraft:constant", "value": tint_values[1]},
+                ],
+            }
+        }
+        path.write_text(json.dumps(item_definition, indent=2) + "\n", encoding="utf-8")
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
+    print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
+    print("Spawn egg item definitions include two constant tint colors for the template layers")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 
 

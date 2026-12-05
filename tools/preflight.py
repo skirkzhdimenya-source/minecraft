@@ -731,7 +731,7 @@ def validate(args):
             and "int counterClockwiseLow = upOnCounterClockwise ? 1 : 0;" in endpoint_java_source
             and "Direction upperSide = upOnCounterClockwise ? counterClockwise : clockwise;" in endpoint_java_source
             and "int upperProfile = upOnCounterClockwise ? 0 : 1;" in endpoint_java_source
-            and "return hasDiagonalEndpointConnection(level, pos, state, mountFacing, side," in endpoint_java_source,
+            and "if (hasDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection," in endpoint_java_source,
             "2vodnoi and 2vodnoiforstairs auto-selection must check all live endpoint connections and expose the one-sided upper profile")
     require("case MODE_STYPENKA2_REVERSED -> MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW;" in endpoint_java_source
             and "case MODE_TWO_VODNOI_AUTO -> MODE_TWO_VODNOI_MANUAL;" in endpoint_java_source
@@ -748,7 +748,7 @@ def validate(args):
             and ".setValue(OUTER_CORNER_REVERSED, !upOnCounterClockwise" in endpoint_java_source
             and ".setValue(PAIR_UP, hasOuterCornerProfile(level, pos, structuralState," in endpoint_java_source
             and ".setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState," in endpoint_java_source
-            and "hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection," in endpoint_java_source
+            and "if (hasDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection," in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
             and "facing, facing.getCounterClockWise())" in endpoint_java_source
             and "facing, facing.getClockWise())" in endpoint_java_source

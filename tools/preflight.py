@@ -24,7 +24,12 @@ CEM_PART_REMAPS = {
         "leg1": "right_hind_leg", "leg2": "left_hind_leg",
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
+    "pig.jem": {
+        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
+        "leg3": "right_front_leg", "leg4": "left_front_leg",
+    },
 }
+FRESH_ANIMATIONS_PACK = ROOT / "FreshAnimations_v1.11.2_26.1+.zip"
 EGG_IDS = (
     "christmas_witch_spawn_egg", "christmas_iron_golem_spawn_egg",
     "christmas_pig_spawn_egg", "christmas_enderman_spawn_egg",
@@ -368,8 +373,10 @@ def validate(args):
         "textures/entity/shulker/shulker.png",
     ):
         require((assets / MOD_ID / relative).is_file(), f"Missing mob texture: {relative}")
-    for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+    for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem", "pig.jem"):
         require((assets / MOD_ID / "optifine/cem" / filename).is_file(), f"Missing CEM file: {filename}")
+    for filename in ("pig_animations.jpm", "pig.properties"):
+        require((assets / MOD_ID / "optifine/cem" / filename).is_file(), f"Missing Fresh Animations pig companion asset: {filename}")
     require((assets / MOD_ID / "optifine/random/entity/bee/bee18.png").is_file()
             and (assets / MOD_ID / "optifine/random/entity/shulker/shulker_red.properties").is_file(),
             "Missing Bee/Shulker ETF random texture data")
@@ -433,6 +440,30 @@ def validate(args):
                         f"Source CEM does not contain expected OptiFine part names for {filename}")
             require(generated_document == expected_document,
                     f"Generated CEM must preserve source geometry/UVs and change only the required part names: {filename}")
+
+        require(FRESH_ANIMATIONS_PACK.is_file(), f"Missing committed Fresh Animations archive: {FRESH_ANIMATIONS_PACK.name}")
+        with zipfile.ZipFile(FRESH_ANIMATIONS_PACK) as fresh_pack:
+            fresh_paths = set(fresh_pack.namelist())
+            fresh_base = "assets/minecraft/optifine/cem/"
+            pig_source_member = fresh_base + "pig.jem"
+            pig_source = json.loads(fresh_pack.read(pig_source_member).decode("utf-8"))
+            require(pig_source.get("textureSize") == [64, 64],
+                    "Fresh Animations pig.jem source atlas changed; review pig UV compatibility")
+            expected_pig, remapped_count = normalize_cem_document(pig_source, "pig.jem")
+            require(remapped_count == 4, "Fresh Animations pig model must remap exactly four leg parts")
+            expected_pig["textureSize"] = [64, 32]
+            packaged_pig_path = assets / MOD_ID / "optifine/cem/pig.jem"
+            require(json_file(packaged_pig_path) == expected_pig,
+                    "Christmas pig CEM must preserve Fresh Animations geometry/UVs, remap only the four leg parts, and use the 64x32 Christmas skin atlas")
+            for filename in ("pig_animations.jpm", "pig.properties"):
+                source_member = fresh_base + filename
+                require(source_member in fresh_paths, f"Fresh Animations archive is missing {filename}")
+                generated_path = assets / MOD_ID / "optifine/cem" / filename
+                require(generated_path.is_file()
+                        and generated_path.read_bytes() == fresh_pack.read(source_member),
+                        f"Christmas pig Fresh Animations companion differs from its source: {filename}")
+            require(not (assets / MOD_ID / "optifine/cem" / "pig_baby.jem").exists(),
+                    "Do not apply the 32x32 Fresh Animations baby model to the 64x32 Christmas pig texture")
 
         for excluded_model in ("head_creeper.jem", "shulker_box.jem"):
             require(not (assets / MOD_ID / "optifine/cem" / excluded_model).exists(),
@@ -1832,6 +1863,9 @@ def check_jar(args):
             "com/den919191/christmasleaves/ModChristmasMobs.class",
             "com/den919191/christmasleaves/ChristmasMobSpawnEggs.class",
             "com/den919191/christmasleaves/ChristmasMobRenderers.class",
+            f"assets/{MOD_ID}/optifine/cem/pig.jem",
+            f"assets/{MOD_ID}/optifine/cem/pig_animations.jpm",
+            f"assets/{MOD_ID}/optifine/cem/pig.properties",
             "data/christmas_leaves/painting_variant/christmas_graham.json",
             "data/christmas_leaves/painting_variant/christmas_skeleton.json",
             "data/christmas_leaves/painting_variant/christmas_wither.json",
@@ -2065,6 +2099,25 @@ def check_jar(args):
                             f"Source CEM does not contain expected OptiFine part names for {filename}")
                 require(packaged_document == expected_document,
                         f"Packaged CEM must preserve source geometry/UVs and change only required part names: {filename}")
+
+        require(FRESH_ANIMATIONS_PACK.is_file(), f"Missing committed Fresh Animations archive: {FRESH_ANIMATIONS_PACK.name}")
+        with zipfile.ZipFile(FRESH_ANIMATIONS_PACK) as fresh_pack:
+            fresh_base = "assets/minecraft/optifine/cem/"
+            pig_source = json.loads(fresh_pack.read(fresh_base + "pig.jem").decode("utf-8"))
+            expected_pig, remapped_count = normalize_cem_document(pig_source, "pig.jem")
+            require(remapped_count == 4, "Fresh Animations pig model must remap exactly four leg parts")
+            expected_pig["textureSize"] = [64, 32]
+            pig_member = f"assets/{MOD_ID}/optifine/cem/pig.jem"
+            packaged_pig = json.loads(archive.read(pig_member).decode("utf-8"))
+            require(packaged_pig == expected_pig,
+                    "Built JAR Fresh Animations pig model has incorrect part mappings or UV atlas size")
+            for filename in ("pig_animations.jpm", "pig.properties"):
+                member = f"assets/{MOD_ID}/optifine/cem/{filename}"
+                source_member = fresh_base + filename
+                require(archive.read(member) == fresh_pack.read(source_member),
+                        f"Built JAR Fresh Animations companion differs from its source: {filename}")
+            require(f"assets/{MOD_ID}/optifine/cem/pig_baby.jem" not in names,
+                    "Built JAR must not apply Fresh Animations' incompatible 32x32 baby pig model")
 
         for egg_id in EGG_IDS:
             member = f"assets/{MOD_ID}/items/{egg_id}.json"

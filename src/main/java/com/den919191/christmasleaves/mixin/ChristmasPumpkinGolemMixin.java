@@ -23,9 +23,7 @@ public abstract class ChristmasPumpkinGolemMixin {
         BlockPos topPos,
         CallbackInfoReturnable<Boolean> cir
     ) {
-        if (ChristmasMobSpawns.snowGolemPatternAxis(level, topPos) != null) {
-            cir.setReturnValue(true);
-        }
+        if (ChristmasMobSpawns.snowGolemPatternAxis(level, topPos) != null) cir.setReturnValue(true);
     }
 
     @Inject(method = "trySpawnGolem", at = @At("HEAD"), cancellable = true)
@@ -48,8 +46,9 @@ public abstract class ChristmasPumpkinGolemMixin {
         if (level.getBlockState(leftSnow).is(Blocks.SNOW_BLOCK)) level.destroyBlock(leftSnow, false);
         if (level.getBlockState(rightSnow).is(Blocks.SNOW_BLOCK)) level.destroyBlock(rightSnow, false);
 
-        golem.moveTo(bottom.getX() + 0.5D, bottom.getY(), bottom.getZ() + 0.5D,
-            level.getRandom().nextFloat() * 360.0F, 0.0F);
+        golem.setPos(bottom.getX() + 0.5D, bottom.getY(), bottom.getZ() + 0.5D);
+        golem.setYRot(level.getRandom().nextFloat() * 360.0F);
+        golem.setXRot(0.0F);
         level.addFreshEntity(golem);
         ci.cancel();
     }

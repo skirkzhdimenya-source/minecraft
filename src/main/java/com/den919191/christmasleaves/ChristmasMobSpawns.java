@@ -2,10 +2,12 @@ package com.den919191.christmasleaves;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.Set;
@@ -18,15 +20,20 @@ public final class ChristmasMobSpawns {
     );
 
     public static boolean isWinterBiome(ServerLevelAccessor level, BlockPos pos) {
-        Identifier biomeId = BuiltInRegistries.BIOME.getKey(level.getBiome(pos).value());
-        return biomeId != null && "minecraft".equals(biomeId.getNamespace())
-            && WINTER_BIOMES.contains(biomeId.getPath());
+        for (String biomeId : WINTER_BIOMES) {
+            if (level.getBiome(pos).is(biomeKey(biomeId))) return true;
+        }
+        return false;
     }
 
     public static boolean isSwampBiome(ServerLevelAccessor level, BlockPos pos) {
-        Identifier biomeId = BuiltInRegistries.BIOME.getKey(level.getBiome(pos).value());
-        return biomeId != null && "minecraft".equals(biomeId.getNamespace())
-            && "swamp".equals(biomeId.getPath());
+        return level.getBiome(pos).is(biomeKey("swamp"));
+    }
+
+    private static ResourceKey<Biome> biomeKey(String path) {
+        return ResourceKey.create(
+            Registries.BIOME, Identifier.fromNamespaceAndPath("minecraft", path)
+        );
     }
 
     public static Direction snowGolemPatternAxis(LevelReader level, BlockPos pumpkinPos) {
@@ -40,13 +47,9 @@ public final class ChristmasMobSpawns {
 
         for (Direction axis : new Direction[] {Direction.NORTH, Direction.EAST}) {
             if (!level.getBlockState(middle.relative(axis)).is(Blocks.IRON_BLOCK)
-                || !level.getBlockState(middle.relative(axis.getOpposite())).is(Blocks.IRON_BLOCK)) {
-                continue;
-            }
+                || !level.getBlockState(middle.relative(axis.getOpposite())).is(Blocks.IRON_BLOCK)) continue;
             if (level.getBlockState(bottom.relative(axis)).is(Blocks.SNOW_BLOCK)
-                || level.getBlockState(bottom.relative(axis.getOpposite())).is(Blocks.SNOW_BLOCK)) {
-                return axis;
-            }
+                || level.getBlockState(bottom.relative(axis.getOpposite())).is(Blocks.SNOW_BLOCK)) return axis;
         }
         return null;
     }

@@ -672,7 +672,7 @@ def validate(args):
                                 neighbor_profile, neighbor_pos[1]),
                             f"2vodnoiforstairs lower endpoint does not meet at {neighbor_pos} mode {mode}")
 
-                upper_neighbor = ((-1393, 65, 1081), 7, "west") if up_on_counterClockwise else ((-1391, 65, 1081), 8, "east")
+                upper_neighbor = ((-1393, 65, 1081), 7, "west") if up_on_counter_clockwise else ((-1391, 65, 1081), 8, "east")
                 upper_pos, upper_mode, upper_side = upper_neighbor
                 require(upper_side == ("west" if up_on_counter_clockwise else "east")
                         and upper_pos == (

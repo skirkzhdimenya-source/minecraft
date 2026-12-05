@@ -150,6 +150,30 @@ def merge_christmas_head_decorations(fresh_document, christmas_document, decorat
     return fresh_document
 
 
+def first_json_difference(actual, expected, path="$"):
+    if type(actual) is not type(expected):
+        return f"{path}: types {type(actual).__name__} != {type(expected).__name__}"
+    if isinstance(actual, dict):
+        for key in sorted(set(actual) | set(expected)):
+            if key not in actual:
+                return f"{path}.{key}: missing in generated"
+            if key not in expected:
+                return f"{path}.{key}: unexpected in generated"
+            found = first_json_difference(actual[key], expected[key], f"{path}.{key}")
+            if found:
+                return found
+    elif isinstance(actual, list):
+        if len(actual) != len(expected):
+            return f"{path}: lengths {len(actual)} != {len(expected)}"
+        for index, (left, right) in enumerate(zip(actual, expected)):
+            found = first_json_difference(left, right, f"{path}[{index}]")
+            if found:
+                return found
+    elif actual != expected:
+        return f"{path}: {actual!r} != {expected!r}"
+    return None
+
+
 def expected_spawn_egg_model(egg_id):
     if egg_id == "christmas_slime_spawn_egg":
         return f"{MOD_ID}:item/christmas_slime_spawn_egg"
@@ -509,8 +533,10 @@ def validate(args):
                 if mob == "creeper":
                     expected_document["textureSize"] = [64, 64]
                 generated_path = assets / MOD_ID / "optifine/cem" / (mob + ".jem")
-                require(json_file(generated_path) == expected_document,
-                        f"Christmas {mob} CEM must retain Fresh Animations rig and attach pack decorations to animated head2")
+                generated_document = json_file(generated_path)
+                difference = first_json_difference(generated_document, expected_document)
+                require(difference is None,
+                        f"Christmas {mob} CEM must retain Fresh Animations rig and attach pack decorations to animated head2; first difference: {difference}")
                 animation_path = assets / MOD_ID / "optifine/cem" / (mob + "_animations.jpm")
                 require(animation_path.is_file()
                         and animation_path.read_bytes() == fresh_pack.read(fresh_base + mob + "_animations.jpm"),

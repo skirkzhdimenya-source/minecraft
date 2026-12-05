@@ -114,6 +114,12 @@ def normalize_cem_document(document, filename):
     return normalized, changed
 
 
+def expected_spawn_egg_model(egg_id):
+    if egg_id == "christmas_slime_spawn_egg":
+        return f"{MOD_ID}:item/christmas_slime_spawn_egg"
+    return f"minecraft:item/{egg_id.removeprefix('christmas_')}"
+
+
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
@@ -346,8 +352,13 @@ def validate(args):
         item_definition = json.loads(item_path.read_text(encoding="utf-8"))
         model_definition = item_definition.get("model", {})
         require(model_definition.get("type") == "minecraft:model"
-                and model_definition.get("model") == f"minecraft:item/{egg_id.removeprefix('christmas_')}",
+                and model_definition.get("model") == expected_spawn_egg_model(egg_id),
                 f"Spawn egg does not use its dedicated vanilla 26.3 model: {egg_id}")
+        if egg_id == "christmas_slime_spawn_egg":
+            custom_model = json_file(assets / MOD_ID / "models/item/christmas_slime_spawn_egg.json")
+            require(custom_model.get("parent") == "minecraft:item/generated"
+                    and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
+                    "Christmas slime spawn egg must use the exact custom texture supplied by the source pack")
     for relative in (
         "textures/entity/witch.png", "textures/entity/iron_golem/iron_golem.png",
         "textures/entity/pig/pig.png", "textures/entity/enderman/enderman.png",
@@ -452,6 +463,18 @@ def validate(args):
         for model_id in ("bee", "creeper", "iron_golem", "shulker"):
             require(f'ModelLayerLocation(ChristmasLeaves.id("{model_id}"), "main")' in mob_renderers_source,
                     f"Missing namespaced CEM model layer for {model_id}")
+        pig_accessor_source = (java / "mixin/PigRendererAccessor.java").read_text(encoding="utf-8")
+        mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
+        require(all(f'ModelLayerLocation(ChristmasLeaves.id("pig"), "{layer}")' in mob_renderers_source
+                    for layer in ("main", "baby", "cold"))
+                and "ChristmasPigRenderer" in mob_renderers_source
+                and "PigVariant.ModelType.NORMAL" in mob_renderers_source
+                and "PigVariant.ModelType.COLD" in mob_renderers_source
+                and "christmas$setModels" in mob_renderers_source
+                and '@Accessor("models")' in pig_accessor_source
+                and "@Mutable" in pig_accessor_source
+                and "PigRendererAccessor" in mixin_config_source.get("client", []),
+                "Christmas pig renderer must use isolated normal/cold/baby model layers through its model-map accessor")
 
         source_menu_paths = menu_gui_resources(source_pack.namelist())
         require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_paths),
@@ -1779,6 +1802,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ChristmasVillageGolemMixin.class",
             "com/den919191/christmasleaves/mixin/ChristmasPumpkinGolemMixin.class",
             "com/den919191/christmasleaves/mixin/SpawnPlacementsAccessor.class",
+            "com/den919191/christmasleaves/mixin/PigRendererAccessor.class",
             "com/den919191/christmasleaves/ChristmasMobSpawns.class",
             "com/den919191/christmasleaves/ModChristmasMobs.class",
             "com/den919191/christmasleaves/ChristmasMobSpawnEggs.class",
@@ -2023,8 +2047,15 @@ def check_jar(args):
             item_definition = json.loads(archive.read(member).decode("utf-8"))
             model_definition = item_definition.get("model", {})
             require(model_definition.get("type") == "minecraft:model"
-                    and model_definition.get("model") == f"minecraft:item/{egg_id.removeprefix('christmas_')}",
+                    and model_definition.get("model") == expected_spawn_egg_model(egg_id),
                     f"Packaged spawn egg does not use its dedicated vanilla 26.3 model: {egg_id}")
+            if egg_id == "christmas_slime_spawn_egg":
+                custom_member = f"assets/{MOD_ID}/models/item/christmas_slime_spawn_egg.json"
+                require(custom_member in names, "Built JAR is missing the custom Christmas slime spawn-egg model")
+                custom_model = json.loads(archive.read(custom_member).decode("utf-8"))
+                require(custom_model.get("parent") == "minecraft:item/generated"
+                        and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
+                        "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
         require(jar.name == "christmas-collection-2.0.47.jar",
                 "Built JAR does not use the christmas-collection 2.0.47 release artifact name")

@@ -328,6 +328,11 @@ def validate(args):
 
     mob_names = ("witch", "iron_golem", "pig", "enderman", "slime", "bee", "creeper", "shulker")
     mob_source = (java / "ModChristmasMobs.java").read_text(encoding="utf-8")
+    mob_spawner_source = (java / "mixin/ChristmasNaturalSpawnerMixin.java").read_text(encoding="utf-8")
+    require('copyPlacement(placementData, "shulker", SHULKER)' not in mob_source
+            and 'addIfMissing(builder, entries, "shulker")' not in mob_spawner_source
+            and 'isVanilla(baseType, "shulker")' not in mob_spawner_source,
+            "Christmas shulkers must not be registered for natural spawning or added to biome spawn lists")
     village_golem_source = (java / "mixin/ChristmasVillageGolemMixin.java").read_text(encoding="utf-8")
     require("@ModifyArg" in village_golem_source
             and "method = \"spawnGolemIfNeeded\"" in village_golem_source

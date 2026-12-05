@@ -632,9 +632,9 @@ def make_garland_blockstate():
             ])
         dual_corner_rotation = (rotation + 90) % 360
         multipart.extend([
-            {"when": {"facing": facing, "mode": "9", "outer_corner_dual": "true"},
+            {"when": {"facing": facing, "mode": "9", "pair_up": "true"},
              "apply": apply(CORNER_BLOCK_ID, dual_corner_rotation)},
-            {"when": {"facing": facing, "mode": "9", "outer_corner_dual_reversed": "true"},
+            {"when": {"facing": facing, "mode": "9", "pair_reversed": "true"},
              "apply": apply(CORNER_REVERSED_MODEL_ID, dual_corner_rotation)},
         ])
     for layers, model in enumerate((

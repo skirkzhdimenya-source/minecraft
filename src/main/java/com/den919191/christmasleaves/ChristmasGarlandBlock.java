@@ -44,8 +44,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty OUTER_CORNER = BooleanProperty.create("outer_corner");
     public static final BooleanProperty OUTER_CORNER_REVERSED = BooleanProperty.create("outer_corner_reversed");
-    public static final BooleanProperty OUTER_CORNER_DUAL = BooleanProperty.create("outer_corner_dual");
-    public static final BooleanProperty OUTER_CORNER_DUAL_REVERSED = BooleanProperty.create("outer_corner_dual_reversed");
     public static final BooleanProperty STAIR_SIDE = BooleanProperty.create("stair_side");
     public static final BooleanProperty STAIR_REVERSED = BooleanProperty.create("stair_reversed");
     public static final BooleanProperty AIR_SUPPORT = BooleanProperty.create("air_support");
@@ -54,6 +52,8 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty DIAGONAL_PAIR = BooleanProperty.create("diagonal_pair");
     public static final BooleanProperty PAIR_UP = BooleanProperty.create("pair_up");
     public static final BooleanProperty PAIR_REVERSED = BooleanProperty.create("pair_reversed");
+    public static final BooleanProperty OUTER_CORNER_DUAL = PAIR_UP;
+    public static final BooleanProperty OUTER_CORNER_DUAL_REVERSED = PAIR_REVERSED;
     public static final IntegerProperty MODE = IntegerProperty.create("mode", 0, 9);
     public static final IntegerProperty SNOW_LAYERS = IntegerProperty.create("snow_layers", 0, 8);
 
@@ -99,8 +99,6 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             .setValue(FACING, Direction.NORTH)
             .setValue(OUTER_CORNER, false)
             .setValue(OUTER_CORNER_REVERSED, false)
-            .setValue(OUTER_CORNER_DUAL, false)
-            .setValue(OUTER_CORNER_DUAL_REVERSED, false)
             .setValue(STAIR_SIDE, false)
             .setValue(STAIR_REVERSED, false)
             .setValue(AIR_SUPPORT, false)
@@ -115,8 +113,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, OUTER_CORNER_DUAL, OUTER_CORNER_DUAL_REVERSED,
-            STAIR_SIDE, STAIR_REVERSED,
+        builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED,
             AIR_SUPPORT, SLAB_SUPPORT, TRAPDOOR_SUPPORT, DIAGONAL_PAIR, PAIR_UP, PAIR_REVERSED, MODE, SNOW_LAYERS);
     }
 
@@ -244,16 +241,18 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState structuralState = updateStructuralState(level, pos, state);
         Direction facing = structuralState.getValue(FACING);
-        Direction dualFacing = facing.getClockWise();
-        boolean dual = structuralState.getValue(MODE) == MODE_DUAL;
-        return structuralState
+        BlockState updated = structuralState
             .setValue(OUTER_CORNER, hasOuterCorner(level, pos, structuralState,
                 facing, facing.getCounterClockWise()))
             .setValue(OUTER_CORNER_REVERSED, hasOuterCorner(level, pos, structuralState,
-                facing, facing.getClockWise()))
-            .setValue(OUTER_CORNER_DUAL, dual && hasOuterCorner(level, pos, structuralState,
+                facing, facing.getClockWise()));
+        if (structuralState.getValue(MODE) != MODE_DUAL) return updated;
+
+        Direction dualFacing = facing.getClockWise();
+        return updated
+            .setValue(OUTER_CORNER_DUAL, hasOuterCorner(level, pos, structuralState,
                 dualFacing, dualFacing.getCounterClockWise()))
-            .setValue(OUTER_CORNER_DUAL_REVERSED, dual && hasOuterCorner(level, pos, structuralState,
+            .setValue(OUTER_CORNER_DUAL_REVERSED, hasOuterCorner(level, pos, structuralState,
                 dualFacing, dualFacing.getClockWise()));
     }
 

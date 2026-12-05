@@ -108,17 +108,27 @@ def generate(pack_path, output):
         path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         vanilla_model = egg_id.removeprefix("christmas_")
+        if egg_id == "christmas_slime_spawn_egg":
+            model_id = f"{MOD_ID}:item/christmas_slime_spawn_egg"
+            model_path = output / "assets" / MOD_ID / "models/item/christmas_slime_spawn_egg.json"
+            model_path.parent.mkdir(parents=True, exist_ok=True)
+            model_path.write_text(json.dumps({
+                "parent": "minecraft:item/generated",
+                "textures": {"layer0": f"{MOD_ID}:item/slime_spawn_egg"},
+            }, indent=2) + "\n", encoding="utf-8")
+        else:
+            model_id = f"minecraft:item/{vanilla_model}"
         item_definition = {
             "model": {
                 "type": "minecraft:model",
-                "model": f"minecraft:item/{vanilla_model}",
+                "model": model_id,
             }
         }
         path.write_text(json.dumps(item_definition, indent=2) + "\n", encoding="utf-8")
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
     print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
-    print("Spawn egg item definitions include two constant tint colors for the template layers")
+    print("Only the slime spawn egg uses the exact custom item texture supplied by the source pack")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 
 

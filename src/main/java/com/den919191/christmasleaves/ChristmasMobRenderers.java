@@ -43,7 +43,7 @@ public final class ChristmasMobRenderers {
 
     public static void register() {
         ModelLayerRegistry.registerModelLayer(PIG_LAYER,
-            () -> ChristmasPigModel.createBodyLayer(new CubeDeformation(0.0F)));
+            () -> ChristmasPigModel.createChristmasBodyLayer(new CubeDeformation(0.0F)));
         ModelLayerRegistry.registerModelLayer(PIG_BABY_LAYER,
             () -> ChristmasPigModel.createBabyBodyLayer(new CubeDeformation(0.0F)));
         ModelLayerRegistry.registerModelLayer(IRON_GOLEM_LAYER, IronGolemModel::createBodyLayer);
@@ -66,12 +66,12 @@ public final class ChristmasMobRenderers {
             super(root);
         }
 
-        private static LayerDefinition createBodyLayer(CubeDeformation deformation) {
+        private static LayerDefinition createChristmasBodyLayer(CubeDeformation deformation) {
             return LayerDefinition.create(createBasePigModel(deformation), 64, 32);
         }
 
         private static LayerDefinition createBabyBodyLayer(CubeDeformation deformation) {
-            return createBodyLayer(deformation).apply(PigModel.BABY_TRANSFORMER);
+            return createChristmasBodyLayer(deformation).apply(PigModel.BABY_TRANSFORMER);
         }
     }
 

@@ -20,8 +20,14 @@ public abstract class ChristmasPigEmfModelMappingMixin {
     @Inject(method = "getKnownMap", at = @At("HEAD"), cancellable = true, remap = false)
     private static void christmas$useVanillaPigCemMapping(String mobName,
             CallbackInfoReturnable<Map<String, String>> cir) {
-        if ("christmas_leaves:pig".equals(mobName)) {
-            cir.setReturnValue(getKnownMap("pig"));
+        String vanillaModel = switch (mobName) {
+            case "christmas_leaves:pig" -> "pig";
+            case "christmas_leaves:creeper", "christmas_leaves:creeper_charge" -> "creeper";
+            case "christmas_leaves:iron_golem" -> "iron_golem";
+            default -> null;
+        };
+        if (vanillaModel != null) {
+            cir.setReturnValue(getKnownMap(vanillaModel));
         }
     }
 }

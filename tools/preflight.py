@@ -511,6 +511,10 @@ def validate(args):
                 and "LayerDefinition.create(createBasePigModel(deformation), 64, 32)" in mob_renderers_source
                 and "createBabyBodyLayer" in mob_renderers_source
                 and "ChristmasPigEmfModelMappingMixin" in mixin_config_source.get("client", [])
+                and '@Pseudo' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and 'traben.entity_model_features.models.EMFModelMappings' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and '"christmas_leaves:pig".equals(mobName)' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
+                and 'getKnownMap("pig")' in (java / "mixin/ChristmasPigEmfModelMappingMixin.java").read_text(encoding="utf-8")
                 and "new ChristmasPigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
                 and "new ChristmasPigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
                 and "ColdPigModel" not in mob_renderers_source
@@ -1859,6 +1863,7 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/ChristmasPumpkinGolemMixin.class",
             "com/den919191/christmasleaves/mixin/SpawnPlacementsAccessor.class",
             "com/den919191/christmasleaves/mixin/PigRendererAccessor.class",
+            "com/den919191/christmasleaves/mixin/ChristmasPigEmfModelMappingMixin.class",
             "com/den919191/christmasleaves/ChristmasMobSpawns.class",
             "com/den919191/christmasleaves/ModChristmasMobs.class",
             "com/den919191/christmasleaves/ChristmasMobSpawnEggs.class",

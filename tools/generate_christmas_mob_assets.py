@@ -32,16 +32,6 @@ CEM_PART_REMAPS = {
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
 }
-EGG_TINTS = {
-    "christmas_witch_spawn_egg": (0x4B1E59, 0xC19FE3),
-    "christmas_iron_golem_spawn_egg": (0x8B9291, 0xB8C6B0),
-    "christmas_pig_spawn_egg": (0xE7A8A8, 0x704C43),
-    "christmas_enderman_spawn_egg": (0x30204A, 0xA67AE8),
-    "christmas_slime_spawn_egg": (0x5C9935, 0xB2DD76),
-    "christmas_bee_spawn_egg": (0xF5C542, 0x3E2A15),
-    "christmas_creeper_spawn_egg": (0x3D9C46, 0x132A17),
-    "christmas_shulker_spawn_egg": (0x9E7CB4, 0xD6B8DF),
-}
 
 
 def require(ok, message):

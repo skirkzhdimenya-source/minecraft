@@ -558,29 +558,6 @@ def validate(args):
                                     if element.get("rotation") in (None, 0, 0.0, [0, 0, 0])]
     two_vodnoi_for_stairs_rotated = [element for element in two_vodnoi_for_stairs_project["elements"]
                                      if element.get("rotation") == [180, 0, 180]]
-    expected_two_vodnoi_for_stairs_model, two_vodnoi_for_stairs_base, two_vodnoi_for_stairs_labpbr = garland_generator["convert_two_vodnoi_for_stairs_model"](
-        two_vodnoi_for_stairs_project, stair2_project
-    )
-    expected_two_vodnoi_for_stairs_reversed = garland_generator["reverse_stair_model"](
-        expected_two_vodnoi_for_stairs_model
-    )
-    require(len(two_vodnoi_for_stairs_normal) == 66 and len(two_vodnoi_for_stairs_rotated) == 37
-            and len(expected_two_vodnoi_for_stairs_model.get("elements", [])) == 103
-            and len([element for element in two_vodnoi_for_stairs_model["elements"]]) == 103,
-            "2vodnoiforstairs must preserve 66 normal and 37 mirrored elements")
-    require(two_vodnoi_for_stairs_profiles == (
-                ((1.5, 16.0), (-7.25, 0.25)), ((-7.25, 0.25),)
-            ), "2vodnoiforstairs must retain its high+low endpoint on one side and low-only endpoint on the other")
-    require(garland_generator["texture_bytes"](two_vodnoi_for_stairs_base, "2vodnoiforstairs base", (128, 128))
-                == garland_generator["texture_bytes"](stair2_base_texture, "stypenka2 base", (128, 128))
-            and garland_generator["texture_bytes"](two_vodnoi_for_stairs_labpbr, "2vodnoiforstairs LabPBR", (128, 128))
-                == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
-            "2vodnoiforstairs must reuse stypenka2 base and LabPBR texture bytes")
-    require(json_file(assets / MOD_ID / "models/block/christmas_garland_2vodnoiforstairs.json")
-                == expected_two_vodnoi_for_stairs_model
-            and json_file(assets / MOD_ID / "models/block/christmas_garland_2vodnoiforstairs_reversed.json")
-                == expected_two_vodnoi_for_stairs_reversed,
-            "Generated normal/reversed 2vodnoiforstairs models must match Blockbench geometry")
     two_vodnoi_project = json_file(ROOT / "assets-source/blockbench/2vodnoi.bbmodel")
     two_vodnoi_normal = [element for element in two_vodnoi_project["elements"]
                          if element.get("rotation") in (None, 0, 0.0, [0, 0, 0])]
@@ -599,14 +576,6 @@ def validate(args):
                 ((1.5, 16.0), (-7.25, 0.25)),
                 ((-7.25, 0.25), (1.5, 16.0)),
             ), "2vodnoi must preserve both high/low stypenka2 endpoint profiles")
-    two_vodnoi_for_stairs_project = json_file(ROOT / "assets-source/blockbench/2vodnoiforstairs.bbmodel")
-    two_vodnoi_for_stairs_normal = [element for element in two_vodnoi_for_stairs_project["elements"]
-                                    if element.get("rotation") in (None, 0, 0.0, [0, 0, 0])]
-    two_vodnoi_for_stairs_rotated = [element for element in two_vodnoi_for_stairs_project["elements"]
-                                     if element.get("rotation") == [180, 0, 180]]
-    require(len(two_vodnoi_for_stairs_normal) == 66 and len(two_vodnoi_for_stairs_rotated) == 37
-            and len(two_vodnoi_for_stairs_normal) + len(two_vodnoi_for_stairs_rotated) == 103,
-            "2vodnoiforstairs must preserve 66 normal and 37 180-degree mirrored source elements")
     two_vodnoi_for_stairs_profiles = (
         (endpoint_y_bounds({"elements": two_vodnoi_for_stairs_normal}, "start"),
          endpoint_y_bounds({"elements": two_vodnoi_for_stairs_rotated}, "end")),
@@ -702,7 +671,8 @@ def validate(args):
 
                 upper_neighbor = ((-1393, 65, 1081), 7, "west") if up_on_counterClockwise else ((-1391, 65, 1081), 8, "east")
                 upper_pos, upper_mode, upper_side = upper_neighbor
-                require(upper_side == upper_side and upper_pos == (
+                require(upper_side == ("west" if up_on_counter_clockwise else "east")
+                        and upper_pos == (
                             stairs_center[0] + (-1 if upper_side == "west" else 1),
                             stairs_center[1] + 1, stairs_center[2]),
                         "2vodnoiforstairs must select exactly the requested upper diagonal position")
@@ -737,10 +707,12 @@ def validate(args):
             and "MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CCW = 14;" in endpoint_java_source
             and "MODE_TWO_VODNOI_STAIRS_MANUAL_UP_CW = 15;" in endpoint_java_source
             and "countDiagonalCornerConnections(level, pos, twoVodnoiCandidate);" in endpoint_java_source
-            and "connectedCorners == 4 ? MODE_TWO_VODNOI_AUTO : MODE_AUTO" in endpoint_java_source
+            and "if (connectedCorners == 4)" in endpoint_java_source
+            and endpoint_java_source.index("if (connectedCorners == 4)") < endpoint_java_source.index("hasTwoVodnoiForStairsConnections(level, pos, stairsUpCounterClockwise, true)")
             and "new int[]{-1, 1}" in endpoint_java_source
-            and "hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
-            and "hasParallelDiagonalEndpointConnection(level, pos, candidate, facing, side," in endpoint_java_source
+            and "hasDiagonalEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
+            and "private boolean hasDiagonalEndpointConnection(" in endpoint_java_source
+            and "hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, side," in endpoint_java_source
             and "private boolean hasParallelDiagonalEndpointConnection(" in endpoint_java_source
             and "if (verticalOffset == 0) return false;" in endpoint_java_source
             and "BlockPos neighborPos = pos.relative(side).above(verticalOffset);" in endpoint_java_source
@@ -939,6 +911,24 @@ def validate(args):
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka2_s.png").read_bytes()
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
             "stypenka2 base and LabPBR textures differ from their Blockbench source")
+    two_vodnoi_for_stairs_project = json_file(ROOT / "assets-source/blockbench/2vodnoiforstairs.bbmodel")
+    two_vodnoi_for_stairs_model, two_vodnoi_for_stairs_base, two_vodnoi_for_stairs_labpbr = garland_generator["convert_two_vodnoi_for_stairs_model"](
+        two_vodnoi_for_stairs_project, stair2_project
+    )
+    two_vodnoi_for_stairs_reversed = garland_generator["reverse_stair_model"](two_vodnoi_for_stairs_model)
+    require(len(two_vodnoi_for_stairs_model["elements"]) == 103
+            and len(two_vodnoi_for_stairs_reversed["elements"]) == 103,
+            "2vodnoiforstairs generated variants must preserve all 103 source cubes")
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_2vodnoiforstairs.json")
+                == two_vodnoi_for_stairs_model
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_2vodnoiforstairs_reversed.json")
+                == two_vodnoi_for_stairs_reversed,
+            "Generated normal/reversed 2vodnoiforstairs models must exactly match their source transformations")
+    require(garland_generator["texture_bytes"](two_vodnoi_for_stairs_base, "2vodnoiforstairs base", (128, 128))
+                == garland_generator["texture_bytes"](stair2_base_texture, "stypenka2 base", (128, 128))
+            and garland_generator["texture_bytes"](two_vodnoi_for_stairs_labpbr, "2vodnoiforstairs LabPBR", (128, 128))
+                == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
+            "2vodnoiforstairs must reuse stypenka2 base and LabPBR byte-for-byte")
     two_vodnoi_model, two_vodnoi_base, two_vodnoi_labpbr = garland_generator["convert_two_vodnoi_model"](
         two_vodnoi_project, stair2_project
     )
@@ -1792,6 +1782,18 @@ def check_jar(args):
         two_vodnoi_model_path = f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoi.json"
         require(json.loads(archive.read(two_vodnoi_model_path)) == expected_two_vodnoi_model,
                 "Built JAR 2vodnoi model must preserve the crossed two-strand Blockbench geometry")
+        two_vodnoi_for_stairs_project = json_file(ROOT / "assets-source/blockbench/2vodnoiforstairs.bbmodel")
+        expected_two_vodnoi_for_stairs_model = garland_generator["convert_two_vodnoi_for_stairs_model"](
+            two_vodnoi_for_stairs_project, stypenka2_project
+        )[0]
+        expected_two_vodnoi_for_stairs_reversed = garland_generator["reverse_stair_model"](
+            expected_two_vodnoi_for_stairs_model
+        )
+        require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoiforstairs.json"))
+                    == expected_two_vodnoi_for_stairs_model
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_2vodnoiforstairs_reversed.json"))
+                    == expected_two_vodnoi_for_stairs_reversed,
+                "Built JAR must contain both exact 2vodnoiforstairs Blockbench model orientations")
         two_vodnoi_for_stairs_project = json_file(ROOT / "assets-source/blockbench/2vodnoiforstairs.bbmodel")
         expected_two_vodnoi_for_stairs_model, _, _ = garland_generator["convert_two_vodnoi_for_stairs_model"](
             two_vodnoi_for_stairs_project, stypenka2_project

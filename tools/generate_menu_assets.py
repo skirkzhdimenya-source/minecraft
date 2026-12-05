@@ -79,7 +79,7 @@ def generate(pack_path, output_path):
 
     for name, content in source_bytes.items():
         relative = name[len("assets/"):]
-        target = output_path / relative
+        target = output_path / "assets" / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
 

@@ -296,6 +296,85 @@ def validate(args):
         require(path.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {path}")
 
     with zipfile.ZipFile(ROOT / "assets-source/packs/ChristmasPack_26.3_v3.3.zip") as source_pack:
+        source_pack_paths = set(source_pack.namelist())
+
+        mob_base_textures = {
+            "assets/minecraft/textures/entity/witch.png": "textures/entity/witch.png",
+            "assets/minecraft/textures/entity/iron_golem/iron_golem.png": "textures/entity/iron_golem/iron_golem.png",
+            "assets/minecraft/textures/entity/pig/pig.png": "textures/entity/pig/pig.png",
+            "assets/minecraft/textures/entity/enderman/enderman.png": "textures/entity/enderman/enderman.png",
+            "assets/minecraft/textures/entity/slime/slime.png": "textures/entity/slime/slime.png",
+            "assets/minecraft/optifine/random/entity/creeper/creeper2.png": "textures/entity/creeper/creeper.png",
+        }
+        for source_path, relative_path in mob_base_textures.items():
+            require(source_path in source_pack_paths, f"Source pack is missing mob texture: {source_path}")
+            generated_path = assets / MOD_ID / relative_path
+            require(generated_path.is_file()
+                    and generated_path.read_bytes() == source_pack.read(source_path),
+                    f"Generated mob texture differs from the exact source-pack image: {relative_path}")
+
+        for mob_id, expected_count in (("bee", 4), ("shulker", 17)):
+            source_prefix = f"assets/minecraft/textures/entity/{mob_id}/"
+            source_paths = sorted(
+                path for path in source_pack_paths
+                if path.startswith(source_prefix) and path.endswith(".png")
+            )
+            require(len(source_paths) == expected_count,
+                    f"Expected {expected_count} base {mob_id} textures, found {len(source_paths)}")
+            for source_path in source_paths:
+                relative_path = source_path.removeprefix("assets/minecraft/")
+                generated_path = assets / MOD_ID / relative_path
+                require(generated_path.is_file()
+                        and generated_path.read_bytes() == source_pack.read(source_path),
+                        f"Generated {mob_id} texture differs from the exact source-pack image: {relative_path}")
+
+        for filename in ("bee.jem", "creeper.jem", "iron_golem.jem", "shulker.jem"):
+            source_path = f"assets/minecraft/optifine/cem/{filename}"
+            generated_path = assets / MOD_ID / "optifine/cem" / filename
+            require(source_path in source_pack_paths, f"Source pack is missing mob CEM: {filename}")
+            require(generated_path.is_file()
+                    and generated_path.read_bytes() == source_pack.read(source_path),
+                    f"Generated mob CEM differs from the exact source-pack model: {filename}")
+            model_doc = json.loads(source_pack.read(source_path).decode("utf-8"))
+            require(model_doc.get("models"), f"Source mob CEM has no model parts: {filename}")
+
+        for excluded_model in ("head_creeper.jem", "shulker_box.jem"):
+            require(not (assets / MOD_ID / "optifine/cem" / excluded_model).exists(),
+                    f"Non-mob CEM must not be copied as a mob model: {excluded_model}")
+
+        for mob_id, expected_count in (("bee", 72), ("shulker", 34)):
+            source_prefix = f"assets/minecraft/optifine/random/entity/{mob_id}/"
+            source_paths = sorted(
+                path for path in source_pack_paths
+                if path.startswith(source_prefix) and not path.endswith("/")
+            )
+            require(len(source_paths) == expected_count,
+                    f"Expected {expected_count} {mob_id} ETF files, found {len(source_paths)}")
+            for source_path in source_paths:
+                relative_path = source_path.removeprefix("assets/minecraft/")
+                generated_path = assets / MOD_ID / relative_path
+                require(generated_path.is_file()
+                        and generated_path.read_bytes() == source_pack.read(source_path),
+                        f"Generated {mob_id} ETF file differs from the exact source-pack file: {relative_path}")
+
+        mob_renderers_source = (java / "ChristmasMobRenderers.java").read_text(encoding="utf-8")
+        renderer_specs = {
+            "WITCH": "ChristmasWitchRenderer",
+            "IRON_GOLEM": "ChristmasIronGolemRenderer",
+            "PIG": "ChristmasPigRenderer",
+            "ENDERMAN": "ChristmasEndermanRenderer",
+            "SLIME": "ChristmasSlimeRenderer",
+            "BEE": "ChristmasBeeRenderer",
+            "CREEPER": "ChristmasCreeperRenderer",
+            "SHULKER": "ChristmasShulkerRenderer",
+        }
+        for mob_id, renderer in renderer_specs.items():
+            require(f"EntityRenderers.register(ModChristmasMobs.{mob_id}, {renderer}::new)" in mob_renderers_source,
+                    f"Missing isolated renderer registration for Christmas {mob_id.lower()}")
+        for model_id in ("bee", "creeper", "iron_golem", "shulker"):
+            require(f'ModelLayerLocation(ChristmasLeaves.id("{model_id}"), "main")' in mob_renderers_source,
+                    f"Missing namespaced CEM model layer for {model_id}")
+
         source_menu_paths = menu_gui_resources(source_pack.namelist())
         require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_paths),
                 "Source resource pack is missing required main-menu GUI resources")

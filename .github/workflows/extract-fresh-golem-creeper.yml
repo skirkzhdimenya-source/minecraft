@@ -1,0 +1,63 @@
+name: Extract Fresh Animations golem and creeper assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'FreshAnimations_v1.11.2_26.1+.zip'
+      - '.github/workflows/extract-fresh-golem-creeper.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  extract-mobs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Extract Fresh Animations mob CEM assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re
+
+          archive = Path("FreshAnimations_v1.11.2_26.1+.zip")
+          output = Path("fresh-mob-source")
+          output.mkdir(exist_ok=True)
+          pattern = re.compile(r"(^|/)(creeper|iron_golem)(_[^/]+)?\\.(jem|jpm|properties)$", re.IGNORECASE)
+
+          with ZipFile(archive) as source:
+              names = sorted(
+                  name for name in source.namelist()
+                  if pattern.search(name)
+                  and name.startswith("assets/minecraft/optifine/cem/")
+                  and not name.endswith("/")
+              )
+              (output / "source-files.txt").write_text("\\n".join(names) + "\\n", encoding="utf-8")
+              for name in names:
+                  target = output / "source" / name
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(source.read(name))
+
+          print(f"Found and extracted {len(names)} Fresh Animations mob assets:")
+          for name in names:
+              print(name)
+          required = {
+              "assets/minecraft/optifine/cem/creeper.jem",
+              "assets/minecraft/optifine/cem/iron_golem.jem",
+          }
+          missing = required - set(names)
+          if missing:
+              raise SystemExit(f"Missing expected Fresh Animations models: {sorted(missing)}")
+          PY
+
+      - name: Upload extracted Fresh Animations mob assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: fresh-animations-golem-creeper-source
+          path: fresh-mob-source/
+          if-no-files-found: error
+          retention-days: 7

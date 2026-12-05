@@ -870,6 +870,21 @@ def main():
     }
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
 
+    recipe = {
+        "type": "minecraft:crafting_shaped",
+        "category": "building",
+        "pattern": ["III", "G G"],
+        "key": {
+            "I": "minecraft:iron_ingot",
+            "G": "minecraft:glass",
+        },
+        "result": {
+            "id": f"{MOD_ID}:{BLOCK_ID}",
+            "count": 16,
+        },
+    }
+    write_json(data / "recipe" / f"{BLOCK_ID}.json", recipe)
+
     print(
         f"Generated {BLOCK_ID}: {len(model['elements'])} main cubes, {len(stair_model['elements'])} stair-side cubes plus 8px/13px lowered models, "
         "35/26 emissive cubes at level 15, base and LabPBR textures for both variants, "

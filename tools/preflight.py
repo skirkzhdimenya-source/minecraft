@@ -210,6 +210,38 @@ def christmas_slime_block_recipe():
     }
 
 
+def christmas_garland_recipe():
+    return {
+        "type": "minecraft:crafting_shaped",
+        "category": "building",
+        "pattern": ["III", "G G"],
+        "key": {
+            "I": "minecraft:iron_ingot",
+            "G": "minecraft:glass",
+        },
+        "result": {
+            "id": f"{MOD_ID}:christmas_garland",
+            "count": 16,
+        },
+    }
+
+
+def christmas_garland_loot_table():
+    return {
+        "type": "minecraft:block",
+        "pools": [
+            {
+                "rolls": 1.0,
+                "bonus_rolls": 0.0,
+                "entries": [
+                    {"type": "minecraft:item", "name": f"{MOD_ID}:christmas_garland"}
+                ],
+                "conditions": [{"condition": "minecraft:survives_explosion"}],
+            }
+        ],
+    }
+
+
 def nested(value):
     if isinstance(value, dict):
         yield value
@@ -637,6 +669,14 @@ def validate(args):
     ):
         require(required_path.is_file(),
                 f"Missing generated wall-garland asset: {required_path.relative_to(ROOT)}")
+
+    garland_recipe_path = data / MOD_ID / "recipe" / f"{garland_block_id}.json"
+    require(garland_recipe_path.is_file(),
+            "Missing generated wall-garland crafting recipe")
+    require(json_file(garland_recipe_path) == christmas_garland_recipe(),
+            "Wall-garland recipe must use three iron ingots, side glass blocks and yield 16 garlands")
+    require(json_file(garland_loot_path) == christmas_garland_loot_table(),
+            "Wall-garland loot must drop itself without a tool requirement, including when broken by hand")
 
     garland_model = json_file(garland_model_path)
     garland_elements = garland_model.get("elements", [])
@@ -1766,6 +1806,7 @@ def check_jar(args):
             *[f"assets/{MOD_ID}/blockstates/christmas_mug_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/blockstates/christmas_vanilla_potted_{flower}.json" for flower in java_array(blocks_source, "FLOWERS")],
             *[f"assets/{MOD_ID}/textures/block/pot_mugs/{design}.png" for design in ("candycane", "creeper", "flannel", "gingerbread", "present", "spots", "snowflakes", "snowman")],
+            f"data/{MOD_ID}/recipe/christmas_garland.json",
             f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json",
             "data/minecraft/tags/block/mineable/axe.json",
             "data/minecraft/tags/block/mineable/pickaxe.json",
@@ -1914,8 +1955,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.44.jar",
-                "Built JAR does not use the christmas-collection 2.0.44 release artifact name")
+        require(jar.name == "christmas-collection-2.0.45.jar",
+                "Built JAR does not use the christmas-collection 2.0.45 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -2171,8 +2212,19 @@ def check_jar(args):
         require(corner_texture == embedded_texture_bytes(corner_project, "texture"),
                 "Built JAR outer-corner texture differs from its original Blockbench bytes")
         require(f"assets/{MOD_ID}/items/christmas_garland.json" in names
+                and f"data/{MOD_ID}/recipe/christmas_garland.json" in names
                 and f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json" in names,
-                "Built JAR is missing wall-garland item or loot-table resources")
+                "Built JAR is missing wall-garland item, recipe or loot-table resources")
+        packaged_garland_recipe = json.loads(
+            archive.read(f"data/{MOD_ID}/recipe/christmas_garland.json")
+        )
+        require(packaged_garland_recipe == christmas_garland_recipe(),
+                "Built JAR has an incorrect 16-item wall-garland crafting recipe")
+        packaged_garland_loot = json.loads(
+            archive.read(f"data/{MOD_ID}/loot_table/blocks/christmas_garland.json")
+        )
+        require(packaged_garland_loot == christmas_garland_loot_table(),
+                "Built JAR wall-garland loot must drop itself without a tool requirement")
         require(f"assets/{MOD_ID}/items/christmas_cocoa.json" not in names,
                 "Built JAR still contains the duplicate Christmas cocoa item definition")
         require(f"assets/{MOD_ID}/models/item/christmas_cocoa.json" not in names,

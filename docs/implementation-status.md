@@ -613,3 +613,12 @@
 - PR #46 объединён squash-коммитом `a7c0c602d02b8ccb9f3fcb3b939f64cb34a84ad5`. Production run `47539288411` завершился успешно; `christmas-collection-2.0.44.jar` добавлен в корень репозитория, предыдущий `2.0.43.jar` перемещён в `archive/`. Размер JAR: 9 902 966 байт; SHA-256: `dd89d86209c968d410f44faa24f22f586187612c8c0c152408dd269e19869b0e`.
 - Dedicated-server smoke-test подтверждён; фактические игровые natural spawn rates, village replacement, обе ориентации снежной конструкции и клиентский CEM/ETF rendering требуют отдельной проверки в Minecraft 26.3 с EMF/ETF/Sodium/Iris.
 - Дополнительная проверка PR #47 объединена squash-коммитом `cf71fad774a294b9549f48fcda891680838ed9f5`. CI run `47539727867` завершился успешно. Preflight теперь сравнивает байт-в-байт исходные изображения всех восьми мобов, четыре mob CEM и 106 Bee/Shulker ETF-файлов, запрещает перенос двух не-мобовых CEM и проверяет отдельную renderer/model-layer регистрацию Christmas-сущностей. Игровые классы, EntityType и содержимое выпущенного JAR этим PR не менялись.
+
+
+## Версия 2.0.45 — крафт и выпадение настенной гирлянды
+
+- Добавлен shaped-рецепт `christmas_garland`: верхний ряд — три `minecraft:iron_ingot`, средний ряд — `minecraft:glass` слева и справа, центр и нижний ряд пустые. Результат — 16 `christmas_leaves:christmas_garland`.
+- Рецепт создаётся `tools/generate_garland_assets.py` в `data/christmas_leaves/recipe/christmas_garland.json`.
+- Проверено по исходному генератору: loot table уже выдаёт саму гирлянду при разрушении; единственное условие — `minecraft:survives_explosion`. Требование подходящего инструмента отсутствует, поэтому ломание рукой также выдаёт блок. Поведение дропа не менялось.
+- Preflight сверяет точный рецепт и loot table и в сгенерированных ресурсах, и в packaged JAR.
+- Проверка в самом Minecraft 26.3 остаётся за пользователем после установки новой сборки.

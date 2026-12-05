@@ -503,7 +503,8 @@ def validate(args):
                 fresh_document = json.loads(fresh_pack.read(fresh_base + mob + ".jem").decode("utf-8"))
                 source_document = json.loads(source_pack.read(f"assets/minecraft/optifine/cem/{mob}.jem").decode("utf-8"))
                 expected_document = merge_christmas_head_decorations(
-                    fresh_document, source_document, decoration_ids
+                    fresh_document, source_document, decoration_ids,
+                    (0, 0, -2) if mob == "iron_golem" else (0, 0, 0)
                 )
                 if mob == "creeper":
                     expected_document["textureSize"] = [64, 64]
@@ -2195,7 +2196,8 @@ def check_jar(args):
                     fresh_document = json.loads(fresh_pack.read(fresh_base + mob + ".jem").decode("utf-8"))
                     source_document = json.loads(christmas_pack.read(f"assets/minecraft/optifine/cem/{mob}.jem").decode("utf-8"))
                     expected_document = merge_christmas_head_decorations(
-                        fresh_document, source_document, decoration_ids
+                        fresh_document, source_document, decoration_ids,
+                        (0, 0, -2) if mob == "iron_golem" else (0, 0, 0)
                     )
                     if mob == "creeper":
                         expected_document["textureSize"] = [64, 64]

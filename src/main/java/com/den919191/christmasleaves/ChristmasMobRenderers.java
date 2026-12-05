@@ -86,7 +86,7 @@ public final class ChristmasMobRenderers {
     private static final class ChristmasPigRenderer extends PigRenderer {
         private ChristmasPigRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) {
             super(c);
-            PigRendererAccessor accessor = (PigRendererAccessor) this;
+            PigRendererAccessor accessor = (PigRendererAccessor) (Object) this;
             accessor.christmas$setModels(Map.of(
                 PigVariant.ModelType.NORMAL, new AdultAndBabyModelPair<>(
                     new PigModel(c.bakeLayer(PIG_LAYER)),

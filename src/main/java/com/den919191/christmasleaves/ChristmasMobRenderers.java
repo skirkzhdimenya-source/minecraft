@@ -53,13 +53,13 @@ public final class ChristmasMobRenderers {
     }
 
     private static final class ChristmasWitchRenderer extends WitchRenderer {
-        private ChristmasWitchRenderer(Context c) { super(c); }
+        private ChristmasWitchRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) { super(c); }
         @Override public Identifier getTextureLocation(WitchRenderState state) {
             return ChristmasLeaves.id("textures/entity/witch.png");
         }
     }
     private static final class ChristmasIronGolemRenderer extends IronGolemRenderer {
-        private ChristmasIronGolemRenderer(Context c) {
+        private ChristmasIronGolemRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) {
             super(c);
             this.model = new IronGolemModel(c.bakeLayer(IRON_GOLEM_LAYER));
         }
@@ -68,25 +68,25 @@ public final class ChristmasMobRenderers {
         }
     }
     private static final class ChristmasPigRenderer extends PigRenderer {
-        private ChristmasPigRenderer(Context c) { super(c); }
+        private ChristmasPigRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) { super(c); }
         @Override public Identifier getTextureLocation(PigRenderState state) {
             return ChristmasLeaves.id("textures/entity/pig/pig.png");
         }
     }
     private static final class ChristmasEndermanRenderer extends EndermanRenderer {
-        private ChristmasEndermanRenderer(Context c) { super(c); }
+        private ChristmasEndermanRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) { super(c); }
         @Override public Identifier getTextureLocation(EndermanRenderState state) {
             return ChristmasLeaves.id("textures/entity/enderman/enderman.png");
         }
     }
     private static final class ChristmasSlimeRenderer extends SlimeRenderer {
-        private ChristmasSlimeRenderer(Context c) { super(c); }
+        private ChristmasSlimeRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) { super(c); }
         @Override public Identifier getTextureLocation(SlimeRenderState state) {
             return ChristmasLeaves.id("textures/entity/slime/slime.png");
         }
     }
     private static final class ChristmasBeeRenderer extends BeeRenderer {
-        private ChristmasBeeRenderer(Context c) {
+        private ChristmasBeeRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) {
             super(c);
             this.model = new AdultBeeModel(c.bakeLayer(BEE_LAYER));
         }
@@ -95,7 +95,7 @@ public final class ChristmasMobRenderers {
         }
     }
     private static final class ChristmasCreeperRenderer extends CreeperRenderer {
-        private ChristmasCreeperRenderer(Context c) {
+        private ChristmasCreeperRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) {
             super(c);
             this.model = new CreeperModel(c.bakeLayer(CREEPER_LAYER));
         }
@@ -104,7 +104,7 @@ public final class ChristmasMobRenderers {
         }
     }
     private static final class ChristmasShulkerRenderer extends ShulkerRenderer {
-        private ChristmasShulkerRenderer(Context c) {
+        private ChristmasShulkerRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context c) {
             super(c);
             this.model = new ShulkerModel(c.bakeLayer(SHULKER_LAYER));
         }

@@ -26,6 +26,7 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
         registerBeaconRenderer();
         ChristmasBoatRenderers.register();
         ChristmasMinecartRenderers.register();
+        ChristmasMobRenderers.register();
         ParticleProviderRegistry.getInstance().register(
             ModGarlandParticles.GARLAND_WIRE, GarlandParticle.Provider::new
         );

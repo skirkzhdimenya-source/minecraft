@@ -12,7 +12,9 @@ public final class ChristmasLeaves implements ModInitializer {
         ModPottedFlowers.initialize();
         ModBoatEntities.initialize();
         ModMinecartEntities.initialize();
+        ModChristmasMobs.initialize();
         ModItems.initialize();
+        ChristmasMobSpawnEggs.register();
         ModGarland.initialize();
         ModTransmute.initialize();
         ModRecipes.initialize();

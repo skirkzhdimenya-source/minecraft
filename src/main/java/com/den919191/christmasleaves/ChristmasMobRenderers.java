@@ -3,8 +3,6 @@ package com.den919191.christmasleaves;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.animal.bee.AdultBeeModel;
 import net.minecraft.client.model.animal.golem.IronGolemModel;
-import net.minecraft.client.model.animal.pig.BabyPigModel;
-import net.minecraft.client.model.animal.pig.ColdPigModel;
 import net.minecraft.client.model.animal.pig.PigModel;
 import net.minecraft.client.model.AdultAndBabyModelPair;
 import net.minecraft.world.entity.animal.pig.PigVariant;
@@ -36,7 +34,6 @@ import net.minecraft.resources.Identifier;
 public final class ChristmasMobRenderers {
     private static final ModelLayerLocation PIG_LAYER = new ModelLayerLocation(ChristmasLeaves.id("pig"), "main");
     private static final ModelLayerLocation PIG_BABY_LAYER = new ModelLayerLocation(ChristmasLeaves.id("pig"), "baby");
-    private static final ModelLayerLocation PIG_COLD_LAYER = new ModelLayerLocation(ChristmasLeaves.id("pig"), "cold");
     private static final ModelLayerLocation IRON_GOLEM_LAYER = new ModelLayerLocation(ChristmasLeaves.id("iron_golem"), "main");
     private static final ModelLayerLocation BEE_LAYER = new ModelLayerLocation(ChristmasLeaves.id("bee"), "main");
     private static final ModelLayerLocation CREEPER_LAYER = new ModelLayerLocation(ChristmasLeaves.id("creeper"), "main");
@@ -46,9 +43,7 @@ public final class ChristmasMobRenderers {
         ModelLayerRegistry.registerModelLayer(PIG_LAYER,
             () -> PigModel.createBodyLayer(new CubeDeformation(0.0F)));
         ModelLayerRegistry.registerModelLayer(PIG_BABY_LAYER,
-            () -> BabyPigModel.createBodyLayer(new CubeDeformation(0.0F)));
-        ModelLayerRegistry.registerModelLayer(PIG_COLD_LAYER,
-            () -> ColdPigModel.createBodyLayer(new CubeDeformation(0.0F)));
+            () -> PigModel.createBodyLayer(new CubeDeformation(0.0F)).apply(PigModel.BABY_TRANSFORMER));
         ModelLayerRegistry.registerModelLayer(IRON_GOLEM_LAYER, IronGolemModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(BEE_LAYER, AdultBeeModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CREEPER_LAYER,
@@ -90,11 +85,11 @@ public final class ChristmasMobRenderers {
             accessor.christmas$setModels(Map.of(
                 PigVariant.ModelType.NORMAL, new AdultAndBabyModelPair<>(
                     new PigModel(c.bakeLayer(PIG_LAYER)),
-                    new BabyPigModel(c.bakeLayer(PIG_BABY_LAYER))
+                    new PigModel(c.bakeLayer(PIG_BABY_LAYER))
                 ),
                 PigVariant.ModelType.COLD, new AdultAndBabyModelPair<>(
-                    new ColdPigModel(c.bakeLayer(PIG_COLD_LAYER)),
-                    new BabyPigModel(c.bakeLayer(PIG_BABY_LAYER))
+                    new PigModel(c.bakeLayer(PIG_LAYER)),
+                    new PigModel(c.bakeLayer(PIG_BABY_LAYER))
                 )
             ));
             this.model = new PigModel(c.bakeLayer(PIG_LAYER));

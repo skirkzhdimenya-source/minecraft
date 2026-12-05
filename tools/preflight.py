@@ -30,7 +30,8 @@ EGG_IDS = (
     "christmas_pig_spawn_egg", "christmas_enderman_spawn_egg",
     "christmas_slime_spawn_egg", "christmas_bee_spawn_egg",
     "christmas_creeper_spawn_egg", "christmas_shulker_spawn_egg",
-)MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
+)
+MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
 MENU_GUI_TITLE_PREFIX = MENU_GUI_PREFIX + "title/"
 MENU_GUI_WIDGET_PREFIX = MENU_GUI_PREFIX + "sprites/widget/"
 MENU_GUI_HUD_PREFIX = MENU_GUI_PREFIX + "sprites/hud/"

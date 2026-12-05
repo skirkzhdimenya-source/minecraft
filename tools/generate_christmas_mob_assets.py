@@ -31,6 +31,10 @@ CEM_PART_REMAPS = {
         "leg1": "right_hind_leg", "leg2": "left_hind_leg",
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
+    "pig.jem": {
+        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
+        "leg3": "right_front_leg", "leg4": "left_front_leg",
+    },
 }
 
 
@@ -62,7 +66,7 @@ def write_resource(output, relative, data):
     target.write_bytes(data)
 
 
-def generate(pack_path, output):
+def generate(pack_path, fresh_pack_path, output):
     with zipfile.ZipFile(pack_path) as pack:
         names = set(pack.namelist())
         for source_path, target_path in BASE.items():
@@ -104,6 +108,42 @@ def generate(pack_path, output):
         props = pack.read("assets/minecraft/optifine/random/entity/creeper/creeper.properties").decode("utf-8").strip()
         require(props == "textures.1=2", "Creeper source texture rule changed; review base texture")
 
+    with zipfile.ZipFile(fresh_pack_path) as fresh_pack:
+        fresh_names = set(fresh_pack.namelist())
+        fresh_base = "assets/minecraft/optifine/cem/"
+        required_fresh_files = ("pig.jem", "pig_animations.jpm", "pig.properties")
+        for filename in required_fresh_files:
+            source_path = fresh_base + filename
+            require(source_path in fresh_names, f"Fresh Animations is missing required pig asset: {source_path}")
+
+        pig_document = json.loads(fresh_pack.read(fresh_base + "pig.jem").decode("utf-8"))
+        require(pig_document.get("textureSize") == [64, 64],
+                "Fresh Animations adult pig model changed its expected 64x64 source atlas")
+        require(pig_document.get("models"), "Fresh Animations pig model has no model parts")
+        pig_document["textureSize"] = [64, 32]
+        remaps = CEM_PART_REMAPS["pig.jem"]
+        remapped_count = 0
+        for part in pig_document["models"]:
+            old_name = part.get("part") if isinstance(part, dict) else None
+            if old_name in remaps:
+                part["part"] = remaps[old_name]
+                remapped_count += 1
+        require(remapped_count == 4,
+                f"Expected to remap the four Fresh Animations pig legs, got {remapped_count}")
+        write_resource(
+            output,
+            "optifine/cem/pig.jem",
+            (json.dumps(pig_document, indent=2, ensure_ascii=False) + "\\n").encode("utf-8"),
+        )
+        write_resource(
+            output, "optifine/cem/pig_animations.jpm",
+            fresh_pack.read(fresh_base + "pig_animations.jpm"),
+        )
+        write_resource(
+            output, "optifine/cem/pig.properties",
+            fresh_pack.read(fresh_base + "pig.properties"),
+        )
+
     for egg_id in EGGS:
         path = output / "assets" / MOD_ID / "items" / f"{egg_id}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -128,6 +168,7 @@ def generate(pack_path, output):
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
     print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
+    print("Fresh Animations adult pig CEM/JPM/properties installed under christmas_leaves with a 64x32 UV atlas")
     print("Only the slime spawn egg uses the exact custom item texture supplied by the source pack")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 
@@ -135,9 +176,10 @@ def generate(pack_path, output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pack", required=True, type=Path)
+    parser.add_argument("--fresh-pack", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    generate(args.pack, args.output)
+    generate(args.pack, args.fresh_pack, args.output)
 
 
 if __name__ == "__main__":

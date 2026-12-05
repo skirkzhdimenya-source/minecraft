@@ -796,7 +796,7 @@ def validate(args):
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
             and "updateSupportNeighbors(level, pos, state)" in garland_block_source
-            and "refreshGarlandNeighborsAround(level, pos, state)" in garland_block_source
+            and "refreshGarlandNeighborsAround(level, pos)" in garland_block_source
             and "for (Direction mountFacing : getMountFacings(state))" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,

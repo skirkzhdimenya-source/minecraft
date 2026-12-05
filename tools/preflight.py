@@ -713,7 +713,8 @@ def validate(args):
             and "if (connectedCorners == 4)" in endpoint_java_source
             and endpoint_java_source.index("if (connectedCorners == 4)") < endpoint_java_source.index("hasTwoVodnoiForStairsConnections(level, pos, stairsUpCounterClockwise, true)")
             and "new int[]{-1, 1}" in endpoint_java_source
-            and "hasDiagonalEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
+            and "hasDiagonalEndpointConnection(level, pos, candidate, facing, side," in endpoint_java_source
+            and "verticalOffset, false, -1)) connected++;" in endpoint_java_source
             and "private boolean hasDiagonalEndpointConnection(" in endpoint_java_source
             and "hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, side," in endpoint_java_source
             and "private boolean hasParallelDiagonalEndpointConnection(" in endpoint_java_source

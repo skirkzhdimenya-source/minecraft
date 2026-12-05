@@ -7,8 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.animal.Bee;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.Creeper;
@@ -28,20 +28,20 @@ public final class ModChristmasMobs {
     public static EntityType<Shulker> SHULKER;
 
     public static void initialize() {
-        WITCH = register("christmas_witch", "witch", Witch::new, Witch.createAttributes());
-        IRON_GOLEM = register("christmas_iron_golem", "iron_golem", IronGolem::new, IronGolem.createAttributes());
-        PIG = register("christmas_pig", "pig", Pig::new, Pig.createAttributes());
-        ENDERMAN = register("christmas_enderman", "enderman", Enderman::new, Enderman.createAttributes());
-        SLIME = register("christmas_slime", "slime", Slime::new, Slime.createAttributes());
-        BEE = register("christmas_bee", "bee", Bee::new, Bee.createAttributes());
-        CREEPER = register("christmas_creeper", "creeper", Creeper::new, Creeper.createAttributes());
-        SHULKER = register("christmas_shulker", "shulker", Shulker::new, Shulker.createAttributes());
+        WITCH = register("christmas_witch", "witch", Witch::new);
+        IRON_GOLEM = register("christmas_iron_golem", "iron_golem", IronGolem::new);
+        PIG = register("christmas_pig", "pig", Pig::new);
+        ENDERMAN = register("christmas_enderman", "enderman", Enderman::new);
+        SLIME = register("christmas_slime", "slime", Slime::new);
+        BEE = register("christmas_bee", "bee", Bee::new);
+        CREEPER = register("christmas_creeper", "creeper", Creeper::new);
+        SHULKER = register("christmas_shulker", "shulker", Shulker::new);
     }
 
     private static <T extends Mob> EntityType<T> register(
-        String id, String vanillaId, EntityType.EntityFactory<T> factory, AttributeSupplier.Builder attributes
+        String id, String vanillaId, EntityType.EntityFactory<T> factory
     ) {
-        EntityType<?> vanilla = BuiltInRegistries.ENTITY_TYPE.getValue(
+        EntityType<? extends T> vanilla = (EntityType<? extends T>) BuiltInRegistries.ENTITY_TYPE.getValue(
             Identifier.fromNamespaceAndPath("minecraft", vanillaId)
         );
         if (vanilla == null) throw new IllegalStateException("Missing vanilla entity type: " + vanillaId);
@@ -53,7 +53,7 @@ public final class ModChristmasMobs {
             .clientTrackingRange(10)
             .build(key);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
-        FabricDefaultAttributeRegistry.register(type, attributes);
+        FabricDefaultAttributeRegistry.register(type, DefaultAttributes.getSupplier(vanilla));
         return type;
     }
 

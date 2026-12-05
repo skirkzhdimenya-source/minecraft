@@ -9,7 +9,10 @@ import subprocess
 import threading
 import time
 import zipfile
+from io import BytesIO
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD_ID = "christmas_leaves"
@@ -112,6 +115,13 @@ def normalize_cem_document(document, filename):
             part["part"] = remaps[old_name]
             changed += 1
     return normalized, changed
+
+
+def validate_pig_texture(data, label):
+    with Image.open(BytesIO(data)) as image:
+        require(image.size == (64, 64), f"{label} must use a 64x64 texture for the 26.3 pig model")
+        require(image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
+                f"{label} lower 32 pixels must stay transparent so the legacy 64x32 UV layout is preserved")
 
 
 def expected_spawn_egg_model(egg_id):
@@ -394,9 +404,23 @@ def validate(args):
         for source_path, relative_path in mob_base_textures.items():
             require(source_path in source_pack_paths, f"Source pack is missing mob texture: {source_path}")
             generated_path = assets / MOD_ID / relative_path
-            require(generated_path.is_file()
-                    and generated_path.read_bytes() == source_pack.read(source_path),
-                    f"Generated mob texture differs from the exact source-pack image: {relative_path}")
+            require(generated_path.is_file(), f"Generated mob texture is missing: {relative_path}")
+            source_bytes = source_pack.read(source_path)
+            generated_bytes = generated_path.read_bytes()
+            if relative_path == "textures/entity/pig/pig.png":
+                with Image.open(BytesIO(source_bytes)) as source_image:
+                    source_image = source_image.convert("RGBA")
+                    require(source_image.size == (64, 32),
+                            f"Source-pack pig texture must be 64x32 before normalization, got {source_image.size}")
+                    with Image.open(BytesIO(generated_bytes)) as generated_image:
+                        generated_image = generated_image.convert("RGBA")
+                        require(generated_image.size == (64, 64)
+                                and generated_image.crop((0, 0, 64, 32)).tobytes() == source_image.tobytes()
+                                and generated_image.crop((0, 32, 64, 64)).getchannel("A").getbbox() is None,
+                                "Generated pig texture must preserve all source pixels in the top half and add transparent pixels below")
+            else:
+                require(generated_bytes == source_bytes,
+                        f"Generated mob texture differs from the exact source-pack image: {relative_path}")
 
         for mob_id, expected_count in (("bee", 4), ("shulker", 17)):
             source_prefix = f"assets/minecraft/textures/entity/{mob_id}/"
@@ -466,15 +490,20 @@ def validate(args):
         pig_accessor_source = (java / "mixin/PigRendererAccessor.java").read_text(encoding="utf-8")
         mixin_config_source = json_file(resources / "christmas-collection.mixins.json")
         require(all(f'ModelLayerLocation(ChristmasLeaves.id("pig"), "{layer}")' in mob_renderers_source
-                    for layer in ("main", "baby", "cold"))
+                    for layer in ("main", "baby"))
                 and "ChristmasPigRenderer" in mob_renderers_source
                 and "PigVariant.ModelType.NORMAL" in mob_renderers_source
                 and "PigVariant.ModelType.COLD" in mob_renderers_source
+                and "PigModel.BABY_TRANSFORMER" in mob_renderers_source
+                and "new PigModel(c.bakeLayer(PIG_LAYER))" in mob_renderers_source
+                and "new PigModel(c.bakeLayer(PIG_BABY_LAYER))" in mob_renderers_source
+                and "ColdPigModel" not in mob_renderers_source
+                and "BabyPigModel" not in mob_renderers_source
                 and "christmas$setModels" in mob_renderers_source
                 and '@Accessor("models")' in pig_accessor_source
                 and "@Mutable" in pig_accessor_source
                 and "PigRendererAccessor" in mixin_config_source.get("client", []),
-                "Christmas pig renderer must use isolated normal/cold/baby model layers through its model-map accessor")
+                "Christmas pig renderer must use the 64x64-compatible classic pig UV model for both variants and its baby transform")
 
         source_menu_paths = menu_gui_resources(source_pack.namelist())
         require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_paths),

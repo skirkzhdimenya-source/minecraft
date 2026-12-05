@@ -31,10 +31,6 @@ CEM_PART_REMAPS = {
         "leg1": "right_hind_leg", "leg2": "left_hind_leg",
         "leg3": "right_front_leg", "leg4": "left_front_leg",
     },
-    "pig.jem": {
-        "leg1": "right_hind_leg", "leg2": "left_hind_leg",
-        "leg3": "right_front_leg", "leg4": "left_front_leg",
-    },
 }
 
 
@@ -121,15 +117,9 @@ def generate(pack_path, fresh_pack_path, output):
                 "Fresh Animations adult pig model changed its expected 64x64 source atlas")
         require(pig_document.get("models"), "Fresh Animations pig model has no model parts")
         pig_document["textureSize"] = [64, 32]
-        remaps = CEM_PART_REMAPS["pig.jem"]
-        remapped_count = 0
-        for part in pig_document["models"]:
-            old_name = part.get("part") if isinstance(part, dict) else None
-            if old_name in remaps:
-                part["part"] = remaps[old_name]
-                remapped_count += 1
-        require(remapped_count == 4,
-                f"Expected to remap the four Fresh Animations pig legs, got {remapped_count}")
+        pig_parts = {part.get("part") for part in pig_document["models"] if isinstance(part, dict)}
+        require({"head", "root", "body", "leg1", "leg2", "leg3", "leg4"}.issubset(pig_parts),
+                "Fresh Animations pig CEM no longer has the expected vanilla OptiFine part identifiers")
         write_resource(
             output,
             "optifine/cem/pig.jem",
@@ -168,7 +158,7 @@ def generate(pack_path, fresh_pack_path, output):
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
     print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
-    print("Fresh Animations adult pig CEM/JPM/properties installed under christmas_leaves with a 64x32 UV atlas")
+    print("Fresh Animations adult pig CEM/JPM/properties installed under christmas_leaves with vanilla OptiFine part identifiers and a 64x32 UV atlas")
     print("Only the slime spawn egg uses the exact custom item texture supplied by the source pack")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 

@@ -505,6 +505,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                                                            Direction mountFacing, Direction side,
                                                            int verticalOffset, boolean enforceCanonicalOwner,
                                                            int ownProfileIndex) {
+        if (verticalOffset == 0) return false;
         BlockPos neighborPos = pos.relative(side).above(verticalOffset);
         BlockState neighborState = level.getBlockState(neighborPos);
         if (!isTwoVodnoiMode(state) && !isTwoVodnoiMode(neighborState)) return false;

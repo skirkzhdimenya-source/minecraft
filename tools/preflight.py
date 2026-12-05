@@ -623,6 +623,7 @@ def validate(args):
             and "hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
             and "hasParallelDiagonalEndpointConnection(level, pos, candidate, facing, side," in endpoint_java_source
             and "private boolean hasParallelDiagonalEndpointConnection(" in endpoint_java_source
+            and "if (verticalOffset == 0) return false;" in endpoint_java_source
             and "BlockPos neighborPos = pos.relative(side).above(verticalOffset);" in endpoint_java_source
             and "Direction neighborFacing = getMatchingFacing(neighborState, mountFacing);" in endpoint_java_source
             and "boolean neighborStart = isStartEndpoint(neighborFacing, side.getOpposite());" in endpoint_java_source

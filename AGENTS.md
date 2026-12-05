@@ -104,3 +104,10 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 ### 2026-12-05 garland update-order correction
 - The 2.0.35 endpoint comparison read the neighbor's persisted derived flags (`DIAGONAL_PAIR`, `STAIR_SIDE`, etc.) while another garland could still hold an older blockstate. Because neighbor refresh is a single pass, endpoint selection could vary with notification/placement order and leave one side stale.
 - Prevention: derive a neighbor's structural state from its current support, facing and mode immediately before calculating its endpoint profile. Do not let endpoint matching depend on another block's cached derived flags. Also recalculate the newly placed block itself in `setPlacedBy()`, because `getStateForPlacement()` runs before it is present in the world. Keep the final one-corner canonical-owner rule unchanged.
+
+
+### 2026-12-05 garland refresh propagation correction
+- A one-ring neighbor refresh is insufficient when placing a third garland changes an existing neighbor's automatic endpoint model (`DIAGONAL_PAIR`/`STAIR_SIDE`). That neighbor can change its endpoint height and invalidate a farther join, while the farther garland retains a stale corner flag.
+- Prevention: when a garland's derived state changes during neighbor refresh, enqueue the garlands around its own support positions and continue until no further derived states change. Recompute the newly placed block itself before starting this propagation. Preserve one canonical corner owner per physical joint.
+
+- Any change to a garland's `MODE` through manual right-click cycling must also recompute that block's derived state and propagate the refresh to nearby dependent garlands; changing the selected model changes endpoint geometry even when support and facing remain the same.

@@ -1,5 +1,9 @@
 package com.den919191.christmasleaves;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -149,7 +153,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             placedState = updated;
         }
         updateSupportNeighbors(level, pos, placedState);
-        refreshGarlandNeighborsAroundSupports(level, pos, placedState);
+        refreshGarlandNeighborsAround(level, pos);
     }
 
     @Override
@@ -160,7 +164,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (!current.is(this)) return;
         BlockState updated = updateDerivedState(level, pos, current);
         if (!updated.equals(current)) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
-        refreshGarlandNeighborsAroundSupports(level, pos, updated);
+        refreshGarlandNeighborsAround(level, pos);
     }
 
     @Override
@@ -178,7 +182,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                                                boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         updateSupportNeighbors(level, pos, state);
-        refreshGarlandNeighborsAroundSupports(level, pos, state);
+        refreshGarlandNeighborsAround(level, pos);
     }
 
     @Override
@@ -222,6 +226,12 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         };
         if (!level.isClientSide()) {
             level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);
+            BlockState current = level.getBlockState(pos);
+            if (current.is(this)) {
+                BlockState updated = updateDerivedState(level, pos, current);
+                if (!updated.equals(current)) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+                refreshGarlandNeighborsAround(level, pos);
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -248,19 +258,32 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         return applyStairVariant(level, pos, updated);
     }
 
-    private void refreshGarlandNeighborsAroundSupports(Level level, BlockPos pos, BlockState state) {
-        for (Direction mountFacing : getMountFacings(state)) {
-            BlockPos supportPos = getSupportPos(pos, mountFacing);
-            for (Direction side : HORIZONTAL_DIRECTIONS) {
-                for (int vertical : new int[]{-1, 0, 1}) {
-                    BlockPos neighborPos = supportPos.relative(side).above(vertical);
-                    if (neighborPos.equals(pos)) continue;
-                    BlockState neighbor = level.getBlockState(neighborPos);
-                    if (!neighbor.is(this)) continue;
-                    BlockState updated = updateDerivedState(level, neighborPos, neighbor);
-                    if (!updated.equals(neighbor)) {
-                        level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
-                    }
+    private void refreshGarlandNeighborsAround(Level level, BlockPos pos) {
+        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+        Set<BlockPos> queued = new HashSet<>();
+        enqueueNearbyGarlands(pos, pending, queued);
+
+        while (!pending.isEmpty()) {
+            BlockPos neighborPos = pending.removeFirst();
+            queued.remove(neighborPos);
+            BlockState neighbor = level.getBlockState(neighborPos);
+            if (!neighbor.is(this)) continue;
+
+            BlockState updated = updateDerivedState(level, neighborPos, neighbor);
+            if (!updated.equals(neighbor)) {
+                level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+                enqueueNearbyGarlands(neighborPos, pending, queued);
+            }
+        }
+    }
+
+    private void enqueueNearbyGarlands(BlockPos pos, ArrayDeque<BlockPos> pending, Set<BlockPos> queued) {
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x == 0 && y == 0 && z == 0) continue;
+                    BlockPos candidatePos = pos.offset(x, y, z);
+                    if (queued.add(candidatePos)) pending.addLast(candidatePos);
                 }
             }
         }

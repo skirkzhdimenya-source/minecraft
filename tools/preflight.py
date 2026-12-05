@@ -533,8 +533,29 @@ def validate(args):
     require("BlockState placedState = level.getBlockState(pos);" in placement_method
             and "BlockState updated = updateDerivedState(level, pos, placedState);" in placement_method
             and placement_method.index("updateDerivedState(level, pos, placedState)")
-                < placement_method.index("refreshGarlandNeighborsAroundSupports(level, pos, placedState)"),
+                < placement_method.index("refreshGarlandNeighborsAround(level, pos)"),
             "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
+    require("ArrayDeque<BlockPos> pending = new ArrayDeque<>();" in endpoint_java_source
+            and "Set<BlockPos> queued = new HashSet<>();" in endpoint_java_source
+            and "private void enqueueNearbyGarlands(" in endpoint_java_source
+            and "for (int x = -1; x <= 1; x++)" in endpoint_java_source
+            and "for (int y = -1; y <= 1; y++)" in endpoint_java_source
+            and "for (int z = -1; z <= 1; z++)" in endpoint_java_source
+            and "BlockPos candidatePos = pos.offset(x, y, z);" in endpoint_java_source
+            and "while (!pending.isEmpty())" in endpoint_java_source
+            and "queued.remove(neighborPos);" in endpoint_java_source
+            and "enqueueNearbyGarlands(neighborPos, pending, queued);" in endpoint_java_source,
+            "A changed garland must refresh every nearby dependent, including diagonal-pair and corner matches, then propagate until the affected cluster stabilizes")
+    mode_method_start = endpoint_java_source.index("protected InteractionResult useWithoutItem(")
+    mode_method_end = endpoint_java_source.index("@Override", mode_method_start)
+    mode_method = endpoint_java_source[mode_method_start:mode_method_end]
+    require("level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);" in mode_method
+            and "BlockState current = level.getBlockState(pos);" in mode_method
+            and "BlockState updated = updateDerivedState(level, pos, current);" in mode_method
+            and mode_method.index("level.setBlock(pos, state.setValue(MODE, nextMode), Block.UPDATE_ALL);")
+                < mode_method.index("BlockState updated = updateDerivedState(level, pos, current);")
+            and "refreshGarlandNeighborsAround(level, pos);" in mode_method,
+            "Manual model cycling must store the new mode before recomputing the placed block and propagating updated endpoint profiles to nearby joins")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
@@ -690,7 +711,7 @@ def validate(args):
             and "useWithoutItem(" in garland_block_source
             and "getDiagonalPair(" in garland_block_source
             and "getSlabPairVariant(" in garland_block_source
-            and "refreshGarlandNeighborsAroundSupports(" in garland_block_source
+            and "refreshGarlandNeighborsAround(" in garland_block_source
             and "MODE_STYPENKA2_REVERSED" in garland_block_source
             and "MODE_OFFSET_8" in garland_block_source
             and "MODE_OFFSET_13" in garland_block_source
@@ -775,7 +796,7 @@ def validate(args):
             and "neighborChanged(" in garland_block_source
             and "affectNeighborsAfterRemoval(" in garland_block_source
             and "updateSupportNeighbors(level, pos, state)" in garland_block_source
-            and "refreshGarlandNeighborsAroundSupports(level, pos, state)" in garland_block_source
+            and "refreshGarlandNeighborsAround(level, pos)" in garland_block_source
             and "for (Direction mountFacing : getMountFacings(state))" in garland_block_source
             and "canSurvive(" not in garland_block_source
             and "return Blocks.AIR.defaultBlockState()" not in garland_block_source,
@@ -1349,8 +1370,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.36.jar",
-                "Built JAR does not use the christmas-collection 2.0.36 release artifact name")
+        require(jar.name == "christmas-collection-2.0.37.jar",
+                "Built JAR does not use the christmas-collection 2.0.37 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

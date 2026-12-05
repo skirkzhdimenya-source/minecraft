@@ -18,5 +18,8 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "compatibilityLevel": "JAVA_25"
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SplashManagerMixin"
+  ]
 }

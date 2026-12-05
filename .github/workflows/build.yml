@@ -165,7 +165,7 @@ jobs:
         run: python3 tools/generate_special_entity_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 
       - name: Generate independent Christmas mob copies and EMF/ETF assets
-        run: python3 tools/generate_christmas_mob_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
+        run: python3 tools/generate_christmas_mob_assets.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --fresh-pack FreshAnimations_v1.11.2_26.1+.zip --output src/generated/resources
 
       - name: Install PNG crop dependency for the garland particle sprites
         run: python3 -m pip install Pillow

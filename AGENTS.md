@@ -83,6 +83,9 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - Only the four mob CEM files in ChristmasPack (bee, creeper, iron_golem, shulker) may be copied as mob models. Exclude `head_creeper.jem` and `shulker_box.jem`; keep deferred `emissive.properties` untouched.
 - Keep vanilla and Christmas copies independent: custom renderers/mixins must fall back to vanilla behavior for original blocks/items.
 - Preserve existing recipe distinctions. In particular, keep the 144 explicit one-to-one transmutation recipes, the 24 flower recipes, and the snowball ingredient on forward conversions that would otherwise collide with vanilla single-item recipes.
+
+### Pig model UV compatibility (2026-12-05)
+- The committed ChristmasPack pig texture is 64x32. Minecraft 26.3 `PigModel.createBodyLayer()` declares a 64x64 atlas because `ColdPigModel` adds extra body geometry using the lower half. Keep the source pig PNG byte-identical and create a Christmas pig model layer from `PigModel.createBasePigModel(...)` with atlas size 64x32. Apply `PigModel.BABY_TRANSFORMER` for the baby layer, and map both `PigVariant.ModelType.NORMAL` and `COLD` to this model. Do not use `ColdPigModel` or `BabyPigModel` with this legacy texture.
 - A successful compile, resource preflight, or dedicated-server smoke test does not prove client rendering. Clearly separate automated checks from in-game visual/interaction tests.
 
 ### Dual-mount garland note (2026-12-04)

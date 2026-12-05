@@ -300,6 +300,12 @@ def validate(args):
             and "@Redirect" not in village_golem_source,
             "Winter village golems must replace only the EntityType argument of Villager.spawnGolemIfNeeded SpawnUtil.trySpawnMob")
     mob_items_source = (java / "ChristmasMobSpawnEggs.java").read_text(encoding="utf-8")
+    mod_items_source = (java / "ModItems.java").read_text(encoding="utf-8")
+    require("slime_spawn_egg" in java_array(mod_items_source, "CLONED_ITEMS")
+            and '"slime_spawn_egg".equals(vanillaId)' in mod_items_source
+            and "properties.spawnEgg(ModChristmasMobs.SLIME)" in mod_items_source
+            and 'ModItems.addCustomItem("christmas_slime_spawn_egg"' not in mob_items_source,
+            "Christmas slime spawn egg must reuse the single item registered by ModItems without a duplicate creative-tab alias")
     for mob_id in mob_names:
         require(f'"christmas_{mob_id}"' in mob_source, f"Missing Christmas mob registration: {mob_id}")
         egg_id = f"christmas_{mob_id}_spawn_egg"
@@ -1955,8 +1961,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.45.jar",
-                "Built JAR does not use the christmas-collection 2.0.45 release artifact name")
+        require(jar.name == "christmas-collection-2.0.46.jar",
+                "Built JAR does not use the christmas-collection 2.0.46 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

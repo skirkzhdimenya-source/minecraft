@@ -153,3 +153,7 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 ### 2026-12-05 village golem Mixin target correction
 - In Minecraft 26.3, `Villager.spawnGolemIfNeeded` delegates the spawn attempt to `SpawnUtil.trySpawnMob(EntityType, EntitySpawnReason, ServerLevel, BlockPos, int, int, int, SpawnUtil.Strategy, boolean)`. Replace only argument 0 (`EntityType`) with `@ModifyArg`; preserve all remaining vanilla arguments and the full vanilla spawning algorithm.
 - Do not redirect `EntityType.create(Level, EntitySpawnReason)` inside `spawnGolemIfNeeded`; that invocation is not present in the 26.3 method and causes a critical Mixin failure during server startup. Require a dedicated-server smoke test after changing this target.
+
+
+### 2026-12-05 duplicate creative-tab item correction
+- The existing cloned `slime_spawn_egg` is registered by `ModItems` as `christmas_slime_spawn_egg`, with its spawn-egg type set to `ModChristmasMobs.SLIME`, and is already inserted into `ModItems.ITEMS`. Do not add that same Item object to `ITEMS` again under a `christmas_slime_spawn_egg` alias from `ChristmasMobSpawnEggs`: `ModCreativeTab` iterates map values and Minecraft throws when the same ItemStack is accepted twice. Keep one map entry per registered item and retain the specific Preflight regression assertion.

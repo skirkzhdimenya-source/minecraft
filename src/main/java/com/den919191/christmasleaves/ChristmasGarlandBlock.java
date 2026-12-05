@@ -423,7 +423,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     private boolean hasOuterCorner(LevelReader level, BlockPos pos, BlockState state,
                                    Direction mountFacing, Direction cornerDirection) {
         for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
-            if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection, verticalOffset, true, -1)) {
+            if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection,
+                    verticalOffset, true, -1)
+                || hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection,
+                    verticalOffset, true, -1)) {
                 return true;
             }
         }
@@ -436,7 +439,11 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         int connected = 0;
         for (Direction side : sides) {
             for (int verticalOffset : new int[]{-1, 1}) {
-                if (hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)) connected++;
+                if (hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)
+                    || hasParallelDiagonalEndpointConnection(level, pos, candidate, facing, side,
+                        verticalOffset, false, -1)) {
+                    connected++;
+                }
             }
         }
         return connected;
@@ -446,7 +453,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                                           Direction mountFacing, Direction cornerDirection, int profileIndex) {
         for (int verticalOffset = -1; verticalOffset <= 1; verticalOffset++) {
             if (hasEndpointConnection(level, pos, state, mountFacing, cornerDirection,
-                verticalOffset, true, profileIndex)) return true;
+                    verticalOffset, true, profileIndex)
+                || hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection,
+                    verticalOffset, true, profileIndex)) return true;
         }
         return false;
     }
@@ -490,6 +499,53 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
             }
         }
         return false;
+    }
+
+    private boolean hasParallelDiagonalEndpointConnection(LevelReader level, BlockPos pos, BlockState state,
+                                                           Direction mountFacing, Direction side,
+                                                           int verticalOffset, boolean enforceCanonicalOwner,
+                                                           int ownProfileIndex) {
+        BlockPos neighborPos = pos.relative(side).above(verticalOffset);
+        BlockState neighborState = level.getBlockState(neighborPos);
+        if (!isTwoVodnoiMode(state) && !isTwoVodnoiMode(neighborState)) return false;
+
+        Direction neighborFacing = getMatchingFacing(neighborState, mountFacing);
+        if (neighborFacing == null) return false;
+
+        boolean ownStart = isStartEndpoint(mountFacing, side);
+        boolean neighborStart = isStartEndpoint(neighborFacing, side.getOpposite());
+        BlockState neighborProfile = updateStructuralState(level, neighborPos, neighborState);
+        EndpointYBounds[] ownProfiles = getEndpointYProfiles(state, ownStart);
+        EndpointYBounds[] neighborProfiles = getEndpointYProfiles(neighborProfile, neighborStart);
+        double ownBaseY = pos.getY() * MODEL_PIXELS_PER_BLOCK;
+        double neighborBaseY = neighborPos.getY() * MODEL_PIXELS_PER_BLOCK;
+        for (int profileIndex = 0; profileIndex < ownProfiles.length; profileIndex++) {
+            if (ownProfileIndex >= 0 && profileIndex != ownProfileIndex) continue;
+            EndpointYBounds ownBounds = ownProfiles[profileIndex];
+            double ownBottom = ownBaseY + ownBounds.minY();
+            double ownTop = ownBaseY + ownBounds.maxY();
+            for (EndpointYBounds neighborBounds : neighborProfiles) {
+                double neighborBottom = neighborBaseY + neighborBounds.minY();
+                double neighborTop = neighborBaseY + neighborBounds.maxY();
+                if (enforceCanonicalOwner) {
+                    if (ownTop > neighborTop + CORNER_HEIGHT_EPSILON) continue;
+                    if (neighborBottom > ownTop + CORNER_HEIGHT_EPSILON) continue;
+                    if (Math.abs(ownTop - neighborTop) <= CORNER_HEIGHT_EPSILON
+                        && !isCanonicalCornerOwner(pos, neighborPos)) continue;
+                } else {
+                    if (ownTop < neighborBottom - CORNER_HEIGHT_EPSILON) continue;
+                    if (neighborTop < ownBottom - CORNER_HEIGHT_EPSILON) continue;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTwoVodnoiMode(BlockState state) {
+        if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
+        int mode = state.getValue(MODE);
+        return mode == MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL;
     }
 
     private static EndpointYBounds[] getEndpointYProfiles(BlockState state, boolean atStart) {

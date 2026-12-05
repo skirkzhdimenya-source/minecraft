@@ -566,6 +566,46 @@ def validate(args):
         actual = (endpoint_y_bounds(project, "start"), endpoint_y_bounds(project, "end"))
         require(actual == endpoint_profiles[name],
                 f"{name} endpoint heights changed: expected {endpoint_profiles[name]}, found {actual}")
+    # Regression layout supplied by the user: four same-facing diagonal neighbors around the center.
+    center_pos = (-1392, 64, 1081)
+    same_facing_diagonal_neighbors = (
+        ((-1391, 63, 1081), "east", -1, (5, 7), 0),
+        ((-1393, 63, 1081), "west", -1, (6, 8), 1),
+        ((-1393, 65, 1081), "west", 1, (7,), 0),
+        ((-1391, 65, 1081), "east", 1, (8,), 1),
+    )
+    mode_endpoint_bounds = {
+        5: endpoint_profiles["stair"],
+        6: tuple(reversed(endpoint_profiles["stair"])),
+        7: endpoint_profiles["stypenka2"],
+        8: tuple(reversed(endpoint_profiles["stypenka2"])),
+    }
+    def intervals_overlap_at_world_height(first, first_y, second, second_y):
+        first_bottom, first_top = first[0] + first_y * 16.0, first[1] + first_y * 16.0
+        second_bottom, second_top = second[0] + second_y * 16.0, second[1] + second_y * 16.0
+        return first_bottom <= second_top and second_bottom <= first_top
+
+    for east_lower_mode in (5, 7):
+        for west_lower_mode in (6, 8):
+            selected_modes = (east_lower_mode, west_lower_mode, 7, 8)
+            for (neighbor_pos, side, vertical_offset, allowed_modes, own_profile_index), mode in zip(
+                same_facing_diagonal_neighbors, selected_modes
+            ):
+                require(mode in allowed_modes,
+                        f"Unexpected mode {mode} for same-facing 2vodnoi diagonal at {neighbor_pos}")
+                expected_x = center_pos[0] + (1 if side == "east" else -1)
+                expected_y = center_pos[1] + vertical_offset
+                require(neighbor_pos == (expected_x, expected_y, center_pos[2]),
+                        f"2vodnoi diagonal regression position changed: {neighbor_pos}")
+                own_start = side == "west"
+                neighbor_start = side == "east"
+                own_profiles = two_vodnoi_profiles[0 if own_start else 1]
+                neighbor_profile = mode_endpoint_bounds[mode][0 if neighbor_start else 1]
+                require(intervals_overlap_at_world_height(
+                            own_profiles[own_profile_index], center_pos[1],
+                            neighbor_profile, neighbor_pos[1]),
+                        f"2vodnoi same-facing diagonal endpoint does not meet for mode {mode} at {neighbor_pos}")
+
     endpoint_java_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     for bounds in ("new EndpointYBounds(4.25D, 16.0D)", "new EndpointYBounds(4.0D, 16.0D)",
                    "new EndpointYBounds(2.0D, 16.0D)", "new EndpointYBounds(0.25D, 8.0D)",
@@ -579,6 +619,12 @@ def validate(args):
             and "connectedCorners == 4 ? MODE_TWO_VODNOI_AUTO : MODE_AUTO" in endpoint_java_source
             and "new int[]{-1, 1}" in endpoint_java_source
             and "hasEndpointConnection(level, pos, candidate, facing, side, verticalOffset, false, -1)" in endpoint_java_source
+            and "hasParallelDiagonalEndpointConnection(level, pos, candidate, facing, side," in endpoint_java_source
+            and "private boolean hasParallelDiagonalEndpointConnection(" in endpoint_java_source
+            and "BlockPos neighborPos = pos.relative(side).above(verticalOffset);" in endpoint_java_source
+            and "Direction neighborFacing = getMatchingFacing(neighborState, mountFacing);" in endpoint_java_source
+            and "boolean neighborStart = isStartEndpoint(neighborFacing, side.getOpposite());" in endpoint_java_source
+            and "private static boolean isTwoVodnoiMode(BlockState state)" in endpoint_java_source
             and "getEndpointYProfiles(BlockState state, boolean atStart)" in endpoint_java_source
             and "MODE_TWO_VODNOI_AUTO || mode == MODE_TWO_VODNOI_MANUAL" in endpoint_java_source,
             "2vodnoi auto-selection must require all four live diagonal endpoint connections and expose both vertical profiles")
@@ -587,6 +633,7 @@ def validate(args):
             "2vodnoi must remain manually selectable and escapable through right-click cycling")
     require("isStartEndpoint(" in endpoint_java_source
             and "getEndpointYBounds(" in endpoint_java_source
+            and "hasParallelDiagonalEndpointConnection(level, pos, state, mountFacing, cornerDirection," in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
             and "facing, facing.getCounterClockWise())" in endpoint_java_source
             and "facing, facing.getClockWise())" in endpoint_java_source

@@ -49,7 +49,6 @@ public abstract class ChristmasNaturalSpawnerMixin {
             changed |= addIfMissing(builder, entries, "creeper");
             changed |= addIfMissing(builder, entries, "enderman");
             changed |= addIfMissing(builder, entries, "witch");
-            changed |= addIfMissing(builder, entries, "shulker");
         }
         if (winter && category == MobCategory.CREATURE) {
             changed |= addIfMissing(builder, entries, "pig");
@@ -82,7 +81,6 @@ public abstract class ChristmasNaturalSpawnerMixin {
             else if (isVanilla(baseType, "creeper")) christmasType = ModChristmasMobs.CREEPER;
             else if (isVanilla(baseType, "enderman")) christmasType = ModChristmasMobs.ENDERMAN;
             else if (isVanilla(baseType, "witch")) christmasType = ModChristmasMobs.WITCH;
-            else if (isVanilla(baseType, "shulker")) christmasType = ModChristmasMobs.SHULKER;
         } else if (ChristmasMobSpawns.isSwampBiome(level, pos) && isVanilla(baseType, "slime")) {
             christmasType = ModChristmasMobs.SLIME;
         }

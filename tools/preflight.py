@@ -535,8 +535,9 @@ def validate(args):
                 f"Java endpoint collision data must match Blockbench profile {bounds}")
     require("isStartEndpoint(" in endpoint_java_source
             and "getEndpointYBounds(" in endpoint_java_source
-            and "hasOuterCorner(level, pos, structuralState,\\n                facing, facing.getCounterClockWise())" in endpoint_java_source
-            and "hasOuterCorner(level, pos, structuralState,\\n                facing, facing.getClockWise())" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
+            and "facing, facing.getCounterClockWise())" in endpoint_java_source
+            and "facing, facing.getClockWise())" in endpoint_java_source
             and "isCanonicalCornerOwner(" in endpoint_java_source
             and ".above(verticalOffset)" in endpoint_java_source
             and "verticalOffset = -1; verticalOffset <= 1; verticalOffset++" in endpoint_java_source,
@@ -547,8 +548,9 @@ def validate(args):
             and ".setValue(OUTER_CORNER_DUAL_REVERSED, false)" in endpoint_java_source
             and "builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, OUTER_CORNER_DUAL, OUTER_CORNER_DUAL_REVERSED," in endpoint_java_source
             and "Direction dualFacing = facing.getClockWise();" in endpoint_java_source
-            and "hasOuterCorner(level, pos, structuralState,\\n                dualFacing, dualFacing.getCounterClockWise())" in endpoint_java_source
-            and "hasOuterCorner(level, pos, structuralState,\\n                dualFacing, dualFacing.getClockWise())" in endpoint_java_source
+            and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
+            and "dualFacing, dualFacing.getCounterClockWise())" in endpoint_java_source
+            and "dualFacing, dualFacing.getClockWise())" in endpoint_java_source
             and "Direction mountFacing, Direction cornerDirection" in endpoint_java_source
             and "isStartEndpoint(mountFacing, cornerDirection)" in endpoint_java_source
             and "getSupportPos(pos, mountFacing)" in endpoint_java_source

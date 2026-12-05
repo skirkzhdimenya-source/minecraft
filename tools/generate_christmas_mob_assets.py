@@ -2,7 +2,10 @@
 import argparse
 import json
 import zipfile
+from io import BytesIO
 from pathlib import Path
+
+from PIL import Image
 
 MOD_ID = "christmas_leaves"
 BASE = {
@@ -44,6 +47,20 @@ def validate_png(data, source_path):
             and data[12:16] == b"IHDR", f"Invalid mob texture PNG: {source_path}")
 
 
+def normalize_pig_texture(data, source_path):
+    with Image.open(BytesIO(data)) as source:
+        image = source.convert("RGBA")
+    if image.size == (64, 32):
+        expanded = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        expanded.paste(image, (0, 0))
+        output = BytesIO()
+        expanded.save(output, format="PNG", optimize=False)
+        return output.getvalue()
+    require(image.size == (64, 64),
+            f"Expected a 64x32 legacy or 64x64 pig texture, got {image.size}: {source_path}")
+    return data
+
+
 def normalize_cem(data, filename):
     document = json.loads(data.decode("utf-8"))
     remaps = CEM_PART_REMAPS.get(filename, {})
@@ -69,6 +86,8 @@ def generate(pack_path, output):
             require(source_path in names, f"Missing source mob texture: {source_path}")
             data = pack.read(source_path)
             validate_png(data, source_path)
+            if source_path.endswith("/pig/pig.png"):
+                data = normalize_pig_texture(data, source_path)
             write_resource(output, target_path, data)
         for prefix, destination in DIRECTORIES.items():
             files = sorted(n for n in names if n.startswith(prefix) and n.endswith(".png"))
@@ -128,6 +147,7 @@ def generate(pack_path, output):
     print(f"Generated mob resources: 6 individual base textures, 4 bee + 17 shulker textures, "
           f"{len(CEM)} CEM models, {random_count} ETF files and {len(EGGS)} spawn-egg item models")
     print("CEM OptiFine part names remapped only where Minecraft model-part names differ")
+    print("Pig texture normalized to 64x64 for the 26.3 pig-model UV layout; source pixels are preserved")
     print("Only the slime spawn egg uses the exact custom item texture supplied by the source pack")
     print("Creeper's pack rule selects texture index 2 unconditionally; that festive image is used as its default")
 

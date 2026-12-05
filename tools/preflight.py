@@ -20,6 +20,8 @@ CHEST_RAFT_TEXTURE = "bamboo"
 MENU_GUI_PREFIX = "assets/minecraft/textures/gui/"
 MENU_GUI_TITLE_PREFIX = MENU_GUI_PREFIX + "title/"
 MENU_GUI_WIDGET_PREFIX = MENU_GUI_PREFIX + "sprites/widget/"
+MENU_GUI_HUD_PREFIX = MENU_GUI_PREFIX + "sprites/hud/"
+MENU_GUI_SOCIAL_PREFIX = MENU_GUI_PREFIX + "sprites/social_interactions/"
 MENU_GUI_ROOT_RESOURCES = {
     MENU_GUI_PREFIX + "options_background.png",
     MENU_GUI_PREFIX + "light_dirt_background.png",
@@ -36,6 +38,30 @@ MENU_GUI_REQUIRED_RESOURCES = MENU_GUI_ROOT_RESOURCES | {
     MENU_GUI_WIDGET_PREFIX + "button_highlighted.png.mcmeta",
     MENU_GUI_WIDGET_PREFIX + "button_disabled.png.mcmeta",
 }
+PAINTINGS = {
+    "christmas_graham": {
+        "source": "assets/minecraft/textures/painting/graham.png",
+        "width": 1,
+        "height": 2,
+        "en": "Christmas Graham",
+        "ru": "Рождественский Грэм",
+    },
+    "christmas_skeleton": {
+        "source": "assets/minecraft/textures/painting/skeleton.png",
+        "width": 4,
+        "height": 3,
+        "en": "Christmas Skeleton",
+        "ru": "Рождественский скелет",
+    },
+    "christmas_wither": {
+        "source": "assets/minecraft/textures/painting/wither.png",
+        "width": 2,
+        "height": 2,
+        "en": "Christmas Wither",
+        "ru": "Рождественский иссушитель",
+    },
+}
+SPLASHES_SOURCE = "assets/minecraft/texts/splashes.txt"
 TRANSMUTE_BLOCK_ITEM_ID_OVERRIDES = {
     "cocoa": "cocoa_beans",
 }
@@ -72,9 +98,20 @@ def menu_gui_resources(names):
         name for name in names
         if (name in MENU_GUI_ROOT_RESOURCES
             or name.startswith(MENU_GUI_TITLE_PREFIX)
-            or name.startswith(MENU_GUI_WIDGET_PREFIX))
+            or name.startswith(MENU_GUI_WIDGET_PREFIX)
+            or name.startswith(MENU_GUI_HUD_PREFIX)
+            or name.startswith(MENU_GUI_SOCIAL_PREFIX))
         and not name.endswith("/")
     )
+
+
+def painting_variant_document(painting_id, spec):
+    return {
+        "asset_id": f"{MOD_ID}:{painting_id}",
+        "height": spec["height"],
+        "title": {"translate": f"painting.{MOD_ID}.{painting_id}.title"},
+        "width": spec["width"],
+    }
 
 
 def json_file(path):
@@ -231,15 +268,61 @@ def validate(args):
         source_menu_paths = menu_gui_resources(source_pack.namelist())
         require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_paths),
                 "Source resource pack is missing required main-menu GUI resources")
+        hud_paths = [path for path in source_menu_paths if path.startswith(MENU_GUI_HUD_PREFIX)]
+        social_paths = [path for path in source_menu_paths if path.startswith(MENU_GUI_SOCIAL_PREFIX)]
+        require(len(hud_paths) == 47 and len(social_paths) == 7,
+                f"Expected 47 HUD and 7 social GUI sprites, found {len(hud_paths)} and {len(social_paths)}")
         for source_path in source_menu_paths:
             generated_path = assets / source_path[len("assets/"):]
             require(generated_path.is_file(),
-                    f"Generated resources are missing main-menu GUI file: {source_path}")
+                    f"Generated resources are missing GUI file: {source_path}")
             require(generated_path.read_bytes() == source_pack.read(source_path),
-                    f"Generated main-menu GUI file differs from source pack: {source_path}")
-    require(not any("/sprites/hud/" in path or "/sprites/social_interactions/" in path
-                    for path in source_menu_paths),
-            "HUD or social-interaction GUI resources must not be copied as part of the menu theme")
+                    f"Generated GUI file differs from source pack: {source_path}")
+
+        for painting_id, spec in PAINTINGS.items():
+            image = source_pack.read(spec["source"])
+            expected_dimensions = (spec["width"] * 16, spec["height"] * 16)
+            require(len(image) >= 24 and image[:8] == bytes.fromhex("89504e470d0a1a0a")
+                    and image[12:16] == b"IHDR"
+                    and (int.from_bytes(image[16:20], "big"), int.from_bytes(image[20:24], "big")) == expected_dimensions,
+                    f"Source painting {painting_id} must be a valid {expected_dimensions[0]}x{expected_dimensions[1]} PNG")
+            generated_image = assets / MOD_ID / "textures/painting" / f"{painting_id}.png"
+            require(generated_image.is_file() and generated_image.read_bytes() == image,
+                    f"Generated painting texture differs from source pack: {painting_id}")
+            variant_path = data / MOD_ID / "painting_variant" / f"{painting_id}.json"
+            require(json_file(variant_path) == painting_variant_document(painting_id, spec),
+                    f"Incorrect painting variant definition: {painting_id}")
+
+        placeable_tag = json_file(data / "minecraft/tags/painting_variant/placeable.json")
+        placeable_values = {
+            entry if isinstance(entry, str) else entry.get("id")
+            for entry in placeable_tag.get("values", [])
+            if isinstance(entry, str) or (isinstance(entry, dict) and isinstance(entry.get("id"), str))
+        }
+        require(placeable_tag.get("replace") is False
+                and {f"{MOD_ID}:{painting_id}" for painting_id in PAINTINGS}.issubset(placeable_values),
+                "Christmas paintings must be added to minecraft:painting_variant/placeable without replacing vanilla entries")
+
+        source_splashes = source_pack.read(SPLASHES_SOURCE)
+        generated_splashes = assets / MOD_ID / "texts/splashes.txt"
+        require(generated_splashes.is_file() and generated_splashes.read_bytes() == source_splashes,
+                "Holiday splash texts differ from the committed resource-pack source")
+        splash_lines = [
+            line.strip() for line in source_splashes.decode("utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        require(len(splash_lines) == 54,
+                f"Expected 54 holiday splash texts, found {len(splash_lines)}")
+
+    mixin_config = json_file(resources / "christmas-collection.mixins.json")
+    require("SplashManagerMixin" in mixin_config.get("client", []),
+            "SplashManagerMixin must be registered as a client-only mixin")
+    splash_mixin_source = (java / "mixin/SplashManagerMixin.java").read_text(encoding="utf-8")
+    require("SplashManager.class" in splash_mixin_source
+            and 'method = "apply"' in splash_mixin_source
+            and "openAsReader" in splash_mixin_source
+            and ("Component.literal" in splash_mixin_source or "Component::literal" in splash_mixin_source),
+            "SplashManagerMixin must append custom lines after vanilla splash loading")
 
     snowman_blockstate_path = assets / MOD_ID / "blockstates/christmas_peony.json"
     snowman_blockstate = json_file(snowman_blockstate_path)
@@ -1493,6 +1576,15 @@ def check_jar(args):
             "com/den919191/christmasleaves/mixin/SpreadingSnowyBlockMixin.class",
             "com/den919191/christmasleaves/mixin/ShapelessRecipeMixin.class",
             "com/den919191/christmasleaves/mixin/TransmuteRecipeMixin.class",
+            "com/den919191/christmasleaves/mixin/SplashManagerMixin.class",
+            "data/christmas_leaves/painting_variant/christmas_graham.json",
+            "data/christmas_leaves/painting_variant/christmas_skeleton.json",
+            "data/christmas_leaves/painting_variant/christmas_wither.json",
+            "data/minecraft/tags/painting_variant/placeable.json",
+            "assets/christmas_leaves/texts/splashes.txt",
+            "assets/christmas_leaves/textures/painting/christmas_graham.png",
+            "assets/christmas_leaves/textures/painting/christmas_skeleton.png",
+            "assets/christmas_leaves/textures/painting/christmas_wither.png",
             "com/den919191/christmasleaves/ChristmasSnowmanBlock.class",
             "com/den919191/christmasleaves/ChristmasMugBlock.class",
             "com/den919191/christmasleaves/ChristmasMugItem.class",
@@ -1701,8 +1793,8 @@ def check_jar(args):
                     f"Built JAR lost vanilla item tag entries in {tag_path}")
             require(expected_values.issubset(actual_values),
                     f"Built JAR is missing Christmas dyeable items in {tag_path}")
-        require(jar.name == "christmas-collection-2.0.42.jar",
-                "Built JAR does not use the christmas-collection 2.0.42 release artifact name")
+        require(jar.name == "christmas-collection-2.0.43.jar",
+                "Built JAR does not use the christmas-collection 2.0.43 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -1728,12 +1820,37 @@ def check_jar(args):
                 for name in menu_gui_resources(source_pack.namelist())
             }
             require(MENU_GUI_REQUIRED_RESOURCES.issubset(source_menu_resources),
-                    "Source resource pack is missing required main-menu GUI resources")
+                    "Source resource pack is missing required GUI resources")
+            require(sum(path.startswith(MENU_GUI_HUD_PREFIX) for path in source_menu_resources) == 47
+                    and sum(path.startswith(MENU_GUI_SOCIAL_PREFIX) for path in source_menu_resources) == 7,
+                    "Source resource pack must contain all 47 HUD and 7 social GUI sprites")
             for source_path, source_bytes in source_menu_resources.items():
                 require(source_path in names,
-                        f"Built JAR is missing main-menu GUI resource: {source_path}")
+                        f"Built JAR is missing GUI resource: {source_path}")
                 require(archive.read(source_path) == source_bytes,
-                        f"Built JAR main-menu GUI resource differs from source pack: {source_path}")
+                        f"Built JAR GUI resource differs from source pack: {source_path}")
+            source_painting_resources = {
+                painting_id: source_pack.read(spec["source"])
+                for painting_id, spec in PAINTINGS.items()
+            }
+            source_splashes_bytes = source_pack.read(SPLASHES_SOURCE)
+        for painting_id, spec in PAINTINGS.items():
+            texture_path = f"assets/{MOD_ID}/textures/painting/{painting_id}.png"
+            require(archive.read(texture_path) == source_painting_resources[painting_id],
+                    f"Built JAR painting texture differs from the original pack: {painting_id}")
+            variant_path = f"data/{MOD_ID}/painting_variant/{painting_id}.json"
+            require(json.loads(archive.read(variant_path)) == painting_variant_document(painting_id, spec),
+                    f"Built JAR has an incorrect painting variant: {painting_id}")
+        packaged_painting_tag = json.loads(archive.read("data/minecraft/tags/painting_variant/placeable.json"))
+        packaged_painting_values = set(packaged_painting_tag.get("values", []))
+        require(packaged_painting_tag.get("replace") is False
+                and {f"{MOD_ID}:{painting_id}" for painting_id in PAINTINGS}.issubset(packaged_painting_values),
+                "Built JAR painting tag must add all three variants without replacing vanilla paintings")
+        require(archive.read(f"assets/{MOD_ID}/texts/splashes.txt") == source_splashes_bytes,
+                "Built JAR holiday splash texts differ from the source pack")
+        packaged_mixin_config = json.loads(archive.read("christmas-collection.mixins.json"))
+        require("SplashManagerMixin" in packaged_mixin_config.get("client", []),
+                "Built JAR does not register its splash mixin as client-only")
         require(archive.read(f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png")
                 == source_elytra_texture,
                 "Built JAR worn-elytra texture differs from the source pack PNG bytes")

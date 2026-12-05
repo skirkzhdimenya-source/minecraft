@@ -1,5 +1,9 @@
 package com.den919191.christmasleaves;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -249,17 +253,33 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     private void refreshGarlandNeighborsAroundSupports(Level level, BlockPos pos, BlockState state) {
+        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+        Set<BlockPos> queued = new HashSet<>();
+        enqueueGarlandNeighbors(pos, state, pending, queued);
+
+        while (!pending.isEmpty()) {
+            BlockPos neighborPos = pending.removeFirst();
+            queued.remove(neighborPos);
+            BlockState neighbor = level.getBlockState(neighborPos);
+            if (!neighbor.is(this)) continue;
+
+            BlockState updated = updateDerivedState(level, neighborPos, neighbor);
+            if (!updated.equals(neighbor)) {
+                level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+                enqueueGarlandNeighbors(neighborPos, updated, pending, queued);
+            }
+        }
+    }
+
+    private void enqueueGarlandNeighbors(BlockPos pos, BlockState state,
+                                         ArrayDeque<BlockPos> pending, Set<BlockPos> queued) {
         for (Direction mountFacing : getMountFacings(state)) {
             BlockPos supportPos = getSupportPos(pos, mountFacing);
             for (Direction side : HORIZONTAL_DIRECTIONS) {
                 for (int vertical : new int[]{-1, 0, 1}) {
                     BlockPos neighborPos = supportPos.relative(side).above(vertical);
-                    if (neighborPos.equals(pos)) continue;
-                    BlockState neighbor = level.getBlockState(neighborPos);
-                    if (!neighbor.is(this)) continue;
-                    BlockState updated = updateDerivedState(level, neighborPos, neighbor);
-                    if (!updated.equals(neighbor)) {
-                        level.setBlock(neighborPos, updated, Block.UPDATE_CLIENTS);
+                    if (!neighborPos.equals(pos) && queued.add(neighborPos)) {
+                        pending.addLast(neighborPos);
                     }
                 }
             }

@@ -535,6 +535,13 @@ def validate(args):
             and placement_method.index("updateDerivedState(level, pos, placedState)")
                 < placement_method.index("refreshGarlandNeighborsAroundSupports(level, pos, placedState)"),
             "Placed garland must recompute its own derived state after it exists in the world before refreshing neighbors")
+    require("ArrayDeque<BlockPos> pending = new ArrayDeque<>();" in endpoint_java_source
+            and "Set<BlockPos> queued = new HashSet<>();" in endpoint_java_source
+            and "private void enqueueGarlandNeighbors(" in endpoint_java_source
+            and "while (!pending.isEmpty())" in endpoint_java_source
+            and "queued.remove(neighborPos);" in endpoint_java_source
+            and "enqueueGarlandNeighbors(neighborPos, updated, pending, queued);" in endpoint_java_source,
+            "A changed garland must propagate derived-state refresh to the next connected garlands until the affected chain stabilizes")
     dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
     main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

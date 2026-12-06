@@ -62,6 +62,7 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - The user explicitly requires durable corrections and working rules to be captured in `AGENTS.md`; apply this throughout future tasks.
 - When a feature changes a source-code branch that Preflight guards with exact source-text assertions, update those assertions in the same atomic commit to verify the new behavior. Do not retain obsolete one-line expectations; preserve the adjacent regression assertions and add a focused check for the new branch.
 - In `tools/preflight.py`, keep `validate()` and `check_jar()` variable scopes separate. Before adding a packaged-JAR assertion, use the canonical source object already loaded in that function or explicitly load it before the first use; do not rely on a variable assigned later in the function.
+- When bumping `release_jar_version`, add the currently published root JAR to the README archive list in the same change: the pull-request build moves that old root JAR into `archive/` when it commits the new production JAR.
 
 ## Repository file organization
 

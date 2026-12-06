@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -13,6 +14,9 @@ import net.minecraft.world.level.block.Blocks;
 import java.util.Set;
 
 public final class ChristmasMobSpawns {
+    public static final int DEFAULT_CHRISTMAS_CHANCE_PERCENT = 50;
+    public static final int COLD_BIOME_CHRISTMAS_CHANCE_PERCENT = 70;
+
     private static final Set<String> WINTER_BIOMES = Set.of(
         "snowy_plains", "ice_spikes", "snowy_taiga", "grove", "snowy_slopes",
         "frozen_peaks", "jagged_peaks", "frozen_river", "snowy_beach",
@@ -34,6 +38,10 @@ public final class ChristmasMobSpawns {
         return ResourceKey.create(
             Registries.BIOME, Identifier.fromNamespaceAndPath("minecraft", path)
         );
+    }
+
+    public static boolean rollSpawnChance(RandomSource random, int chancePercent) {
+        return chancePercent >= 100 || (chancePercent > 0 && random.nextInt(100) < chancePercent);
     }
 
     public static Direction snowGolemPatternAxis(LevelReader level, BlockPos pumpkinPos) {

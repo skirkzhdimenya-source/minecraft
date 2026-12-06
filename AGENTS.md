@@ -149,9 +149,9 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 
 
 ### 2026-12-05 Christmas mob spawn rules
-- Winter biome mob copies must be selected by a 50/50 substitution after the corresponding vanilla spawn candidate is chosen. Do not double candidate weights or replace the complete biome spawn lists. Add only missing base candidates to the selected category with a small weight, preserving existing entries; copy each vanilla SpawnPlacements data entry to its Christmas EntityType so position rules remain identical.
-- The winter biome whitelist for this feature is snowy_plains, ice_spikes, snowy_taiga, grove, snowy_slopes, frozen_peaks, jagged_peaks, frozen_river, snowy_beach, frozen_ocean and deep_frozen_ocean. Swamp slime substitution applies only to minecraft:swamp.
-- Villager-spawned iron golems become Christmas iron golems only when the villager's biome is in that winter whitelist. Do not change village spawn thresholds or replace golems in other biomes.
+- In the winter biome whitelist, selected vanilla Pig/Bee/Creeper/Enderman/Witch spawn candidates become their Christmas copies 70% of the time and remain vanilla 30% of the time. In all other biomes, every already-eligible vanilla Pig/Bee/Creeper/Enderman/Witch/Slime candidate uses a 50/50 substitution. Never add a mob to a biome where its vanilla counterpart is not an eligible spawn candidate. Do not double existing candidate weights or replace complete biome spawn lists. Preserve the existing small-weight addition for missing base candidates in the winter list/swamp; copy each vanilla SpawnPlacements data entry to its Christmas EntityType so position rules remain identical.
+- The winter biome whitelist for the 70/30 rate is snowy_plains, ice_spikes, snowy_taiga, grove, snowy_slopes, frozen_peaks, jagged_peaks, frozen_river, snowy_beach, frozen_ocean and deep_frozen_ocean. Only add a missing base Slime candidate in minecraft:swamp; do not broaden other biome candidate lists.
+- Villager-spawned iron golems use 70% Christmas / 30% vanilla in the winter whitelist and 50% / 50% in all other biomes. Do not change village spawn thresholds or the vanilla village-spawn algorithm.
 - The hand-built Christmas iron golem requires the vanilla pumpkin + three middle iron blocks + bottom-center iron block, plus at least one SNOW_BLOCK at either bottom-side position. Standard 4-iron construction without side snow remains vanilla. The side snow blocks are consumed with the pattern.
 
 ### 2026-12-05 village golem Mixin target correction

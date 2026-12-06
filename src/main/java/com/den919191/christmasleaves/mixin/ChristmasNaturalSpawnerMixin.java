@@ -61,7 +61,7 @@ public abstract class ChristmasNaturalSpawnerMixin {
     }
 
     @Inject(method = "getRandomSpawnMobAt", at = @At("RETURN"), cancellable = true)
-    private static void christmas$chooseChristmasTypeHalfTheTime(
+    private static void christmas$chooseChristmasTypeByBiomeChance(
         ServerLevel level,
         StructureManager structureManager,
         ChunkGenerator generator,
@@ -75,17 +75,17 @@ public abstract class ChristmasNaturalSpawnerMixin {
 
         EntityType<?> baseType = selected.get().type();
         EntityType<?> christmasType = null;
-        if (ChristmasMobSpawns.isWinterBiome(level, pos)) {
-            if (isVanilla(baseType, "pig")) christmasType = ModChristmasMobs.PIG;
-            else if (isVanilla(baseType, "bee")) christmasType = ModChristmasMobs.BEE;
-            else if (isVanilla(baseType, "creeper")) christmasType = ModChristmasMobs.CREEPER;
-            else if (isVanilla(baseType, "enderman")) christmasType = ModChristmasMobs.ENDERMAN;
-            else if (isVanilla(baseType, "witch")) christmasType = ModChristmasMobs.WITCH;
-        } else if (ChristmasMobSpawns.isSwampBiome(level, pos) && isVanilla(baseType, "slime")) {
-            christmasType = ModChristmasMobs.SLIME;
-        }
+        if (isVanilla(baseType, "pig")) christmasType = ModChristmasMobs.PIG;
+        else if (isVanilla(baseType, "bee")) christmasType = ModChristmasMobs.BEE;
+        else if (isVanilla(baseType, "creeper")) christmasType = ModChristmasMobs.CREEPER;
+        else if (isVanilla(baseType, "enderman")) christmasType = ModChristmasMobs.ENDERMAN;
+        else if (isVanilla(baseType, "witch")) christmasType = ModChristmasMobs.WITCH;
+        else if (isVanilla(baseType, "slime")) christmasType = ModChristmasMobs.SLIME;
 
-        if (christmasType != null && random.nextBoolean()) {
+        int christmasChancePercent = ChristmasMobSpawns.isWinterBiome(level, pos)
+            ? ChristmasMobSpawns.COLD_BIOME_CHRISTMAS_CHANCE_PERCENT
+            : ChristmasMobSpawns.DEFAULT_CHRISTMAS_CHANCE_PERCENT;
+        if (christmasType != null && ChristmasMobSpawns.rollSpawnChance(random, christmasChancePercent)) {
             cir.setReturnValue(Optional.of(
                 new MobSpawnSettings.SpawnerData(christmasType, selected.get().count())
             ));

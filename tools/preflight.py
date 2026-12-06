@@ -975,7 +975,9 @@ def validate(args):
         "convert_auxiliary_model"
     ](continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
       (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland")
-    expected_continuation["display"] = expected_item_display
+    expected_continuation["display"] = garland_generator["make_garland_item_display"](
+        original_garland_project.get("display"), gui_translation=[1.0, -1.0, 0.0]
+    )
     continuation_rotated_source = [
         element for element in continuation_project["elements"]
         if element.get("rotation") not in (None, 0, 0.0, [0, 0, 0])
@@ -1021,8 +1023,12 @@ def validate(args):
     continuation_blockstate_path = assets / MOD_ID / "blockstates/christmas_garland_continuation.json"
     continuation_blockstate = json_file(continuation_blockstate_path)
     require(continuation_blockstate == garland_generator["make_continuation_blockstate"]()
-            and len(continuation_blockstate.get("variants", {})) == 12,
-            "Garland continuation blockstate must cover four facings and three support offsets")
+            and len(continuation_blockstate.get("variants", {})) == 20
+            and all(continuation_blockstate["variants"][f"facing={facing},offset=3"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka_continuation"
+                    for facing in ("east", "south", "west", "north"))
+            and all(continuation_blockstate["variants"][f"facing={facing},offset=4"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka_continuation_reversed"
+                    for facing in ("east", "south", "west", "north")),
+            "Garland continuation blockstate must cover four facings, three existing offsets and both stypenka orientations")
     continuation_item_path = assets / MOD_ID / "items/christmas_garland_continuation.json"
     require(json_file(continuation_item_path) == {
                 "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
@@ -1035,6 +1041,10 @@ def validate(args):
     garland_java = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     continuation_java = (java / "ChristmasGarlandContinuationBlock.java").read_text(encoding="utf-8")
     require("static void spawnGarlandParticles(" in garland_java
+            and "static VoxelShape getGarlandShape(" in garland_java
+            and 'OFFSET = IntegerProperty.create("offset", 0, 4)' in continuation_java
+            and "state.getValue(OFFSET) >= 3" in continuation_java
+            and "ChristmasGarlandBlock.getGarlandShape(state.getValue(FACING)" in continuation_java
             and "spawnDestroyByEntityParticles" in continuation_java
             and "spawnDestroyParticles" in continuation_java
             and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
@@ -1044,10 +1054,14 @@ def validate(args):
     creative_tab_java = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
     require("supportsContinuation" in continuation_java and "pos.above()" in continuation_java
             and "setValue(FACING, parent.getValue(FACING))" in continuation_java
-            and "canSurvive" in continuation_java,
+            and "canSurvive" in continuation_java
+            and "MODE_STAIR || mode == MODE_STAIR_REVERSED" in garland_java
+            and "STAIR_SIDE" in garland_java
+            and "return 3;" in garland_java and "return 4;" in garland_java,
             "Garland continuation must survive only below a compatible parent and inherit its facing")
     require("new ChristmasGarlandContinuationBlock" in mod_garland_java
             and "christmas_garland_continuation" in mod_garland_java
+            and "stypenka_continuation" not in mod_garland_java
             and "ModGarland.CONTINUATION_ITEM" in creative_tab_java,
             "Garland continuation block/item must be registered and visible in the Christmas creative tab")
     snow_models = {int(entry["when"]["snow_layers"]): entry["apply"]["model"]
@@ -1489,7 +1503,28 @@ def validate(args):
             "Reverse stair-side garland model does not preserve the source while reversing its downhill direction")
     require((assets / MOD_ID / "textures/block/christmas_garland_stypenka.png").read_bytes() == stair_base_png
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
-            "Stair-side garland textures differ from the original stypenka Blockbench PNG bytes")
+            "Stair-side garland textures differ from the replacement stypenka Blockbench PNG bytes")
+    stair_continuation_project = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
+    expected_stair_continuation = garland_generator["convert_auxiliary_model"](
+        stair_continuation_project, "stypenka continuation", ["texture", "texture"], 117, 77,
+        (0, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
+    )[0]
+    expected_stair_continuation_reversed = garland_generator["reverse_stair_model"](expected_stair_continuation)
+    expected_stair_continuation_reversed["credit"] = "Generated from stypenkaprodolzhenie.bbmodel with the downhill direction mirrored"
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation.json") == expected_stair_continuation
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation_reversed.json") == expected_stair_continuation_reversed,
+            "Stypenka continuation generated models differ from the dedicated combined Blockbench source")
+    require(garland_generator["texture_bytes"](stair_continuation_project["textures"][0], "stypenka continuation base", (128, 128)) == stair_base_png
+            and garland_generator["texture_bytes"](stair_continuation_project["textures"][1], "stypenka continuation LabPBR", (128, 128)) == stair_labpbr_png,
+            "Stypenka continuation must reuse both replacement stypenka texture maps byte-for-byte")
+    stypenka_blockstate_entries = [entry for entry in garland_blockstate.get("multipart", [])
+                                   if entry.get("apply", {}).get("model") in {
+                                       f"{MOD_ID}:block/christmas_garland_stypenka",
+                                       f"{MOD_ID}:block/christmas_garland_stypenka_reversed"}]
+    require(stypenka_blockstate_entries
+            and all(entry.get("when", {}).get("pair_up") == "false" for entry in stypenka_blockstate_entries
+                    if entry.get("when", {}).get("mode") in ("0", "5", "6")),
+            "Upper standalone stypenka model must be hidden only while the existing continuation sentinel is true")
     air_project = json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel")
     air_model, air_base_texture, air_labpbr_texture = garland_generator["convert_auxiliary_model"](
         air_project, "garlandinair", ["texture", "texture_s.png"], 70, 46,
@@ -2570,7 +2605,9 @@ def check_jar(args):
             continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
             (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland"
         )[0]
-        expected_continuation["display"] = expected_item_display
+        expected_continuation["display"] = garland_generator["make_garland_item_display"](
+            blockbench_project.get("display"), gui_translation=[1.0, -1.0, 0.0]
+        )
         for model_name, expected_model in (
             ("christmas_garland_with_continuation", expected_short_garland),
             ("christmas_garland_with_continuation_offset_8",
@@ -2588,8 +2625,9 @@ def check_jar(args):
                     f"Built JAR continuation model differs from its verified source: {model_name}")
         continuation_blockstate_member = f"assets/{MOD_ID}/blockstates/christmas_garland_continuation.json"
         require(json.loads(archive.read(continuation_blockstate_member))
-                == garland_generator["make_continuation_blockstate"](),
-                "Built JAR garland continuation blockstate is missing its facing/offset variants")
+                == garland_generator["make_continuation_blockstate"]()
+                and len(json.loads(archive.read(continuation_blockstate_member)).get("variants", {})) == 20,
+                "Built JAR garland continuation blockstate is missing its facing/offset/model variants")
         continuation_item_member = f"assets/{MOD_ID}/items/christmas_garland_continuation.json"
         require(json.loads(archive.read(continuation_item_member)) == {
                     "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
@@ -2602,6 +2640,10 @@ def check_jar(args):
         garland_java = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
         continuation_java = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandContinuationBlock.java").read_text(encoding="utf-8")
         require("static void spawnGarlandParticles(" in garland_java
+                and "static VoxelShape getGarlandShape(" in garland_java
+                and 'OFFSET = IntegerProperty.create("offset", 0, 4)' in continuation_java
+                and "state.getValue(OFFSET) >= 3" in continuation_java
+                and "ChristmasGarlandBlock.getGarlandShape(state.getValue(FACING)" in continuation_java
                 and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
                 and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java,
                 "Built JAR sources must wire continuation destruction into the normal garland particle effect")
@@ -2643,7 +2685,20 @@ def check_jar(args):
                 "Built JAR stair-side model geometry differs from the original stypenka source")
         require(archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka.png") == expected_stair_base_png
                 and archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka_s.png") == expected_stair_labpbr_png,
-                "Built JAR stair-side textures differ from the original stypenka PNG bytes")
+                "Built JAR stair-side textures differ from the replacement stypenka PNG bytes")
+        stair_continuation_source = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
+        expected_stair_continuation = garland_generator["convert_auxiliary_model"](
+            stair_continuation_source, "stypenka continuation", ["texture", "texture"], 117, 77,
+            (0, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
+        )[0]
+        expected_stair_continuation_reversed = garland_generator["reverse_stair_model"](expected_stair_continuation)
+        expected_stair_continuation_reversed["credit"] = "Generated from stypenkaprodolzhenie.bbmodel with the downhill direction mirrored"
+        require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation.json")) == expected_stair_continuation
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation_reversed.json")) == expected_stair_continuation_reversed,
+                "Built JAR must contain both orientations of the combined stypenka continuation model")
+        require(garland_generator["texture_bytes"](stair_continuation_source["textures"][0], "stypenka continuation base", (128, 128)) == expected_stair_base_png
+                and garland_generator["texture_bytes"](stair_continuation_source["textures"][1], "stypenka continuation LabPBR", (128, 128)) == expected_stair_labpbr_png,
+                "Built JAR stypenka continuation source must reuse both exact replacement stypenka textures")
         require(not any(name in names for name in (
                     f"assets/{MOD_ID}/models/block/christmas_garland_offset_12.json",
                     f"assets/{MOD_ID}/models/block/christmas_garland_outer_corner_offset_12.json",
@@ -2670,6 +2725,9 @@ def check_jar(args):
         stair_block_source = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
         require('BooleanProperty.create("stair_side")' in stair_block_source
                 and 'BooleanProperty.create("stair_reversed")' in stair_block_source
+                and "MODE_STAIR || mode == MODE_STAIR_REVERSED" in stair_block_source
+                and "return 3;" in stair_block_source and "return 4;" in stair_block_source
+                and 'OFFSET = IntegerProperty.create("offset", 0, 4)' in continuation_java
                 and 'BooleanProperty.create("slab_support")' in stair_block_source
                 and 'IntegerProperty.create("snow_layers", 0, 8)' in stair_block_source
                 and "useItemOn(" in stair_block_source

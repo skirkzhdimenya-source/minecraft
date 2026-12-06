@@ -256,3 +256,9 @@ worldedit-mod-7.4.6.jar
 - `stypenkaprodolzhenie.bbmodel` supplies the model for the already-existing `christmas_garland_continuation` block only when its upper `christmas_garland` parent resolves to stypenka, whether automatic or manual and in either direction. Use existing continuation `offset` values 3/4 for normal/reversed models. It is not a new block/item/registry object.
 - The continuation block selection outline must call the exact same facing-aligned 2px garland shape helper as the parent. Select the full-height stair shape only for the stypenka continuation offsets. Do not replace it with a full-cube outline or introduce another state property / expand `MODE`.
 - Nudge only the continuation item's GUI translation by `[1,-1,0]` (right and down); keep the GUI rotation and scale, and keep the normal garland item transform untouched.
+
+
+### 2026-12-06 stypenka continuation with diagonal neighbor
+- Manual MODE_STAIR / MODE_STAIR_REVERSED (5/6) remain valid parents for the existing continuation block even when DIAGONAL_PAIR is true. In supportsContinuation, recognize those explicit manual stypenka modes before applying the general diagonal-pair rejection; keep that rejection for other modes.
+- Once the continuation exists below a manual stypenka, the existing PAIR_UP flag selects the shortened stypenkaforp parent model. Do not add a BooleanProperty, registry entry or MODE value. Preflight must assert the condition order so a broad diagonal-pair guard cannot regress ahead of the manual stair-mode allowance.
+- The replacement stypenka.bbmodel and stypenkaforp.bbmodel are the new user-supplied pair: the same light element (79571218-ff86-a7a9-5b22-2e453bf69a92) has its X bounds shifted by 0.25 in both files; after removing the four approved lower lights from the full model, the remaining elements and both texture maps must still exactly equal the shortened source.

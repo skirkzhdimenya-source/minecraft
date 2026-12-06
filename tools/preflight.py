@@ -1057,8 +1057,11 @@ def validate(args):
             and "canSurvive" in continuation_java
             and "MODE_STAIR || mode == MODE_STAIR_REVERSED" in garland_java
             and "STAIR_SIDE" in garland_java
-            and "return 3;" in garland_java and "return 4;" in garland_java,
-            "Garland continuation must survive only below a compatible parent and inherit its facing")
+            and "return 3;" in garland_java and "return 4;" in garland_java
+            and "if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;" in garland_java
+            and garland_java.index("if (mode == MODE_STAIR || mode == MODE_STAIR_REVERSED) return true;")
+                < garland_java.index("if (state.getValue(DIAGONAL_PAIR)) return false;"),
+            "Garland continuation must inherit facing and allow manual stypenka before rejecting other diagonal-pair modes")
     require("new ChristmasGarlandContinuationBlock" in mod_garland_java
             and "christmas_garland_continuation" in mod_garland_java
             and "stypenka_continuation" not in mod_garland_java
@@ -1505,8 +1508,9 @@ def validate(args):
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
             "Stair-side garland textures differ from the replacement stypenka Blockbench PNG bytes")
     stair_forp_project = json_file(ROOT / "assets-source/blockbench/stypenkaforp.bbmodel")
-    require(not (ROOT / "stypenkaforp.bbmodel").exists(),
-            "stypenkaforp.bbmodel must be stored under assets-source/blockbench")
+    require(not (ROOT / "stypenka.bbmodel").exists()
+            and not (ROOT / "stypenkaforp.bbmodel").exists(),
+            "Both stypenka source models must be stored under assets-source/blockbench")
     garland_generator["validate_stypenka_forp_source"](stair_project, stair_forp_project)
     stair_forp_model, stair_forp_base_texture, stair_forp_labpbr_texture = garland_generator["convert_stair_model"](
         stair_forp_project, expected_elements=59, expected_lights=22, expected_min_y=1
@@ -2465,8 +2469,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.58.jar",
-                "Built JAR does not use the christmas-collection 2.0.58 release artifact name")
+        require(jar.name == "christmas-collection-2.0.59.jar",
+                "Built JAR does not use the christmas-collection 2.0.59 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

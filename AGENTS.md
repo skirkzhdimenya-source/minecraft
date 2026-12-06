@@ -226,3 +226,10 @@ WI-Zoom-1.7-MC26.3.jar
 worldedit-mod-7.4.6.jar
 ```
 - Enabled resource packs: Fresh Animations and the user's winter/Christmas resource pack (exact ZIP/version not specified). Keep Sodium, Iris, EMF, ETF, Fresh Animations and the winter/Christmas pack enabled for the primary client reproduction; run controlled isolation only as a diagnostic after the code/resource checks, not as the default workaround.
+
+
+### 2026-12-06 Christmas mob CEM head-decoration anchoring
+- The source Christmas iron-golem and creeper heads and Fresh Animations `head2` use different local box Y ranges. Do not preserve a decoration's absolute root-space Y when moving it from the source head to Fresh Animations `head2`; that can embed the hat/bone into the replacement head geometry.
+- For each attached decoration, preserve its vertical offset from the source head's maximum box Y edge: `newDecorationY = oldDecorationY + freshHeadMaxBoxY - christmasHeadMaxBoxY`. Compute each maximum from the root part's own `boxes[*].coordinates[1] + coordinates[4]`; do not include child decoration geometry in the head edge.
+- With the committed source assets this yields golem hat Y=6 (source head edge 43, Fresh head2 edge 10), creeper hat Y=5 and bone Y=-0.75 (source head edge 26, Fresh head2 edge 8). Apply the same anchoring to `creeper_charge.jem`. Keep the existing X/Z body/head pivot adjustment, CEM part IDs, decoration submodels, and Fresh Animations animation files unchanged.
+- Preflight must verify that each decoration retains the same offset from the upper head-geometry edge in source and generated CEM, and repeat the check against the packaged JAR. Client rendering with EMF/ETF and Fresh Animations still requires an in-game visual check.

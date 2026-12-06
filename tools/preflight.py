@@ -413,11 +413,17 @@ def validate(args):
             and "COLD_BIOME_CHRISTMAS_CHANCE_PERCENT = 70" in christmas_spawn_source
             and "random.nextInt(100) < chancePercent" in christmas_spawn_source,
             "Christmas mob spawn chances must be 50% by default and 70% in cold biomes")
-    require("ChristmasMobSpawns.rollSpawnChance(random, christmasChancePercent)" in mob_spawner_source
-            and "ChristmasMobSpawns.DEFAULT_CHRISTMAS_CHANCE_PERCENT" in mob_spawner_source
-            and "ChristmasMobSpawns.COLD_BIOME_CHRISTMAS_CHANCE_PERCENT" in mob_spawner_source
-            and 'isVanilla(baseType, "slime")' in mob_spawner_source,
-            "Natural spawn substitutions must use 70% in cold biomes and 50% for existing vanilla candidates elsewhere")
+    require('@Inject(method = "mobsAt"' in mob_spawner_source
+            and "Weighted<" in mob_spawner_source
+            and "weighted.weight()" in mob_spawner_source
+            and "Math.multiplyExact(weight, 10)" in mob_spawner_source
+            and "Math.multiplyExact(weight, variantSharePerTen)" in mob_spawner_source
+            and "variantSharePerTen = winter && christmasType != ModChristmasMobs.SLIME ? 7 : 5" in mob_spawner_source
+            and "new MobSpawnSettings.SpawnerData(christmasType, spawnData.count())" in mob_spawner_source
+            and 'addIfMissing(candidates, entries, "bee")' not in mob_spawner_source
+            and 'addIfMissing(candidates, entries, "pig")' in mob_spawner_source
+            and '@Inject(method = "getRandomSpawnMobAt"' not in mob_spawner_source,
+            "Natural spawn variants must exist in the weighted candidate list with a 70/30 or 50/50 weight split; bees must not be added as standalone winter spawns")
     village_golem_source = (java / "mixin/ChristmasVillageGolemMixin.java").read_text(encoding="utf-8")
     require("ChristmasMobSpawns.rollSpawnChance(level.getRandom(), christmasChancePercent)" in village_golem_source
             and "ChristmasMobSpawns.COLD_BIOME_CHRISTMAS_CHANCE_PERCENT" in village_golem_source
@@ -2290,8 +2296,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.53.jar",
-                "Built JAR does not use the christmas-collection 2.0.53 release artifact name")
+        require(jar.name == "christmas-collection-2.0.54.jar",
+                "Built JAR does not use the christmas-collection 2.0.54 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

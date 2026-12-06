@@ -1504,6 +1504,21 @@ def validate(args):
     require((assets / MOD_ID / "textures/block/christmas_garland_stypenka.png").read_bytes() == stair_base_png
             and (assets / MOD_ID / "textures/block/christmas_garland_stypenka_s.png").read_bytes() == stair_labpbr_png,
             "Stair-side garland textures differ from the replacement stypenka Blockbench PNG bytes")
+    stair_forp_project = json_file(ROOT / "assets-source/blockbench/stypenkaforp.bbmodel")
+    require(not (ROOT / "stypenkaforp.bbmodel").exists(),
+            "stypenkaforp.bbmodel must be stored under assets-source/blockbench")
+    garland_generator["validate_stypenka_forp_source"](stair_project, stair_forp_project)
+    stair_forp_model, stair_forp_base_texture, stair_forp_labpbr_texture = garland_generator["convert_stair_model"](
+        stair_forp_project, expected_elements=59, expected_lights=22, expected_min_y=1
+    )
+    stair_forp_reversed_model = garland_generator["reverse_stair_model"](stair_forp_model)
+    stair_forp_reversed_model["credit"] = "Generated from stypenkaforp.bbmodel with the downhill direction mirrored"
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_forp.json") == stair_forp_model
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_forp_reversed.json") == stair_forp_reversed_model,
+            "Shortened stypenka parent models differ from stypenkaforp.bbmodel")
+    require(garland_generator["texture_bytes"](stair_forp_base_texture, "stypenkaforp base", (128, 128)) == stair_base_png
+            and garland_generator["texture_bytes"](stair_forp_labpbr_texture, "stypenkaforp LabPBR", (128, 128)) == stair_labpbr_png,
+            "Shortened stypenka parent must reuse both full stypenka texture maps byte-for-byte")
     stair_continuation_project = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
     expected_stair_continuation = garland_generator["convert_auxiliary_model"](
         stair_continuation_project, "stypenka continuation", ["texture", "texture"], 117, 77,
@@ -1524,7 +1539,24 @@ def validate(args):
     require(stypenka_blockstate_entries
             and all(entry.get("when", {}).get("pair_up") == "false" for entry in stypenka_blockstate_entries
                     if entry.get("when", {}).get("mode") in ("0", "5", "6")),
-            "Upper standalone stypenka model must be hidden only while the existing continuation sentinel is true")
+            "Full standalone stypenka models must be selected only without a continuation below")
+    stypenka_forp_entries = [entry for entry in garland_blockstate.get("multipart", [])
+                             if entry.get("apply", {}).get("model") in {
+                                 f"{MOD_ID}:block/christmas_garland_stypenka_forp",
+                                 f"{MOD_ID}:block/christmas_garland_stypenka_forp_reversed"}]
+    require(len(stypenka_forp_entries) == 16
+            and all(entry.get("when", {}).get("pair_up") == "true" for entry in stypenka_forp_entries),
+            "The shortened stypenka parent must replace the full model for all four facings and both stair directions when the continuation sentinel is true")
+    for facing in ("east", "south", "west", "north"):
+        facing_forp = {
+            (entry["when"].get("mode"), entry["when"].get("stair_reversed")): entry["apply"].get("model")
+            for entry in stypenka_forp_entries if entry["when"].get("facing") == facing
+        }
+        require(facing_forp.get(("0", "false")) == f"{MOD_ID}:block/christmas_garland_stypenka_forp"
+                and facing_forp.get(("0", "true")) == f"{MOD_ID}:block/christmas_garland_stypenka_forp_reversed"
+                and facing_forp.get(("5", None)) == f"{MOD_ID}:block/christmas_garland_stypenka_forp"
+                and facing_forp.get(("6", None)) == f"{MOD_ID}:block/christmas_garland_stypenka_forp_reversed",
+                f"Shortened stypenka parent has incorrect automatic/manual mode mapping for facing {facing}")
     air_project = json_file(ROOT / "assets-source/blockbench/garlandinair.bbmodel")
     air_model, air_base_texture, air_labpbr_texture = garland_generator["convert_auxiliary_model"](
         air_project, "garlandinair", ["texture", "texture_s.png"], 70, 46,
@@ -2433,8 +2465,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.57.jar",
-                "Built JAR does not use the christmas-collection 2.0.57 release artifact name")
+        require(jar.name == "christmas-collection-2.0.58.jar",
+                "Built JAR does not use the christmas-collection 2.0.58 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -2686,6 +2718,27 @@ def check_jar(args):
         require(archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka.png") == expected_stair_base_png
                 and archive.read(f"assets/{MOD_ID}/textures/block/christmas_garland_stypenka_s.png") == expected_stair_labpbr_png,
                 "Built JAR stair-side textures differ from the replacement stypenka PNG bytes")
+        stair_forp_source = json_file(ROOT / "assets-source/blockbench/stypenkaforp.bbmodel")
+        garland_generator["validate_stypenka_forp_source"](stair_source, stair_forp_source)
+        expected_stair_forp_model, forp_base_texture, forp_labpbr_texture = garland_generator["convert_stair_model"](
+            stair_forp_source, expected_elements=59, expected_lights=22, expected_min_y=1
+        )
+        expected_stair_forp_reversed = garland_generator["reverse_stair_model"](expected_stair_forp_model)
+        expected_stair_forp_reversed["credit"] = "Generated from stypenkaforp.bbmodel with the downhill direction mirrored"
+        require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_forp.json")) == expected_stair_forp_model
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_forp_reversed.json")) == expected_stair_forp_reversed,
+                "Built JAR shortened stypenka parent models differ from stypenkaforp.bbmodel")
+        require(garland_generator["texture_bytes"](forp_base_texture, "stypenkaforp base", (128, 128)) == expected_stair_base_png
+                and garland_generator["texture_bytes"](forp_labpbr_texture, "stypenkaforp LabPBR", (128, 128)) == expected_stair_labpbr_png,
+                "Built JAR shortened stypenka parent must reuse both original stypenka texture maps")
+        jar_garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
+        jar_forp_entries = [entry for entry in jar_garland_blockstate.get("multipart", [])
+                            if entry.get("apply", {}).get("model") in {
+                                f"{MOD_ID}:block/christmas_garland_stypenka_forp",
+                                f"{MOD_ID}:block/christmas_garland_stypenka_forp_reversed"}]
+        require(len(jar_forp_entries) == 16
+                and all(entry.get("when", {}).get("pair_up") == "true" for entry in jar_forp_entries),
+                "Built JAR must select the shortened stypenka parent in every continuation-enabled stair state")
         stair_continuation_source = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
         expected_stair_continuation = garland_generator["convert_auxiliary_model"](
             stair_continuation_source, "stypenka continuation", ["texture", "texture"], 117, 77,

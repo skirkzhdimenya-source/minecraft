@@ -1365,7 +1365,6 @@ def validate(args):
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
     require("OUTER_CORNER_DUAL = PAIR_UP;" in endpoint_java_source
             and "OUTER_CORNER_DUAL_REVERSED = PAIR_REVERSED;" in endpoint_java_source
-            and "if (structuralState.getValue(MODE) != MODE_DUAL) return updated;" in endpoint_java_source
             and "builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED," in endpoint_java_source
             and "Direction dualFacing = facing.getClockWise();" in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
@@ -1376,6 +1375,12 @@ def validate(args):
             and "getSupportPos(pos, mountFacing)" in endpoint_java_source
             and "isStartEndpoint(neighborFacing, mountFacing)" in endpoint_java_source,
             "Dual-mount garland must calculate secondary-arm corners from its own support and endpoint direction")
+    require("if (structuralState.getValue(MODE) != MODE_DUAL) {" in endpoint_java_source
+            and "supportsContinuation(structuralState)" in endpoint_java_source
+            and "level.getBlockState(pos.below()).is(ModGarland.CONTINUATION_BLOCK)" in endpoint_java_source
+            and "updated = updated.setValue(PAIR_UP, true);" in endpoint_java_source
+            and "return updated;" in endpoint_java_source,
+            "A continuation below a compatible normal garland must set the existing PAIR_UP visual flag without entering dual-mount mode")
     require("private BlockState updateStructuralState(" in endpoint_java_source
             and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
             and "BlockState neighborProfile = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source

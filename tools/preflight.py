@@ -957,7 +957,9 @@ def validate(args):
     original_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
     short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
     continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
+    continuation_rear_air_project = json_file(ROOT / "assets-source/blockbench/prodolzhenieinair.bbmodel")
     garland_generator["validate_continuation_parent_source"](original_garland_project, short_garland_project)
+    garland_generator["validate_rear_air_continuation_source"](continuation_project, continuation_rear_air_project, "regular", 24)
     expected_item_display = garland_generator["make_garland_item_display"](original_garland_project.get("display"))
     require(garland_model.get("display") == expected_item_display,
             "Wall-garland item must use compact first/third-person and ground transforms with its side-on GUI angle")
@@ -1010,6 +1012,13 @@ def validate(args):
     expected_continuation_offset_13 = garland_generator["offset_model_y"](
         expected_continuation, 13, "continuation above a closed bottom trapdoor"
     )
+    expected_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+        continuation_rear_air_project, "regular rear-air garland continuation", ["texture", "texture_s.png"], 116, 82,
+        (-1, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland"
+    )[0]
+    expected_continuation_rear_air["display"] = expected_continuation["display"]
+    expected_continuation_rear_air_offset_8 = garland_generator["offset_model_y"](expected_continuation_rear_air, 8, "rear-air continuation above a bottom slab")
+    expected_continuation_rear_air_offset_13 = garland_generator["offset_model_y"](expected_continuation_rear_air, 13, "rear-air continuation above a closed bottom trapdoor")
     for model_name, expected_model in (
         ("christmas_garland_with_continuation", expected_short_garland),
         ("christmas_garland_with_continuation_offset_8", expected_short_offset_8),
@@ -1017,22 +1026,17 @@ def validate(args):
         ("christmas_garland_continuation", expected_continuation),
         ("christmas_garland_continuation_offset_8", expected_continuation_offset_8),
         ("christmas_garland_continuation_offset_13", expected_continuation_offset_13),
+        ("christmas_garland_continuation_rear_air", expected_continuation_rear_air),
+        ("christmas_garland_continuation_rear_air_offset_8", expected_continuation_rear_air_offset_8),
+        ("christmas_garland_continuation_rear_air_offset_13", expected_continuation_rear_air_offset_13),
     ):
         require(json_file(assets / MOD_ID / "models/block" / f"{model_name}.json") == expected_model,
                 f"Generated garland continuation model differs from its verified Blockbench source: {model_name}")
     continuation_blockstate_path = assets / MOD_ID / "blockstates/christmas_garland_continuation.json"
     continuation_blockstate = json_file(continuation_blockstate_path)
     require(continuation_blockstate == garland_generator["make_continuation_blockstate"]()
-            and len(continuation_blockstate.get("variants", {})) == 28
-            and all(continuation_blockstate["variants"][f"facing={facing},offset=3"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka_continuation"
-                    for facing in ("east", "south", "west", "north"))
-            and all(continuation_blockstate["variants"][f"facing={facing},offset=4"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka_continuation_reversed"
-                    for facing in ("east", "south", "west", "north"))
-            and all(continuation_blockstate["variants"][f"facing={facing},offset=5"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka2_continuation"
-                    for facing in ("east", "south", "west", "north"))
-            and all(continuation_blockstate["variants"][f"facing={facing},offset=6"]["model"] == f"{MOD_ID}:block/christmas_garland_stypenka2_continuation_reversed"
-                    for facing in ("east", "south", "west", "north")),
-            "Garland continuation blockstate must cover four facings, three standard offsets and both stypenka/stypenka2 orientations")
+            and len(continuation_blockstate.get("variants", {})) == 56,
+            "Garland continuation blockstate must cover four facings, seven offsets and the rear_air state")
     continuation_item_path = assets / MOD_ID / "items/christmas_garland_continuation.json"
     require(json_file(continuation_item_path) == {
                 "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
@@ -1052,12 +1056,18 @@ def validate(args):
             and "spawnDestroyByEntityParticles" in continuation_java
             and "spawnDestroyParticles" in continuation_java
             and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
-            and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java,
-            "Normal and continuation garlands must share the same wire-and-bulb destroy particles")
+            and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java
+            and 'BooleanProperty.create("rear_air")' in continuation_java
+            and "builder.add(FACING, OFFSET, REAR_AIR)" in continuation_java
+            and "isRearAir(context.getLevel(), context.getClickedPos(), facing)" in continuation_java
+            and "isRearAir(level, pos, facing)" in continuation_java
+            and "pos.relative(facing.getOpposite())).isAir()" in continuation_java,
+            "Continuation must dynamically select the rear-air model from the block behind its mounting face")
     mod_garland_java = (java / "ModGarland.java").read_text(encoding="utf-8")
     creative_tab_java = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
     require("supportsContinuation" in continuation_java and "pos.above()" in continuation_java
-            and "setValue(FACING, parent.getValue(FACING))" in continuation_java
+            and "Direction facing = parent.getValue(FACING);" in continuation_java
+            and "setValue(FACING, facing)" in continuation_java
             and "canSurvive" in continuation_java
             and "MODE_STAIR || mode == MODE_STAIR_REVERSED" in garland_java
             and "mode == MODE_STYPENKA2 || mode == MODE_STYPENKA2_REVERSED" in garland_java
@@ -1533,6 +1543,8 @@ def validate(args):
             and garland_generator["texture_bytes"](stair_forp_labpbr_texture, "stypenkaforp LabPBR", (128, 128)) == stair_labpbr_png,
             "Shortened stypenka parent must reuse both full stypenka texture maps byte-for-byte")
     stair_continuation_project = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
+    stair_continuation_rear_air_project = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenieinair.bbmodel")
+    garland_generator["validate_rear_air_continuation_source"](stair_continuation_project, stair_continuation_rear_air_project, "stypenka", 29)
     expected_stair_continuation = garland_generator["convert_auxiliary_model"](
         stair_continuation_project, "stypenka continuation", ["texture", "texture"], 117, 77,
         (0, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
@@ -1542,6 +1554,15 @@ def validate(args):
     require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation.json") == expected_stair_continuation
             and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation_reversed.json") == expected_stair_continuation_reversed,
             "Stypenka continuation generated models differ from the dedicated combined Blockbench source")
+    expected_stair_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+        stair_continuation_rear_air_project, "stypenka rear-air continuation", ["texture", "texture"], 146, 106,
+        (-1, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
+    )[0]
+    expected_stair_continuation_rear_air_reversed = garland_generator["reverse_stair_model"](expected_stair_continuation_rear_air)
+    expected_stair_continuation_rear_air_reversed["credit"] = "Generated from stypenkaprodolzhenieinair.bbmodel with the downhill direction mirrored"
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation_rear_air.json") == expected_stair_continuation_rear_air
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka_continuation_rear_air_reversed.json") == expected_stair_continuation_rear_air_reversed,
+            "Both rear-air stypenka continuation models must match the supplied Blockbench source")
     require(garland_generator["texture_bytes"](stair_continuation_project["textures"][0], "stypenka continuation base", (128, 128)) == stair_base_png
             and garland_generator["texture_bytes"](stair_continuation_project["textures"][1], "stypenka continuation LabPBR", (128, 128)) == stair_labpbr_png,
             "Stypenka continuation must reuse both replacement stypenka texture maps byte-for-byte")
@@ -1628,8 +1649,11 @@ def validate(args):
     stair2_forp_path = ROOT / "assets-source/blockbench/stypenka2forp.bbmodel"
     stair2_continuation_path = ROOT / "assets-source/blockbench/stypenka2prodolzhenie.bbmodel"
     require(not (ROOT / "stypenka2forp.bbmodel").exists()
-            and not (ROOT / "stypenka2prodolzhenie.bbmodel").exists(),
-            "Both stypenka2 continuation Blockbench sources must be stored under assets-source/blockbench")
+            and not (ROOT / "stypenka2prodolzhenie.bbmodel").exists()
+            and not (ROOT / "prodolzhenieinair.bbmodel").exists()
+            and not (ROOT / "stypenkaprodolzhenieinair.bbmodel").exists()
+            and not (ROOT / "stypenka2prodolzhenieinair.bbmodel").exists(),
+            "All stypenka and rear-air continuation Blockbench sources must be stored under assets-source/blockbench")
     stair2_forp_project = json_file(stair2_forp_path)
     garland_generator["validate_stypenka2_forp_source"](stair2_project, stair2_forp_project)
     stair2_forp_model, stair2_forp_base_texture, stair2_forp_labpbr_texture = garland_generator["convert_auxiliary_model"](
@@ -1647,6 +1671,8 @@ def validate(args):
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
             "Shortened stypenka2 parent must reuse both full model texture maps byte-for-byte")
     stair2_continuation_project = json_file(stair2_continuation_path)
+    stair2_continuation_rear_air_project = json_file(ROOT / "assets-source/blockbench/stypenka2prodolzhenieinair.bbmodel")
+    garland_generator["validate_rear_air_continuation_source"](stair2_continuation_project, stair2_continuation_rear_air_project, "stypenka2", 26)
     stair2_continuation_model = garland_generator["convert_auxiliary_model"](
         stair2_continuation_project, "stypenka2 continuation", ["texture", "texture"], 119, 73,
         (-0.5, 2, -10, 17.5, 0.25, 16), f"{MOD_ID}:block/christmas_garland_stypenka2"
@@ -1656,6 +1682,15 @@ def validate(args):
     require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka2_continuation.json") == stair2_continuation_model
             and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka2_continuation_reversed.json") == stair2_continuation_reversed,
             "Stypenka2 continuation models differ from the dedicated Blockbench source")
+    expected_stair2_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+        stair2_continuation_rear_air_project, "stypenka2 rear-air continuation", ["texture", "texture"], 145, 99,
+        (-1, 2, -10, 17.5, 0.25, 16), f"{MOD_ID}:block/christmas_garland_stypenka2"
+    )[0]
+    expected_stair2_continuation_rear_air_reversed = garland_generator["reverse_stair_model"](expected_stair2_continuation_rear_air)
+    expected_stair2_continuation_rear_air_reversed["credit"] = "Generated from stypenka2prodolzhenieinair.bbmodel with the downhill direction mirrored"
+    require(json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka2_continuation_rear_air.json") == expected_stair2_continuation_rear_air
+            and json_file(assets / MOD_ID / "models/block/christmas_garland_stypenka2_continuation_rear_air_reversed.json") == expected_stair2_continuation_rear_air_reversed,
+            "Both rear-air stypenka2 continuation models must match the supplied Blockbench source")
     require(all(garland_generator["texture_bytes"](texture, "stypenka2 continuation texture", (128, 128))
                 == garland_generator["texture_bytes"](stair2_base_texture if index == 0 else stair2_labpbr_texture,
                     "stypenka2 source texture", (128, 128))
@@ -2544,8 +2579,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.60.jar",
-                "Built JAR does not use the christmas-collection 2.0.60 release artifact name")
+        require(jar.name == "christmas-collection-2.0.61.jar",
+                "Built JAR does not use the christmas-collection 2.0.61 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -2707,7 +2742,9 @@ def check_jar(args):
 
         short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
         continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
+        continuation_rear_air_project = json_file(ROOT / "assets-source/blockbench/prodolzhenieinair.bbmodel")
         garland_generator["validate_continuation_parent_source"](blockbench_project, short_garland_project)
+        garland_generator["validate_rear_air_continuation_source"](continuation_project, continuation_rear_air_project, "regular", 24)
         expected_short_garland = garland_generator["convert_model"](
             short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
         )[0]
@@ -2719,6 +2756,13 @@ def check_jar(args):
         expected_continuation["display"] = garland_generator["make_garland_item_display"](
             blockbench_project.get("display"), gui_translation=[1.0, -1.0, 0.0]
         )
+        expected_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+            continuation_rear_air_project, "regular rear-air garland continuation", ["texture", "texture_s.png"], 116, 82,
+            (-1, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland"
+        )[0]
+        expected_continuation_rear_air["display"] = expected_continuation["display"]
+        expected_continuation_rear_air_offset_8 = garland_generator["offset_model_y"](expected_continuation_rear_air, 8, "rear-air continuation above a bottom slab")
+        expected_continuation_rear_air_offset_13 = garland_generator["offset_model_y"](expected_continuation_rear_air, 13, "rear-air continuation above a closed bottom trapdoor")
         for model_name, expected_model in (
             ("christmas_garland_with_continuation", expected_short_garland),
             ("christmas_garland_with_continuation_offset_8",
@@ -2730,6 +2774,9 @@ def check_jar(args):
              garland_generator["offset_model_y"](expected_continuation, 8, "continuation above a bottom slab")),
             ("christmas_garland_continuation_offset_13",
              garland_generator["offset_model_y"](expected_continuation, 13, "continuation above a closed bottom trapdoor")),
+            ("christmas_garland_continuation_rear_air", expected_continuation_rear_air),
+            ("christmas_garland_continuation_rear_air_offset_8", expected_continuation_rear_air_offset_8),
+            ("christmas_garland_continuation_rear_air_offset_13", expected_continuation_rear_air_offset_13),
         ):
             member = f"assets/{MOD_ID}/models/block/{model_name}.json"
             require(json.loads(archive.read(member)) == expected_model,
@@ -2737,8 +2784,8 @@ def check_jar(args):
         continuation_blockstate_member = f"assets/{MOD_ID}/blockstates/christmas_garland_continuation.json"
         require(json.loads(archive.read(continuation_blockstate_member))
                 == garland_generator["make_continuation_blockstate"]()
-                and len(json.loads(archive.read(continuation_blockstate_member)).get("variants", {})) == 28,
-                "Built JAR garland continuation blockstate is missing its facing/offset/model variants")
+                and len(json.loads(archive.read(continuation_blockstate_member)).get("variants", {})) == 56,
+                "Built JAR garland continuation blockstate is missing its rear-air facing/offset/model variants")
         continuation_item_member = f"assets/{MOD_ID}/items/christmas_garland_continuation.json"
         require(json.loads(archive.read(continuation_item_member)) == {
                     "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
@@ -2756,8 +2803,13 @@ def check_jar(args):
                 and "state.getValue(OFFSET) >= 3" in continuation_java
                 and "ChristmasGarlandBlock.getGarlandShape(state.getValue(FACING)" in continuation_java
                 and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
-                and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java,
-                "Built JAR sources must wire continuation destruction into the normal garland particle effect")
+                and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java
+                and 'BooleanProperty.create("rear_air")' in continuation_java
+                and "builder.add(FACING, OFFSET, REAR_AIR)" in continuation_java
+                and "isRearAir(context.getLevel(), context.getClickedPos(), facing)" in continuation_java
+                and "isRearAir(level, pos, facing)" in continuation_java
+                and "pos.relative(facing.getOpposite())).isAir()" in continuation_java,
+                "Built JAR sources must refresh rear-air model selection from the block behind the continuation")
         dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
         main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
         expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)
@@ -2819,6 +2871,8 @@ def check_jar(args):
                 and all(entry.get("when", {}).get("pair_up") == "true" for entry in jar_forp_entries),
                 "Built JAR must select the shortened stypenka parent in every continuation-enabled stair state")
         stair_continuation_source = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
+        stair_continuation_rear_air_source = json_file(ROOT / "assets-source/blockbench/stypenkaprodolzhenieinair.bbmodel")
+        garland_generator["validate_rear_air_continuation_source"](stair_continuation_source, stair_continuation_rear_air_source, "stypenka", 29)
         expected_stair_continuation = garland_generator["convert_auxiliary_model"](
             stair_continuation_source, "stypenka continuation", ["texture", "texture"], 117, 77,
             (0, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
@@ -2828,6 +2882,15 @@ def check_jar(args):
         require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation.json")) == expected_stair_continuation
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation_reversed.json")) == expected_stair_continuation_reversed,
                 "Built JAR must contain both orientations of the combined stypenka continuation model")
+        expected_stair_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+            stair_continuation_rear_air_source, "stypenka rear-air continuation", ["texture", "texture"], 146, 106,
+            (-1, 2, 0, 18.5, 0, 17), f"{MOD_ID}:block/christmas_garland_stypenka"
+        )[0]
+        expected_stair_continuation_rear_air_reversed = garland_generator["reverse_stair_model"](expected_stair_continuation_rear_air)
+        expected_stair_continuation_rear_air_reversed["credit"] = "Generated from stypenkaprodolzhenieinair.bbmodel with the downhill direction mirrored"
+        require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation_rear_air.json")) == expected_stair_continuation_rear_air
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka_continuation_rear_air_reversed.json")) == expected_stair_continuation_rear_air_reversed,
+                "Built JAR must contain both rear-air stypenka continuation models")
         require(garland_generator["texture_bytes"](stair_continuation_source["textures"][0], "stypenka continuation base", (128, 128)) == expected_stair_base_png
                 and garland_generator["texture_bytes"](stair_continuation_source["textures"][1], "stypenka continuation LabPBR", (128, 128)) == expected_stair_labpbr_png,
                 "Built JAR stypenka continuation source must reuse both exact replacement stypenka textures")
@@ -2853,6 +2916,8 @@ def check_jar(args):
                 == garland_generator["texture_bytes"](stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128)),
                 "Built JAR shortened stypenka2 parent must reuse both full model texture maps")
         stair2_continuation_source = json_file(ROOT / "assets-source/blockbench/stypenka2prodolzhenie.bbmodel")
+        stair2_continuation_rear_air_source = json_file(ROOT / "assets-source/blockbench/stypenka2prodolzhenieinair.bbmodel")
+        garland_generator["validate_rear_air_continuation_source"](stair2_continuation_source, stair2_continuation_rear_air_source, "stypenka2", 26)
         expected_stair2_continuation = garland_generator["convert_auxiliary_model"](
             stair2_continuation_source, "stypenka2 continuation", ["texture", "texture"], 119, 73,
             (-0.5, 2, -10, 17.5, 0.25, 16), f"{MOD_ID}:block/christmas_garland_stypenka2"
@@ -2862,6 +2927,15 @@ def check_jar(args):
         require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2_continuation.json")) == expected_stair2_continuation
                 and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2_continuation_reversed.json")) == expected_stair2_continuation_reversed,
                 "Built JAR must contain both orientations of the stypenka2 continuation model")
+        expected_stair2_continuation_rear_air = garland_generator["convert_auxiliary_model"](
+            stair2_continuation_rear_air_source, "stypenka2 rear-air continuation", ["texture", "texture"], 145, 99,
+            (-1, 2, -10, 17.5, 0.25, 16), f"{MOD_ID}:block/christmas_garland_stypenka2"
+        )[0]
+        expected_stair2_continuation_rear_air_reversed = garland_generator["reverse_stair_model"](expected_stair2_continuation_rear_air)
+        expected_stair2_continuation_rear_air_reversed["credit"] = "Generated from stypenka2prodolzhenieinair.bbmodel with the downhill direction mirrored"
+        require(json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2_continuation_rear_air.json")) == expected_stair2_continuation_rear_air
+                and json.loads(archive.read(f"assets/{MOD_ID}/models/block/christmas_garland_stypenka2_continuation_rear_air_reversed.json")) == expected_stair2_continuation_rear_air_reversed,
+                "Built JAR must contain both rear-air stypenka2 continuation models")
         require(all(garland_generator["texture_bytes"](texture, "stypenka2 continuation texture", (128, 128))
                     == garland_generator["texture_bytes"](stair2_base_texture if index == 0 else stair2_labpbr_texture,
                         "stypenka2 source texture", (128, 128))

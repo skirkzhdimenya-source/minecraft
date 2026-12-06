@@ -43,6 +43,13 @@ STYPENKA2_FORP_MODEL_ID = f"{STYPENKA2_MODEL_ID}_forp"
 STYPENKA2_FORP_REVERSED_MODEL_ID = f"{STYPENKA2_FORP_MODEL_ID}_reversed"
 STYPENKA2_CONTINUATION_MODEL_ID = f"{BLOCK_ID}_stypenka2_continuation"
 STYPENKA2_CONTINUATION_REVERSED_MODEL_ID = f"{STYPENKA2_CONTINUATION_MODEL_ID}_reversed"
+CONTINUATION_REAR_AIR_MODEL_ID = f"{CONTINUATION_MODEL_ID}_rear_air"
+CONTINUATION_REAR_AIR_OFFSET_8_MODEL_ID = f"{CONTINUATION_REAR_AIR_MODEL_ID}_offset_8"
+CONTINUATION_REAR_AIR_OFFSET_13_MODEL_ID = f"{CONTINUATION_REAR_AIR_MODEL_ID}_offset_13"
+STYPENKA_CONTINUATION_REAR_AIR_MODEL_ID = f"{STYPENKA_CONTINUATION_MODEL_ID}_rear_air"
+STYPENKA_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID = f"{STYPENKA_CONTINUATION_REAR_AIR_MODEL_ID}_reversed"
+STYPENKA2_CONTINUATION_REAR_AIR_MODEL_ID = f"{STYPENKA2_CONTINUATION_MODEL_ID}_rear_air"
+STYPENKA2_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID = f"{STYPENKA2_CONTINUATION_REAR_AIR_MODEL_ID}_reversed"
 REMOVED_STYPENKA2_FORP_LIGHT_UUIDS = {
     "28ddd719-1f74-aaff-bef2-5791288068d7",
     "e6874160-31a4-21aa-4c61-57df032e28ba",
@@ -67,6 +74,55 @@ def write_json(path, value):
         json.dumps(value, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+def validate_rear_air_continuation_source(base_source, rear_air_source, label, expected_extra_lights):
+    base_elements = base_source.get("elements", [])
+    rear_elements = rear_air_source.get("elements", [])
+    base_ids = [element.get("uuid") for element in base_elements]
+    rear_ids = [element.get("uuid") for element in rear_elements]
+    if None in base_ids or len(set(base_ids)) != len(base_ids):
+        raise SystemExit(f"The base {label} continuation has missing or duplicate element UUIDs")
+    if None in rear_ids or len(set(rear_ids)) != len(rear_ids):
+        raise SystemExit(f"The rear-air {label} continuation has missing or duplicate element UUIDs")
+    if rear_ids[:len(base_ids)] != base_ids:
+        raise SystemExit(f"The rear-air {label} continuation must retain all original elements in their original order")
+    added_elements = rear_elements[len(base_elements):]
+    if len(added_elements) != expected_extra_lights or any(
+        element.get("name") != "light" or element.get("type") != "cube"
+        or element.get("from", [None])[0] != -1 or element.get("to", [None])[0] != 0
+        for element in added_elements
+    ):
+        raise SystemExit(
+            f"The rear-air {label} continuation must append exactly {expected_extra_lights} back-facing light cubes"
+        )
+    for base_element, rear_element in zip(base_elements, rear_elements):
+        base_core = {key: value for key, value in base_element.items() if key != "faces"}
+        rear_core = {key: value for key, value in rear_element.items() if key != "faces"}
+        if base_core != rear_core:
+            raise SystemExit(f"The rear-air {label} continuation changes existing cube geometry: {base_element.get('uuid')}")
+        base_faces = base_element.get("faces", {})
+        rear_faces = rear_element.get("faces", {})
+        if set(base_faces) != set(rear_faces):
+            raise SystemExit(f"The rear-air {label} continuation changes existing face coverage: {base_element.get('uuid')}")
+        for face_name in base_faces:
+            base_face, rear_face = base_faces[face_name], rear_faces[face_name]
+            if base_face == rear_face:
+                continue
+            if face_name != "west" or {
+                key: value for key, value in base_face.items() if key != "uv"
+            } != {
+                key: value for key, value in rear_face.items() if key != "uv"
+            }:
+                raise SystemExit(f"The rear-air {label} continuation has an unexpected existing face change: {base_element.get('uuid')} {face_name}")
+    base_textures, rear_textures = base_source.get("textures", []), rear_air_source.get("textures", [])
+    if len(base_textures) != 2 or [t.get("name") for t in base_textures] != [t.get("name") for t in rear_textures]:
+        raise SystemExit(f"The rear-air {label} continuation must retain the two original texture slots")
+    for index, (base_texture, rear_texture) in enumerate(zip(base_textures, rear_textures)):
+        if texture_bytes(base_texture, f"{label} base continuation texture {index}", (128, 128)) != texture_bytes(
+            rear_texture, f"{label} rear-air continuation texture {index}", (128, 128)
+        ):
+            raise SystemExit(f"The rear-air {label} continuation must reuse both original texture maps byte-for-byte")
+
 
 def offset_model_y(model, pixels, label):
     shifted = copy.deepcopy(model)
@@ -894,20 +950,22 @@ def make_garland_blockstate():
 
 def make_continuation_blockstate():
     variants = {}
+    model_pairs = (
+        (CONTINUATION_MODEL_ID, CONTINUATION_REAR_AIR_MODEL_ID),
+        (CONTINUATION_OFFSET_8_MODEL_ID, CONTINUATION_REAR_AIR_OFFSET_8_MODEL_ID),
+        (CONTINUATION_OFFSET_13_MODEL_ID, CONTINUATION_REAR_AIR_OFFSET_13_MODEL_ID),
+        (STYPENKA_CONTINUATION_MODEL_ID, STYPENKA_CONTINUATION_REAR_AIR_MODEL_ID),
+        (STYPENKA_CONTINUATION_REVERSED_MODEL_ID, STYPENKA_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID),
+        (STYPENKA2_CONTINUATION_MODEL_ID, STYPENKA2_CONTINUATION_REAR_AIR_MODEL_ID),
+        (STYPENKA2_CONTINUATION_REVERSED_MODEL_ID, STYPENKA2_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID),
+    )
     for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-        for offset, model in (
-            (0, CONTINUATION_MODEL_ID),
-            (1, CONTINUATION_OFFSET_8_MODEL_ID),
-            (2, CONTINUATION_OFFSET_13_MODEL_ID),
-            (3, STYPENKA_CONTINUATION_MODEL_ID),
-            (4, STYPENKA_CONTINUATION_REVERSED_MODEL_ID),
-            (5, STYPENKA2_CONTINUATION_MODEL_ID),
-            (6, STYPENKA2_CONTINUATION_REVERSED_MODEL_ID),
-        ):
-            entry = {"model": f"{MOD_ID}:block/{model}"}
-            if rotation:
-                entry["y"] = rotation
-            variants[f"facing={facing},offset={offset}"] = entry
+        for offset, (normal_model, rear_air_model) in enumerate(model_pairs):
+            for rear_air in (False, True):
+                entry = {"model": f"{MOD_ID}:block/{rear_air_model if rear_air else normal_model}"}
+                if rotation:
+                    entry["y"] = rotation
+                variants[f"facing={facing},offset={offset},rear_air={str(rear_air).lower()}"] = entry
     return {"variants": variants}
 
 
@@ -916,13 +974,16 @@ def main():
     parser.add_argument("--model", default="assets-source/blockbench/oeoqf.bbmodel")
     parser.add_argument("--continuation-parent-model", default="assets-source/blockbench/oeoqfforp.bbmodel")
     parser.add_argument("--continuation-model", default="assets-source/blockbench/prodolzhenie.bbmodel")
+    parser.add_argument("--continuation-rear-air-model", default="assets-source/blockbench/prodolzhenieinair.bbmodel")
     parser.add_argument("--corner-model", default="assets-source/blockbench/garland_outer_corner.bbmodel")
     parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
     parser.add_argument("--stair-forp-model", default="assets-source/blockbench/stypenkaforp.bbmodel")
     parser.add_argument("--stair-continuation-model", default="assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
+    parser.add_argument("--stair-continuation-rear-air-model", default="assets-source/blockbench/stypenkaprodolzhenieinair.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
     parser.add_argument("--stair2-forp-model", default="assets-source/blockbench/stypenka2forp.bbmodel")
     parser.add_argument("--stair2-continuation-model", default="assets-source/blockbench/stypenka2prodolzhenie.bbmodel")
+    parser.add_argument("--stair2-continuation-rear-air-model", default="assets-source/blockbench/stypenka2prodolzhenieinair.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
     parser.add_argument("--dual-model", default="assets-source/blockbench/stikblockov.bbmodel")
     parser.add_argument("--two-vodnoi-model", default="assets-source/blockbench/2vodnoi.bbmodel")
@@ -963,6 +1024,15 @@ def main():
         raise SystemExit("The continuation Blockbench project must reuse the original base texture bytes")
     if texture_bytes(continuation_labpbr_texture, "continuation LabPBR", (128, 128)) != texture_bytes(labpbr_texture, "LabPBR", (128, 128)):
         raise SystemExit("The continuation Blockbench project must reuse the original LabPBR texture bytes")
+    continuation_rear_air_source = json.loads(Path(args.continuation_rear_air_model).read_text(encoding="utf-8"))
+    validate_rear_air_continuation_source(continuation_source, continuation_rear_air_source, "regular", 24)
+    continuation_rear_air_model, _, _ = convert_auxiliary_model(
+        continuation_rear_air_source, "regular rear-air garland continuation", ["texture", "texture_s.png"], 116, 82,
+        (-1, 2, 2.75, 23.25, 0, 16), TEXTURE_ID
+    )
+    continuation_rear_air_model["display"] = continuation_model["display"]
+    continuation_rear_air_offset_8 = offset_model_y(continuation_rear_air_model, 8, "rear-air continuation above a bottom slab")
+    continuation_rear_air_offset_13 = offset_model_y(continuation_rear_air_model, 13, "rear-air continuation above a closed bottom trapdoor")
     short_parent_offset_8 = offset_model_y(short_parent_model, 8, "continuation parent above a bottom slab")
     short_parent_offset_13 = offset_model_y(short_parent_model, 13, "continuation parent above a closed bottom trapdoor")
     continuation_offset_8 = offset_model_y(continuation_model, 8, "continuation above a bottom slab")
@@ -1012,6 +1082,14 @@ def main():
     stair_continuation_labpbr_png = texture_bytes(stair_continuation_labpbr_texture, "stypenka continuation LabPBR", (128, 128))
     if stair_continuation_base_png != stair_base_png or stair_continuation_labpbr_png != stair_labpbr_png:
         raise SystemExit("The stypenka continuation model must reuse the replacement stypenka base and LabPBR textures byte-for-byte")
+    stair_continuation_rear_air_source = json.loads(Path(args.stair_continuation_rear_air_model).read_text(encoding="utf-8"))
+    validate_rear_air_continuation_source(stair_continuation_source, stair_continuation_rear_air_source, "stypenka", 29)
+    stair_continuation_rear_air_model, _, _ = convert_auxiliary_model(
+        stair_continuation_rear_air_source, "stypenka rear-air continuation", ["texture", "texture"], 146, 106,
+        (-1, 2, 0, 18.5, 0, 17), STAIR_TEXTURE_ID
+    )
+    stair_continuation_rear_air_reversed_model = reverse_stair_model(stair_continuation_rear_air_model)
+    stair_continuation_rear_air_reversed_model["credit"] = "Generated from stypenkaprodolzhenieinair.bbmodel with the downhill direction mirrored"
     stair2_source = json.loads(Path(args.stair2_model).read_text(encoding="utf-8"))
     stair2_model, stair2_base_texture, stair2_labpbr_texture = convert_auxiliary_model(
         stair2_source, "stypenka2", ["texture", "texture"], 85, 37,
@@ -1040,6 +1118,14 @@ def main():
     if (texture_bytes(stair2_continuation_base_texture, "stypenka2 continuation base", (128, 128)) != stair2_base_png
         or texture_bytes(stair2_continuation_labpbr_texture, "stypenka2 continuation LabPBR", (128, 128)) != stair2_labpbr_png):
         raise SystemExit("The stypenka2 continuation model must reuse both full stypenka2 texture maps byte-for-byte")
+    stair2_continuation_rear_air_source = json.loads(Path(args.stair2_continuation_rear_air_model).read_text(encoding="utf-8"))
+    validate_rear_air_continuation_source(stair2_continuation_source, stair2_continuation_rear_air_source, "stypenka2", 26)
+    stair2_continuation_rear_air_model, _, _ = convert_auxiliary_model(
+        stair2_continuation_rear_air_source, "stypenka2 rear-air continuation", ["texture", "texture"], 145, 99,
+        (-1, 2, -10, 17.5, 0.25, 16), STYPENKA2_TEXTURE_ID
+    )
+    stair2_continuation_rear_air_reversed_model = reverse_stair_model(stair2_continuation_rear_air_model)
+    stair2_continuation_rear_air_reversed_model["credit"] = "Generated from stypenka2prodolzhenieinair.bbmodel with the downhill direction mirrored"
     two_vodnoi_source = json.loads(Path(args.two_vodnoi_model).read_text(encoding="utf-8"))
     two_vodnoi_model, _, _ = convert_two_vodnoi_model(two_vodnoi_source, stair2_source)
     two_vodnoi_for_stairs_source = json.loads(Path(args.two_vodnoi_for_stairs_model).read_text(encoding="utf-8"))
@@ -1098,6 +1184,9 @@ def main():
     write_json(assets / "models" / "block" / f"{CONTINUATION_MODEL_ID}.json", continuation_model)
     write_json(assets / "models" / "block" / f"{CONTINUATION_OFFSET_8_MODEL_ID}.json", continuation_offset_8)
     write_json(assets / "models" / "block" / f"{CONTINUATION_OFFSET_13_MODEL_ID}.json", continuation_offset_13)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_REAR_AIR_MODEL_ID}.json", continuation_rear_air_model)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_REAR_AIR_OFFSET_8_MODEL_ID}.json", continuation_rear_air_offset_8)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_REAR_AIR_OFFSET_13_MODEL_ID}.json", continuation_rear_air_offset_13)
     write_json(assets / "blockstates" / f"{CONTINUATION_BLOCK_ID}.json", make_continuation_blockstate())
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)
@@ -1105,6 +1194,8 @@ def main():
     write_json(assets / "models" / "block" / f"{STAIR_FORP_REVERSED_MODEL_ID}.json", stair_forp_reversed_model)
     write_json(assets / "models" / "block" / f"{STYPENKA_CONTINUATION_MODEL_ID}.json", stair_continuation_model)
     write_json(assets / "models" / "block" / f"{STYPENKA_CONTINUATION_REVERSED_MODEL_ID}.json", stair_continuation_reversed_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA_CONTINUATION_REAR_AIR_MODEL_ID}.json", stair_continuation_rear_air_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID}.json", stair_continuation_rear_air_reversed_model)
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
@@ -1112,6 +1203,8 @@ def main():
     write_json(assets / "models" / "block" / f"{STYPENKA2_FORP_REVERSED_MODEL_ID}.json", stair2_forp_reversed_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_MODEL_ID}.json", stair2_continuation_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_REVERSED_MODEL_ID}.json", stair2_continuation_reversed_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_REAR_AIR_MODEL_ID}.json", stair2_continuation_rear_air_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_REAR_AIR_REVERSED_MODEL_ID}.json", stair2_continuation_rear_air_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "models" / "block" / f"{OFFSET_8_MODEL_ID}.json", offset_8_model)

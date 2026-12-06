@@ -3,7 +3,9 @@ package com.den919191.christmasleaves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -36,6 +38,16 @@ public final class ChristmasGarlandContinuationBlock extends HorizontalDirection
         return this.defaultBlockState()
             .setValue(FACING, parent.getValue(FACING))
             .setValue(OFFSET, ChristmasGarlandBlock.continuationOffset(parent));
+    }
+
+    @Override
+    public void spawnDestroyByEntityParticles(Level level, Entity entity, BlockPos pos, BlockState state) {
+        ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity);
+    }
+
+    @Override
+    public void spawnDestroyParticles(Level level, BlockPos pos, BlockState state) {
+        ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null);
     }
 
     @Override

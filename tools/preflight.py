@@ -126,6 +126,18 @@ def vector3(value):
     return [float(component) for component in value]
 
 
+def max_box_edge_y(part):
+    values = []
+    for box in part.get("boxes", []):
+        coordinates = box.get("coordinates")
+        require(isinstance(coordinates, list) and len(coordinates) == 6,
+                f"Invalid CEM box coordinates for head anchor: {part.get('id', part.get('part', '<unnamed>'))}")
+        values.append(float(coordinates[1]) + float(coordinates[4]))
+    require(values,
+            f"CEM part has no box geometry for vertical head anchoring: {part.get('id', part.get('part', '<unnamed>'))}")
+    return max(values)
+
+
 def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids, head_anchor_to_body=(0, 0, 0)):
     fresh_body = next((part for part in fresh_document["models"] if part.get("part") == "body"), None)
     old_head = next((part for part in christmas_document["models"] if part.get("part") == "head"), None)
@@ -133,19 +145,27 @@ def merge_christmas_head_decorations(fresh_document, christmas_document, decorat
             "Cannot validate Christmas head decorations: body/head anchor missing")
     fresh_head = find_cem_part(fresh_body.get("submodels", []), "head2")
     require(fresh_head is not None,
-            "Fresh Animations model has no animated head2 part for Christmas decorations")
+            "Cannot validate Christmas head decorations: Fresh Animations has no animated head2 part")
     old_parent = [a + b for a, b in zip(vector3(old_head.get("translate")), vector3(list(head_anchor_to_body)))]
     new_parent = [a + b for a, b in zip(vector3(fresh_body.get("translate")), vector3(fresh_head.get("translate")))]
+    old_head_edge_y = max_box_edge_y(old_head)
+    fresh_head_edge_y = max_box_edge_y(fresh_head)
     available = {part.get("id"): part for part in old_head.get("submodels", [])}
     for identifier in decoration_ids:
         require(identifier in available,
                 f"Christmas source model is missing the expected head decoration: {identifier}")
         decoration = copy.deepcopy(available[identifier])
         old_child = vector3(decoration.get("translate"))
+        decoration_edge_y = max_box_edge_y(decoration)
+        old_edge_offset = old_child[1] + decoration_edge_y - old_head_edge_y
         decoration["translate"] = [
-            round(old_parent[i] + old_child[i] - new_parent[i], 4)
-            for i in range(3)
+            round(old_parent[0] + old_child[0] - new_parent[0], 4),
+            round(old_child[1] + fresh_head_edge_y - old_head_edge_y, 4),
+            round(old_parent[2] + old_child[2] - new_parent[2], 4),
         ]
+        new_edge_offset = decoration["translate"][1] + decoration_edge_y - fresh_head_edge_y
+        require(abs(old_edge_offset - new_edge_offset) < 0.0001,
+                f"Christmas head decoration {identifier} lost its offset from the upper head geometry edge")
         fresh_head.setdefault("submodels", []).append(decoration)
     return fresh_document
 
@@ -388,7 +408,27 @@ def validate(args):
             and 'addIfMissing(builder, entries, "shulker")' not in mob_spawner_source
             and 'isVanilla(baseType, "shulker")' not in mob_spawner_source,
             "Christmas shulkers must not be registered for natural spawning or added to biome spawn lists")
+    christmas_spawn_source = (java / "ChristmasMobSpawns.java").read_text(encoding="utf-8")
+    require("DEFAULT_CHRISTMAS_CHANCE_PERCENT = 50" in christmas_spawn_source
+            and "COLD_BIOME_CHRISTMAS_CHANCE_PERCENT = 70" in christmas_spawn_source
+            and "random.nextInt(100) < chancePercent" in christmas_spawn_source,
+            "Christmas mob spawn chances must be 50% by default and 70% in cold biomes")
+    require('@Inject(method = "mobsAt"' in mob_spawner_source
+            and "Weighted<" in mob_spawner_source
+            and "weighted.weight()" in mob_spawner_source
+            and "Math.multiplyExact(weight, 10)" in mob_spawner_source
+            and "Math.multiplyExact(weight, variantSharePerTen)" in mob_spawner_source
+            and "variantSharePerTen = winter && christmasType != ModChristmasMobs.SLIME ? 7 : 5" in mob_spawner_source
+            and "new MobSpawnSettings.SpawnerData(christmasType, spawnData.count())" in mob_spawner_source
+            and 'addIfMissing(candidates, entries, "bee")' not in mob_spawner_source
+            and 'addIfMissing(candidates, entries, "pig")' in mob_spawner_source
+            and '@Inject(method = "getRandomSpawnMobAt"' not in mob_spawner_source,
+            "Natural spawn variants must exist in the weighted candidate list with a 70/30 or 50/50 weight split; bees must not be added as standalone winter spawns")
     village_golem_source = (java / "mixin/ChristmasVillageGolemMixin.java").read_text(encoding="utf-8")
+    require("ChristmasMobSpawns.rollSpawnChance(level.getRandom(), christmasChancePercent)" in village_golem_source
+            and "ChristmasMobSpawns.COLD_BIOME_CHRISTMAS_CHANCE_PERCENT" in village_golem_source
+            and "ChristmasMobSpawns.DEFAULT_CHRISTMAS_CHANCE_PERCENT" in village_golem_source,
+            "Village golems must use 70/30 in cold biomes and 50/50 in all other biomes")
     require("@ModifyArg" in village_golem_source
             and "method = \"spawnGolemIfNeeded\"" in village_golem_source
             and "SpawnUtil;trySpawnMob(" in village_golem_source
@@ -2256,8 +2296,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.51.jar",
-                "Built JAR does not use the christmas-collection 2.0.47 release artifact name")
+        require(jar.name == "christmas-collection-2.0.54.jar",
+                "Built JAR does not use the christmas-collection 2.0.54 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

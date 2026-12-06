@@ -29,9 +29,12 @@ public abstract class ChristmasVillageGolemMixin {
 
         Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(vanillaType);
         BlockPos villagerPos = villager.blockPosition();
-        if (Identifier.fromNamespaceAndPath("minecraft", "iron_golem").equals(id)
-            && ChristmasMobSpawns.isWinterBiome(level, villagerPos)) {
-            return ModChristmasMobs.IRON_GOLEM;
+        if (Identifier.fromNamespaceAndPath("minecraft", "iron_golem").equals(id)) {
+            int christmasChancePercent = ChristmasMobSpawns.isWinterBiome(level, villagerPos)
+                ? ChristmasMobSpawns.COLD_BIOME_CHRISTMAS_CHANCE_PERCENT
+                : ChristmasMobSpawns.DEFAULT_CHRISTMAS_CHANCE_PERCENT;
+            return ChristmasMobSpawns.rollSpawnChance(level.getRandom(), christmasChancePercent)
+                ? ModChristmasMobs.IRON_GOLEM : vanillaType;
         }
         return vanillaType;
     }

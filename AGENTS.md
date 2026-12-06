@@ -149,9 +149,9 @@ Do not exceed the 20-minute session limit to finish documentation or to obtain o
 
 
 ### 2026-12-05 Christmas mob spawn rules
-- Winter biome mob copies must be selected by a 50/50 substitution after the corresponding vanilla spawn candidate is chosen. Do not double candidate weights or replace the complete biome spawn lists. Add only missing base candidates to the selected category with a small weight, preserving existing entries; copy each vanilla SpawnPlacements data entry to its Christmas EntityType so position rules remain identical.
-- The winter biome whitelist for this feature is snowy_plains, ice_spikes, snowy_taiga, grove, snowy_slopes, frozen_peaks, jagged_peaks, frozen_river, snowy_beach, frozen_ocean and deep_frozen_ocean. Swamp slime substitution applies only to minecraft:swamp.
-- Villager-spawned iron golems become Christmas iron golems only when the villager's biome is in that winter whitelist. Do not change village spawn thresholds or replace golems in other biomes.
+- In the winter biome whitelist, selected vanilla Pig/Bee/Creeper/Enderman/Witch spawn candidates become their Christmas copies 70% of the time and remain vanilla 30% of the time. In all other biomes, every already-eligible vanilla Pig/Bee/Creeper/Enderman/Witch/Slime candidate uses a 50/50 substitution. Never add a mob to a biome where its vanilla counterpart is not an eligible spawn candidate. Do not double existing candidate weights or replace complete biome spawn lists. Preserve the existing small-weight addition for missing base candidates in the winter list/swamp; copy each vanilla SpawnPlacements data entry to its Christmas EntityType so position rules remain identical.
+- The winter biome whitelist for the 70/30 rate is snowy_plains, ice_spikes, snowy_taiga, grove, snowy_slopes, frozen_peaks, jagged_peaks, frozen_river, snowy_beach, frozen_ocean and deep_frozen_ocean. Only add a missing base Slime candidate in minecraft:swamp; do not broaden other biome candidate lists.
+- Villager-spawned iron golems use 70% Christmas / 30% vanilla in the winter whitelist and 50% / 50% in all other biomes. Do not change village spawn thresholds or the vanilla village-spawn algorithm.
 - The hand-built Christmas iron golem requires the vanilla pumpkin + three middle iron blocks + bottom-center iron block, plus at least one SNOW_BLOCK at either bottom-side position. Standard 4-iron construction without side snow remains vanilla. The side snow blocks are consumed with the pattern.
 
 ### 2026-12-05 village golem Mixin target correction
@@ -231,3 +231,15 @@ worldedit-mod-7.4.6.jar
 - The user wants normal, useful completion reports in this chat, as before: summarize what changed, what was checked, the outcome of each relevant check, and provide links to commits/builds/files when available. Do not replace these reports with only "Готово".
 - The user's complaint about receiving a "письмо" referred to an actual email notification sent to their email inbox, not to the in-chat completion report. Do not send email notifications or email messages; communicate in this chat.
 - Do not claim completion until the work is actually finished and verified.
+
+### 2026-12-06 Christmas mob CEM head-decoration anchoring
+- The source Christmas iron-golem and creeper heads and Fresh Animations `head2` use different local box Y ranges. Do not preserve a decoration's absolute root-space Y when moving it from the source head to Fresh Animations `head2`; that can embed the hat/bone into the replacement head geometry.
+- For each attached decoration, preserve its vertical offset from the source head's maximum box Y edge: `newDecorationY = oldDecorationY + freshHeadMaxBoxY - christmasHeadMaxBoxY`. Compute each maximum from the root part's own `boxes[*].coordinates[1] + coordinates[4]`; do not include child decoration geometry in the head edge.
+- With the committed source assets this yields golem hat Y=6 (source head edge 43, Fresh head2 edge 10), creeper hat Y=5 and bone Y=-0.75 (source head edge 26, Fresh head2 edge 8). Apply the same anchoring to `creeper_charge.jem`. Keep the existing X/Z body/head pivot adjustment, CEM part IDs, decoration submodels, and Fresh Animations animation files unchanged.
+- Preflight must verify that each decoration retains the same offset from the upper head-geometry edge in source and generated CEM, and repeat the check against the packaged JAR. Client rendering with EMF/ETF and Fresh Animations still requires an in-game visual check.
+
+
+### 2026-12-06 natural-spawn candidate validation correction
+- Never replace a selected `SpawnerData` in the RETURN hook of `NaturalSpawner.getRandomSpawnMobAt`. Minecraft 26.3 validates that the selected record is still present in the `NaturalSpawner.mobsAt` candidate list for that exact position; a post-selection Christmas record is not in that list and is rejected. Add vanilla and Christmas records to the returned `WeightedList` before selection, then split each eligible entry's original weight: 3:7 in the cold whitelist and 5:5 elsewhere. Scale every list entry by the same factor of 10 so non-target mob probabilities remain unchanged; preserve each original count provider.
+- Never add Bee with `addIfMissing` to winter biome natural-spawn candidates. Bees are associated with bee nests rather than being a standalone winter-biome spawn candidate. Keep the Christmas Bee available through its spawn egg; only split a Bee entry if a vanilla Bee candidate is already present in the list from an explicit data/mod source.
+- Preflight must protect against both regressions: no post-selection species substitution and no artificial winter Bee candidate.

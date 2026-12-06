@@ -78,6 +78,18 @@ def vector3(value):
     return [float(component) for component in value]
 
 
+def max_box_edge_y(part):
+    values = []
+    for box in part.get("boxes", []):
+        coordinates = box.get("coordinates")
+        require(isinstance(coordinates, list) and len(coordinates) == 6,
+                f"Invalid CEM box coordinates for head anchor: {part.get('id', part.get('part', '<unnamed>'))}")
+        values.append(float(coordinates[1]) + float(coordinates[4]))
+    require(values,
+            f"CEM part has no box geometry for vertical head anchoring: {part.get('id', part.get('part', '<unnamed>'))}")
+    return max(values)
+
+
 def merge_christmas_head_decorations(fresh_document, christmas_document, decoration_ids, head_anchor_to_body=(0, 0, 0)):
     fresh_body = next((part for part in fresh_document["models"] if part.get("part") == "body"), None)
     old_head = next((part for part in christmas_document["models"] if part.get("part") == "head"), None)
@@ -85,19 +97,27 @@ def merge_christmas_head_decorations(fresh_document, christmas_document, decorat
             "Cannot merge Christmas head decorations: body/head anchor missing")
     fresh_head = find_part(fresh_body.get("submodels", []), "head2")
     require(fresh_head is not None,
-            "Fresh Animations model has no animated head2 part to attach Christmas decorations")
+            "Cannot merge Christmas head decorations: Fresh Animations has no animated head2 part")
     old_parent = [a + b for a, b in zip(vector3(old_head.get("translate")), vector3(list(head_anchor_to_body)))]
     new_parent = [a + b for a, b in zip(vector3(fresh_body.get("translate")), vector3(fresh_head.get("translate")))]
+    old_head_edge_y = max_box_edge_y(old_head)
+    fresh_head_edge_y = max_box_edge_y(fresh_head)
     available = {part.get("id"): part for part in old_head.get("submodels", [])}
     for identifier in decoration_ids:
         require(identifier in available,
                 f"Christmas source model is missing the expected head decoration: {identifier}")
         decoration = copy.deepcopy(available[identifier])
         old_child = vector3(decoration.get("translate"))
+        decoration_edge_y = max_box_edge_y(decoration)
+        old_edge_offset = old_child[1] + decoration_edge_y - old_head_edge_y
         decoration["translate"] = [
-            round(old_parent[i] + old_child[i] - new_parent[i], 4)
-            for i in range(3)
+            round(old_parent[0] + old_child[0] - new_parent[0], 4),
+            round(old_child[1] + fresh_head_edge_y - old_head_edge_y, 4),
+            round(old_parent[2] + old_child[2] - new_parent[2], 4),
         ]
+        new_edge_offset = decoration["translate"][1] + decoration_edge_y - fresh_head_edge_y
+        require(abs(old_edge_offset - new_edge_offset) < 0.0001,
+                f"Christmas head decoration {identifier} lost its offset from the upper head geometry edge")
         fresh_head.setdefault("submodels", []).append(decoration)
     return fresh_document
 

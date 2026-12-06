@@ -6,27 +6,26 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.StructureManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
-import java.util.Optional;
 
 @Mixin(NaturalSpawner.class)
 public abstract class ChristmasNaturalSpawnerMixin {
     @Inject(method = "mobsAt", at = @At("RETURN"), cancellable = true)
-    private static void christmas$addWinterAndSwampCandidates(
+    private static void christmas$splitEligibleSpawnWeights(
         ServerLevel level,
         StructureManager structureManager,
         ChunkGenerator generator,
@@ -36,63 +35,63 @@ public abstract class ChristmasNaturalSpawnerMixin {
     ) {
         boolean winter = ChristmasMobSpawns.isWinterBiome(level, pos);
         boolean swamp = ChristmasMobSpawns.isSwampBiome(level, pos);
-        if (!winter && !swamp) return;
-
         WeightedList<MobSpawnSettings.SpawnerData> original = cir.getReturnValue();
-        WeightedList.Builder<MobSpawnSettings.SpawnerData> builder = WeightedList.builder();
-        builder.addAll(original);
+
+        WeightedList.Builder<MobSpawnSettings.SpawnerData> candidates = WeightedList.builder();
+        candidates.addAll(original);
         List<MobSpawnSettings.SpawnerData> entries = original.unwrap().stream()
             .map(weighted -> weighted.value()).toList();
-        boolean changed = false;
 
         if (winter && category == MobCategory.MONSTER) {
-            changed |= addIfMissing(builder, entries, "creeper");
-            changed |= addIfMissing(builder, entries, "enderman");
-            changed |= addIfMissing(builder, entries, "witch");
+            addIfMissing(candidates, entries, "creeper");
+            addIfMissing(candidates, entries, "enderman");
+            addIfMissing(candidates, entries, "witch");
         }
         if (winter && category == MobCategory.CREATURE) {
-            changed |= addIfMissing(builder, entries, "pig");
-            changed |= addIfMissing(builder, entries, "bee");
+            addIfMissing(candidates, entries, "pig");
         }
         if (swamp && category == MobCategory.MONSTER) {
-            changed |= addIfMissing(builder, entries, "slime");
+            addIfMissing(candidates, entries, "slime");
         }
-        if (changed) cir.setReturnValue(builder.build());
+
+        WeightedList<MobSpawnSettings.SpawnerData> eligible = candidates.build();
+        boolean hasChristmasCandidate = eligible.unwrap().stream()
+            .anyMatch(weighted -> christmasTypeFor(weighted.value().type()) != null);
+        if (!hasChristmasCandidate) return;
+
+        WeightedList.Builder<MobSpawnSettings.SpawnerData> split = WeightedList.builder();
+        for (Weighted<MobSpawnSettings.SpawnerData> weighted : eligible.unwrap()) {
+            MobSpawnSettings.SpawnerData spawnData = weighted.value();
+            int weight = weighted.weight();
+            EntityType<?> christmasType = christmasTypeFor(spawnData.type());
+            int totalWeight = Math.multiplyExact(weight, 10);
+
+            if (christmasType == null) {
+                split.add(spawnData, totalWeight);
+                continue;
+            }
+
+            int variantSharePerTen = winter && christmasType != ModChristmasMobs.SLIME ? 7 : 5;
+            int christmasWeight = Math.multiplyExact(weight, variantSharePerTen);
+            int vanillaWeight = totalWeight - christmasWeight;
+            split.add(spawnData, vanillaWeight);
+            split.add(new MobSpawnSettings.SpawnerData(christmasType, spawnData.count()), christmasWeight);
+        }
+
+        cir.setReturnValue(split.build());
     }
 
-    @Inject(method = "getRandomSpawnMobAt", at = @At("RETURN"), cancellable = true)
-    private static void christmas$chooseChristmasTypeHalfTheTime(
-        ServerLevel level,
-        StructureManager structureManager,
-        ChunkGenerator generator,
-        MobCategory category,
-        RandomSource random,
-        BlockPos pos,
-        CallbackInfoReturnable<Optional<MobSpawnSettings.SpawnerData>> cir
-    ) {
-        Optional<MobSpawnSettings.SpawnerData> selected = cir.getReturnValue();
-        if (selected.isEmpty()) return;
-
-        EntityType<?> baseType = selected.get().type();
-        EntityType<?> christmasType = null;
-        if (ChristmasMobSpawns.isWinterBiome(level, pos)) {
-            if (isVanilla(baseType, "pig")) christmasType = ModChristmasMobs.PIG;
-            else if (isVanilla(baseType, "bee")) christmasType = ModChristmasMobs.BEE;
-            else if (isVanilla(baseType, "creeper")) christmasType = ModChristmasMobs.CREEPER;
-            else if (isVanilla(baseType, "enderman")) christmasType = ModChristmasMobs.ENDERMAN;
-            else if (isVanilla(baseType, "witch")) christmasType = ModChristmasMobs.WITCH;
-        } else if (ChristmasMobSpawns.isSwampBiome(level, pos) && isVanilla(baseType, "slime")) {
-            christmasType = ModChristmasMobs.SLIME;
-        }
-
-        if (christmasType != null && random.nextBoolean()) {
-            cir.setReturnValue(Optional.of(
-                new MobSpawnSettings.SpawnerData(christmasType, selected.get().count())
-            ));
-        }
+    private static EntityType<?> christmasTypeFor(EntityType<?> type) {
+        if (isVanilla(type, "pig")) return ModChristmasMobs.PIG;
+        if (isVanilla(type, "bee")) return ModChristmasMobs.BEE;
+        if (isVanilla(type, "creeper")) return ModChristmasMobs.CREEPER;
+        if (isVanilla(type, "enderman")) return ModChristmasMobs.ENDERMAN;
+        if (isVanilla(type, "witch")) return ModChristmasMobs.WITCH;
+        if (isVanilla(type, "slime")) return ModChristmasMobs.SLIME;
+        return null;
     }
 
-    private static boolean addIfMissing(
+    private static void addIfMissing(
         WeightedList.Builder<MobSpawnSettings.SpawnerData> builder,
         List<MobSpawnSettings.SpawnerData> entries,
         String vanillaId
@@ -100,9 +99,8 @@ public abstract class ChristmasNaturalSpawnerMixin {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(
             Identifier.fromNamespaceAndPath("minecraft", vanillaId)
         );
-        if (type == null || entries.stream().anyMatch(entry -> entry.type() == type)) return false;
+        if (type == null || entries.stream().anyMatch(entry -> entry.type() == type)) return;
         builder.add(new MobSpawnSettings.SpawnerData(type, ConstantInt.of(1)), 1);
-        return true;
     }
 
     private static boolean isVanilla(EntityType<?> type, String id) {

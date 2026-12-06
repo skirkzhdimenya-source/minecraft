@@ -258,6 +258,9 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
         int mode = state.getValue(MODE);
         if (mode == MODE_STAIR || mode == MODE_STAIR_REVERSED) return true;
+        if (mode == MODE_STYPENKA2 || mode == MODE_STYPENKA2_REVERSED) return true;
+        if (mode == MODE_AUTO && state.getValue(DIAGONAL_PAIR)
+            && !state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT)) return true;
         if (state.getValue(DIAGONAL_PAIR)) return false;
         if (mode < MODE_AUTO || mode > MODE_OFFSET_13) return false;
         if (mode != MODE_AUTO) return true;
@@ -269,6 +272,12 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         int mode = state.getValue(MODE);
         if (mode == MODE_STAIR) return 3;
         if (mode == MODE_STAIR_REVERSED) return 4;
+        if (mode == MODE_STYPENKA2) return 5;
+        if (mode == MODE_STYPENKA2_REVERSED) return 6;
+        if (mode == MODE_AUTO && state.getValue(DIAGONAL_PAIR)
+            && !state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT)) {
+            return state.getValue(PAIR_REVERSED) ? 6 : 5;
+        }
         if (mode == MODE_AUTO && state.getValue(STAIR_SIDE)
             && !state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT)) {
             return state.getValue(STAIR_REVERSED) ? 4 : 3;
@@ -276,6 +285,14 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         if (mode == MODE_OFFSET_8 || (mode == MODE_AUTO && state.getValue(SLAB_SUPPORT))) return 1;
         if (mode == MODE_OFFSET_13 || (mode == MODE_AUTO && state.getValue(TRAPDOOR_SUPPORT))) return 2;
         return 0;
+    }
+
+    private static boolean usesContinuationPairFlag(BlockState state) {
+        int mode = state.getValue(MODE);
+        return mode == MODE_STAIR || mode == MODE_STAIR_REVERSED
+            || mode == MODE_STYPENKA2 || mode == MODE_STYPENKA2_REVERSED
+            || (mode == MODE_AUTO && state.getValue(DIAGONAL_PAIR)
+                && !state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT));
     }
 
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
@@ -334,8 +351,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                     facing, facing.getClockWise(), 0));
         }
         if (structuralState.getValue(MODE) != MODE_DUAL) {
-            if (supportsContinuation(structuralState)
-                && level.getBlockState(pos.below()).is(ModGarland.CONTINUATION_BLOCK)) {
+            boolean hasContinuation = level.getBlockState(pos.below()).is(ModGarland.CONTINUATION_BLOCK);
+            if (usesContinuationPairFlag(structuralState)) {
+                updated = updated.setValue(PAIR_UP, supportsContinuation(structuralState) && hasContinuation);
+            } else if (supportsContinuation(structuralState) && hasContinuation) {
                 updated = updated.setValue(PAIR_UP, true);
             }
             return updated;

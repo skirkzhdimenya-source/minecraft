@@ -958,9 +958,13 @@ def validate(args):
     short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
     continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
     garland_generator["validate_continuation_parent_source"](original_garland_project, short_garland_project)
+    expected_item_display = garland_generator["make_garland_item_display"](original_garland_project.get("display"))
+    require(garland_model.get("display") == expected_item_display,
+            "Wall-garland item must use compact first/third-person and ground transforms with its side-on GUI angle")
     expected_short_garland = garland_generator["convert_model"](
         short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
     )[0]
+    expected_short_garland["display"] = expected_item_display
     expected_short_offset_8 = garland_generator["offset_model_y"](
         expected_short_garland, 8, "continuation parent above a bottom slab"
     )
@@ -971,6 +975,7 @@ def validate(args):
         "convert_auxiliary_model"
     ](continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
       (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland")
+    expected_continuation["display"] = expected_item_display
     continuation_rotated_source = [
         element for element in continuation_project["elements"]
         if element.get("rotation") not in (None, 0, 0.0, [0, 0, 0])
@@ -1027,7 +1032,14 @@ def validate(args):
     expected_continuation_loot["pools"][0]["entries"][0]["name"] = f"{MOD_ID}:christmas_garland_continuation"
     require(json_file(continuation_loot_path) == expected_continuation_loot,
             "Garland continuation must drop its own item when broken")
+    garland_java = (java / "ChristmasGarlandBlock.java").read_text(encoding="utf-8")
     continuation_java = (java / "ChristmasGarlandContinuationBlock.java").read_text(encoding="utf-8")
+    require("static void spawnGarlandParticles(" in garland_java
+            and "spawnDestroyByEntityParticles" in continuation_java
+            and "spawnDestroyParticles" in continuation_java
+            and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
+            and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java,
+            "Normal and continuation garlands must share the same wire-and-bulb destroy particles")
     mod_garland_java = (java / "ModGarland.java").read_text(encoding="utf-8")
     creative_tab_java = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
     require("supportsContinuation" in continuation_java and "pos.above()" in continuation_java
@@ -2386,8 +2398,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.55.jar",
-                "Built JAR does not use the christmas-collection 2.0.55 release artifact name")
+        require(jar.name == "christmas-collection-2.0.56.jar",
+                "Built JAR does not use the christmas-collection 2.0.56 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -2519,6 +2531,10 @@ def check_jar(args):
                 and sum(1 for element in garland_elements if element.get("light_emission") == 0) == 24,
                 "Built JAR has incorrect wall-garland element counts or emission values")
         blockbench_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
+        garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
+        expected_item_display = garland_generator["make_garland_item_display"](blockbench_project.get("display"))
+        require(garland_model.get("display") == expected_item_display,
+                "Built JAR wall-garland item has incorrect first/third-person, ground or GUI transforms")
         expected_texture_bytes = {
             "christmas_garland.png": embedded_texture_bytes(blockbench_project, "texture"),
             "christmas_garland_s.png": embedded_texture_bytes(blockbench_project, "texture_s.png"),
@@ -2539,7 +2555,6 @@ def check_jar(args):
                 and garland_model.get("display", {}).get("gui", {}).get("rotation") == [22.5, 300.0, 0.0]
                 and garland_model["display"]["gui"].get("scale") == [0.7, 0.7, 0.7],
                 "Built JAR wall-garland model is missing the particle texture or corrected GUI angle")
-        garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(garland_blockstate == garland_generator["make_garland_blockstate"](),
                 "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
@@ -2550,10 +2565,12 @@ def check_jar(args):
         expected_short_garland = garland_generator["convert_model"](
             short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
         )[0]
+        expected_short_garland["display"] = expected_item_display
         expected_continuation = garland_generator["convert_auxiliary_model"](
             continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
             (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland"
         )[0]
+        expected_continuation["display"] = expected_item_display
         for model_name, expected_model in (
             ("christmas_garland_with_continuation", expected_short_garland),
             ("christmas_garland_with_continuation_offset_8",
@@ -2582,6 +2599,12 @@ def check_jar(args):
         expected_continuation_loot["pools"][0]["entries"][0]["name"] = f"{MOD_ID}:christmas_garland_continuation"
         require(json.loads(archive.read(continuation_loot_member)) == expected_continuation_loot,
                 "Built JAR garland continuation loot table is incorrect")
+        garland_java = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandBlock.java").read_text(encoding="utf-8")
+        continuation_java = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasGarlandContinuationBlock.java").read_text(encoding="utf-8")
+        require("static void spawnGarlandParticles(" in garland_java
+                and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, entity)" in continuation_java
+                and "ChristmasGarlandBlock.spawnGarlandParticles(level, pos, null)" in continuation_java,
+                "Built JAR sources must wire continuation destruction into the normal garland particle effect")
         dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
         main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
         expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

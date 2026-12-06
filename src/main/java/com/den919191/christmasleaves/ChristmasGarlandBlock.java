@@ -771,7 +771,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         spawnGarlandParticles(level, pos, null);
     }
 
-    private static void spawnGarlandParticles(Level level, BlockPos pos, Entity breaker) {
+    static void spawnGarlandParticles(Level level, BlockPos pos, Entity breaker) {
         RandomSource random = level.getRandom();
         int wireCount = 18;
         int bulbCount = 4;

@@ -115,6 +115,37 @@ def validate_continuation_parent_source(main_source, short_source):
         raise SystemExit("The continuation parent must reuse both original garland textures and UV metadata byte-for-byte")
 
 
+def make_garland_item_display(source_display=None):
+    display = copy.deepcopy(source_display or {})
+    third_person_source = display.get("thirdperson_righthand", {})
+    hand_rotation = third_person_source.get("rotation", [32.51, 0.01, 0.0])
+    hand_translation = third_person_source.get("translation", [3.5, 0.5, 0.0])
+    compact_scale = [0.25, 0.25, 0.25]
+
+    third_person = {
+        "rotation": copy.deepcopy(hand_rotation),
+        "translation": copy.deepcopy(hand_translation),
+        "scale": compact_scale,
+    }
+    for context in (
+        "thirdperson_righthand", "thirdperson_lefthand",
+        "firstperson_righthand", "firstperson_lefthand",
+    ):
+        display[context] = copy.deepcopy(third_person)
+
+    display["ground"] = {
+        "rotation": [0.0, 0.0, 0.0],
+        "translation": [0.0, 0.0, 0.0],
+        "scale": compact_scale,
+    }
+    display["gui"] = {
+        "rotation": [22.5, 300.0, 0.0],
+        "translation": [0.0, 0.0, 0.0],
+        "scale": [0.7, 0.7, 0.7],
+    }
+    return display
+
+
 def convert_model(source, expected_elements=59, expected_lights=35, expected_y_bounds=(2.75, 16)):
     if source.get("java_block_version") != "26.3":
         raise SystemExit("The garland Blockbench project must target Minecraft Java 26.3")
@@ -238,13 +269,7 @@ def convert_model(source, expected_elements=59, expected_lights=35, expected_y_b
         "textures": {"0": TEXTURE_ID, "particle": "#0"},
         "elements": elements,
     }
-    display = dict(source.get("display") or {})
-    display["gui"] = {
-        "rotation": [22.5, 300.0, 0.0],
-        "translation": [0.0, 0.0, 0.0],
-        "scale": [0.7, 0.7, 0.7],
-    }
-    model["display"] = display
+    model["display"] = make_garland_item_display(source.get("display"))
     return model, base_texture, labpbr_texture
 
 
@@ -851,12 +876,14 @@ def main():
     short_parent_model, short_base_texture, short_labpbr_texture = convert_model(
         short_parent_source, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
     )
+    short_parent_model["display"] = make_garland_item_display(source.get("display"))
     if short_base_texture != base_texture or short_labpbr_texture != labpbr_texture:
         raise SystemExit("The continuation parent must reuse the original garland textures")
     continuation_model, continuation_base_texture, continuation_labpbr_texture = convert_auxiliary_model(
         continuation_source, "garland continuation", ["texture", "texture_s.png"], 92, 58,
         (0, 2, 2.75, 23.25, 0, 16), TEXTURE_ID
     )
+    continuation_model["display"] = make_garland_item_display(source.get("display"))
     if texture_bytes(continuation_base_texture, "continuation base", (128, 128)) != texture_bytes(base_texture, "base", (128, 128)):
         raise SystemExit("The continuation Blockbench project must reuse the original base texture bytes")
     if texture_bytes(continuation_labpbr_texture, "continuation LabPBR", (128, 128)) != texture_bytes(labpbr_texture, "LabPBR", (128, 128)):

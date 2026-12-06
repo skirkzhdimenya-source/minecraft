@@ -1226,7 +1226,7 @@ def validate(args):
             ), "2vodnoiforstairs must preserve its one-high-branch and two-low-branch endpoint profiles")
     endpoint_profiles = {
         "main": ((4.25, 16.0), (4.0, 16.0)),
-        "stair": ((2.0, 16.0), (0.25, 8.0)),
+        "stair": ((2.5, 16.0), (0.25, 8.0)),
         "stypenka2": ((1.5, 16.0), (-7.25, 0.25)),
         "air": ((4.25, 16.0), (4.0, 16.0)),
     }

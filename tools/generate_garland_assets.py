@@ -115,7 +115,7 @@ def validate_continuation_parent_source(main_source, short_source):
         raise SystemExit("The continuation parent must reuse both original garland textures and UV metadata byte-for-byte")
 
 
-def convert_model(source, expected_elements=59, expected_lights=35):
+def convert_model(source, expected_elements=59, expected_lights=35, expected_y_bounds=(2.75, 16)):
     if source.get("java_block_version") != "26.3":
         raise SystemExit("The garland Blockbench project must target Minecraft Java 26.3")
     if source.get("meta", {}).get("model_format") != "java_block":
@@ -225,8 +225,12 @@ def convert_model(source, expected_elements=59, expected_lights=35):
         raise SystemExit(
             "Garland attachment side changed: expected the model to occupy X=0..2 and Z=0..16"
         )
-    if min_y != 2.75 or max_y != 16:
-        raise SystemExit("Garland vertical bounds changed unexpectedly")
+    if (min_y, max_y) != expected_y_bounds:
+        raise SystemExit(
+            "Garland vertical bounds changed unexpectedly: "
+            f"expected Y={expected_y_bounds[0]}..{expected_y_bounds[1]}, "
+            f"found Y={min_y}..{max_y}"
+        )
 
     model = {
         "credit": f"Generated from the Blockbench project {source.get('name', 'oeoqf')}.bbmodel",
@@ -826,7 +830,7 @@ def main():
         raise SystemExit(f"Could not read a garland continuation Blockbench project: {error}") from error
     validate_continuation_parent_source(source, short_parent_source)
     short_parent_model, short_base_texture, short_labpbr_texture = convert_model(
-        short_parent_source, expected_elements=54, expected_lights=30
+        short_parent_source, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
     )
     if short_base_texture != base_texture or short_labpbr_texture != labpbr_texture:
         raise SystemExit("The continuation parent must reuse the original garland textures")

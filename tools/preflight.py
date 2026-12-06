@@ -1066,7 +1066,8 @@ def validate(args):
     mod_garland_java = (java / "ModGarland.java").read_text(encoding="utf-8")
     creative_tab_java = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
     require("supportsContinuation" in continuation_java and "pos.above()" in continuation_java
-            and "setValue(FACING, parent.getValue(FACING))" in continuation_java
+            and "Direction facing = parent.getValue(FACING);" in continuation_java
+            and "setValue(FACING, facing)" in continuation_java
             and "canSurvive" in continuation_java
             and "MODE_STAIR || mode == MODE_STAIR_REVERSED" in garland_java
             and "mode == MODE_STYPENKA2 || mode == MODE_STYPENKA2_REVERSED" in garland_java

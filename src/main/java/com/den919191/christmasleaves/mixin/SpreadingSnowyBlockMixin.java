@@ -2,26 +2,28 @@ package com.den919191.christmasleaves.mixin;
 
 import com.den919191.christmasleaves.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.SnowyBlock;
 import net.minecraft.world.level.block.SpreadingSnowyBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LightEngine;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SpreadingSnowyBlock.class)
 public abstract class SpreadingSnowyBlockMixin {
+    @Invoker("canStayAlive")
+    public static boolean christmas$invokeCanStayAlive(BlockState state, LevelReader level, BlockPos pos) {
+        throw new AssertionError();
+    }
+
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
     private void christmas$spreadAcrossBothDirtVariants(
         BlockState state,
@@ -33,18 +35,15 @@ public abstract class SpreadingSnowyBlockMixin {
         Block self = (Block) (Object) this;
         Block christmasGrass = ModBlocks.getChristmasBlock("grass_block");
         Block christmasMycelium = ModBlocks.getChristmasBlock("mycelium");
-        boolean christmasVariant = self == christmasGrass || self == christmasMycelium;
 
-        if (self != Blocks.GRASS_BLOCK && self != Blocks.MYCELIUM && !christmasVariant) {
+        if (self != christmasGrass && self != christmasMycelium) {
             return;
         }
 
         Block christmasDirt = ModBlocks.getChristmasBlock("dirt");
-        Block fallbackDirt = christmasVariant && christmasDirt != null
-            ? christmasDirt
-            : Blocks.DIRT;
+        Block fallbackDirt = christmasDirt != null ? christmasDirt : Blocks.DIRT;
 
-        if (!christmas$canStayAlive(state, level, pos)) {
+        if (!christmas$invokeCanStayAlive(state, level, pos)) {
             level.setBlockAndUpdate(pos, fallbackDirt.defaultBlockState());
             ci.cancel();
             return;
@@ -67,7 +66,7 @@ public abstract class SpreadingSnowyBlockMixin {
                     BlockState aboveState = level.getBlockState(testPos.above());
                     level.setBlockAndUpdate(
                         testPos,
-                        defaultBlockState.setValue(SnowyBlock.SNOWY, aboveState.is(BlockTags.SNOW))
+                        defaultBlockState.setValue(SnowyBlock.SNOWY, aboveState.is(net.minecraft.tags.BlockTags.SNOW))
                     );
                 }
             }
@@ -76,30 +75,9 @@ public abstract class SpreadingSnowyBlockMixin {
         ci.cancel();
     }
 
-    private static boolean christmas$canStayAlive(BlockState state, LevelReader level, BlockPos pos) {
-        BlockPos above = pos.above();
-        BlockState aboveState = level.getBlockState(above);
-
-        if (aboveState.is(Blocks.SNOW) && aboveState.getValue(SnowLayerBlock.LAYERS) == 1) {
-            return true;
-        }
-
-        if (aboveState.getFluidState().isFull()) {
-            return false;
-        }
-
-        int lightDampeningTopFace = LightEngine.getLightDampeningInto(
-            state,
-            aboveState,
-            Direction.UP,
-            aboveState.getLightDampening()
-        );
-        return lightDampeningTopFace < 15;
-    }
-
     private static boolean christmas$canPropagate(BlockState state, LevelReader level, BlockPos pos) {
         BlockPos above = pos.above();
-        return christmas$canStayAlive(state, level, pos)
+        return christmas$invokeCanStayAlive(state, level, pos)
             && !level.getFluidState(above).is(FluidTags.WATER);
     }
 }

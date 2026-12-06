@@ -371,6 +371,19 @@ def validate(args):
     resources = ROOT / "src/main/resources"
     blocks_source = (java / "ModBlocks.java").read_text(encoding="utf-8")
     items_source = (java / "ModItems.java").read_text(encoding="utf-8")
+    spreading_snowy_source = (java / "mixin/SpreadingSnowyBlockMixin.java").read_text(encoding="utf-8")
+    require(
+        '@Mixin(SpreadingSnowyBlock.class)' in spreading_snowy_source
+        and 'if (self != christmasGrass && self != christmasMycelium)' in spreading_snowy_source
+        and 'Blocks.GRASS_BLOCK' not in spreading_snowy_source
+        and 'Blocks.MYCELIUM' not in spreading_snowy_source
+        and '@Invoker("canStayAlive")' in spreading_snowy_source
+        and 'public static boolean christmas$invokeCanStayAlive' in spreading_snowy_source
+        and spreading_snowy_source.count('christmas$invokeCanStayAlive(state, level, pos)') == 2
+        and 'SnowLayerBlock.LAYERS' not in spreading_snowy_source
+        and 'LightEngine.getLightDampeningInto' not in spreading_snowy_source,
+        "Christmas grass/mycelium ticks must be scoped to Christmas copies and delegate survival checks to Minecraft's patched canStayAlive method",
+    )
     block_ids = [value for group in BLOCK_ARRAYS for value in java_array(blocks_source, group)]
     item_ids = java_array(items_source, "CLONED_ITEMS")
     require(len(block_ids) == len(set(block_ids)), "Duplicate block IDs in Java registration")
@@ -2579,8 +2592,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.61.jar",
-                "Built JAR does not use the christmas-collection 2.0.61 release artifact name")
+        require(jar.name == "christmas-collection-2.0.62.jar",
+                "Built JAR does not use the christmas-collection 2.0.62 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

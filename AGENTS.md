@@ -85,7 +85,7 @@ When the user corrects a mistake, supplies a durable instruction, or a task reve
 - Preserve registry identities and backwards compatibility. Do not add a separate block/item/registry entry for a visual overlay unless explicitly requested.
 - Christmas mob copies use distinct `christmas_leaves:christmas_*` EntityType IDs, vanilla mob classes/AI/attributes and mod-namespaced textures. Register separate mod-namespaced model layers for CEM so overrides never leak onto vanilla entities. ETF random files mirror their texture paths under `assets/christmas_leaves/optifine/random/entity/**`. Reuse vanilla mob loot tables. Natural spawning is opt-in and must follow the exact biome/chance rules requested for that feature; when not requested, use spawn eggs and commands only.
 - Only the four mob CEM files in ChristmasPack (bee, creeper, iron_golem, shulker) may be copied as mob models. Exclude `head_creeper.jem` and `shulker_box.jem`; keep deferred `emissive.properties` untouched.
-- Keep vanilla and Christmas copies independent: custom renderers/mixins must fall back to vanilla behavior for original blocks/items.
+- Keep vanilla and Christmas copies independent: custom renderers/mixins must fall back to vanilla behavior for original blocks/items. A mixin targeting a vanilla base class must return without cancellation for vanilla instances, and must delegate to the target method (for example through `@Invoker`) rather than duplicating logic that another mod may modify.
 - Preserve existing recipe distinctions. In particular, keep the 144 explicit one-to-one transmutation recipes, the 24 flower recipes, and the snowball ingredient on forward conversions that would otherwise collide with vanilla single-item recipes.
 
 ### Pig model UV compatibility (2026-12-05)

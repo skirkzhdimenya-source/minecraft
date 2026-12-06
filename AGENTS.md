@@ -228,5 +228,6 @@ worldedit-mod-7.4.6.jar
 - Enabled resource packs: Fresh Animations and the user's winter/Christmas resource pack (exact ZIP/version not specified). Keep Sodium, Iris, EMF, ETF, Fresh Animations and the winter/Christmas pack enabled for the primary client reproduction; run controlled isolation only as a diagnostic after the code/resource checks, not as the default workaround.
 
 ### 2026-12-06 user communication preference
-- Do not send progress updates, interim status reports, or long email-style summaries while working. Continue the task and send only a short "Готово" message when the requested work is actually complete and verified.
-- If the task is blocked or a check fails, state only the concrete blocker briefly; never claim completion before verification.
+- The user wants normal, useful completion reports in this chat, as before: summarize what changed, what was checked, the outcome of each relevant check, and provide links to commits/builds/files when available. Do not replace these reports with only "Готово".
+- The user's complaint about receiving a "письмо" referred to an actual email notification sent to their email inbox, not to the in-chat completion report. Do not send email notifications or email messages; communicate in this chat.
+- Do not claim completion until the work is actually finished and verified.

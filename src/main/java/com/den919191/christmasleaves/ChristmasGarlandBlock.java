@@ -255,9 +255,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     static boolean supportsContinuation(BlockState state) {
-        if (!(state.getBlock() instanceof ChristmasGarlandBlock) || state.getValue(DIAGONAL_PAIR)) return false;
+        if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
         int mode = state.getValue(MODE);
         if (mode == MODE_STAIR || mode == MODE_STAIR_REVERSED) return true;
+        if (state.getValue(DIAGONAL_PAIR)) return false;
         if (mode < MODE_AUTO || mode > MODE_OFFSET_13) return false;
         if (mode != MODE_AUTO) return true;
         return !state.getValue(AIR_SUPPORT)

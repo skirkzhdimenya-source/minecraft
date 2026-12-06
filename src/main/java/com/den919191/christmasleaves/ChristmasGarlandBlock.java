@@ -171,7 +171,10 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         BlockState current = level.getBlockState(pos);
         if (!current.is(this)) return;
         BlockState updated = updateDerivedState(level, pos, current);
-        if (!updated.equals(current)) level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+        if (!updated.equals(current)) {
+            level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+            level.updateNeighborsAt(pos, this);
+        }
         refreshGarlandNeighborsAround(level, pos);
     }
 
@@ -251,6 +254,20 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         return InteractionResult.SUCCESS;
     }
 
+    static boolean supportsContinuation(BlockState state) {
+        if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
+        int mode = state.getValue(MODE);
+        if (mode < MODE_AUTO || mode > MODE_OFFSET_13 || state.getValue(DIAGONAL_PAIR)) return false;
+        return mode != MODE_AUTO || (!state.getValue(STAIR_SIDE) && !state.getValue(AIR_SUPPORT));
+    }
+
+    static int continuationOffset(BlockState state) {
+        int mode = state.getValue(MODE);
+        if (mode == MODE_OFFSET_8 || (mode == MODE_AUTO && state.getValue(SLAB_SUPPORT))) return 1;
+        if (mode == MODE_OFFSET_13 || (mode == MODE_AUTO && state.getValue(TRAPDOOR_SUPPORT))) return 2;
+        return 0;
+    }
+
     private BlockState updateDerivedState(LevelReader level, BlockPos pos, BlockState state) {
         BlockState structuralState = updateStructuralState(level, pos, state);
         int currentMode = structuralState.getValue(MODE);
@@ -306,7 +323,13 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
                 .setValue(PAIR_REVERSED, hasOuterCornerProfile(level, pos, structuralState,
                     facing, facing.getClockWise(), 0));
         }
-        if (structuralState.getValue(MODE) != MODE_DUAL) return updated;
+        if (structuralState.getValue(MODE) != MODE_DUAL) {
+            if (supportsContinuation(structuralState)
+                && level.getBlockState(pos.below()).is(ModGarland.CONTINUATION_BLOCK)) {
+                updated = updated.setValue(PAIR_UP, true);
+            }
+            return updated;
+        }
 
         Direction dualFacing = facing.getClockWise();
         return updated

@@ -953,6 +953,91 @@ def validate(args):
 
     garland_blockstate = json_file(garland_blockstate_path)
     garland_generator = runpy.run_path(str(ROOT / "tools/generate_garland_assets.py"))
+
+    original_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
+    short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
+    continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
+    garland_generator["validate_continuation_parent_source"](original_garland_project, short_garland_project)
+    expected_short_garland = garland_generator["convert_model"](
+        short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
+    )[0]
+    expected_short_offset_8 = garland_generator["offset_model_y"](
+        expected_short_garland, 8, "continuation parent above a bottom slab"
+    )
+    expected_short_offset_13 = garland_generator["offset_model_y"](
+        expected_short_garland, 13, "continuation parent above a closed bottom trapdoor"
+    )
+    expected_continuation, continuation_base_texture, continuation_labpbr_texture = garland_generator[
+        "convert_auxiliary_model"
+    ](continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
+      (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland")
+    continuation_rotated_source = [
+        element for element in continuation_project["elements"]
+        if element.get("rotation") not in (None, 0, 0.0, [0, 0, 0])
+    ]
+    require(len(continuation_rotated_source) == 6
+            and all(element.get("rotation") == [0, -180, 0] for element in continuation_rotated_source),
+            "Garland continuation source must retain its six 180-degree Y-rotated cubes")
+    continuation_rotated_ids = {element["uuid"] for element in continuation_rotated_source}
+    continuation_exported_pairs = zip(
+        (element for element in continuation_project["elements"] if element.get("export", True)),
+        expected_continuation["elements"],
+    )
+    for source_element, generated_element in continuation_exported_pairs:
+        if source_element.get("uuid") in continuation_rotated_ids:
+            require(generated_element.get("rotation") == {
+                        "origin": source_element.get("origin", [8, 8, 8]),
+                        "x": 0, "y": -180, "z": 0, "rescale": bool(source_element.get("rescale", False))
+                    },
+                    f"Garland continuation cube rotation was not preserved: {source_element['uuid']}")
+    original_base_texture = next(texture for texture in original_garland_project["textures"] if texture["name"] == "texture")
+    original_labpbr_texture = next(texture for texture in original_garland_project["textures"] if texture["name"] == "texture_s.png")
+    require(garland_generator["texture_bytes"](continuation_base_texture, "continuation base", (128, 128))
+            == garland_generator["texture_bytes"](original_base_texture, "original base", (128, 128))
+            and garland_generator["texture_bytes"](continuation_labpbr_texture, "continuation LabPBR", (128, 128))
+            == garland_generator["texture_bytes"](original_labpbr_texture, "original LabPBR", (128, 128)),
+            "Garland continuation must reuse both original base and LabPBR texture bytes")
+    expected_continuation_offset_8 = garland_generator["offset_model_y"](
+        expected_continuation, 8, "continuation above a bottom slab"
+    )
+    expected_continuation_offset_13 = garland_generator["offset_model_y"](
+        expected_continuation, 13, "continuation above a closed bottom trapdoor"
+    )
+    for model_name, expected_model in (
+        ("christmas_garland_with_continuation", expected_short_garland),
+        ("christmas_garland_with_continuation_offset_8", expected_short_offset_8),
+        ("christmas_garland_with_continuation_offset_13", expected_short_offset_13),
+        ("christmas_garland_continuation", expected_continuation),
+        ("christmas_garland_continuation_offset_8", expected_continuation_offset_8),
+        ("christmas_garland_continuation_offset_13", expected_continuation_offset_13),
+    ):
+        require(json_file(assets / MOD_ID / "models/block" / f"{model_name}.json") == expected_model,
+                f"Generated garland continuation model differs from its verified Blockbench source: {model_name}")
+    continuation_blockstate_path = assets / MOD_ID / "blockstates/christmas_garland_continuation.json"
+    continuation_blockstate = json_file(continuation_blockstate_path)
+    require(continuation_blockstate == garland_generator["make_continuation_blockstate"]()
+            and len(continuation_blockstate.get("variants", {})) == 12,
+            "Garland continuation blockstate must cover four facings and three support offsets")
+    continuation_item_path = assets / MOD_ID / "items/christmas_garland_continuation.json"
+    require(json_file(continuation_item_path) == {
+                "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
+            }, "Garland continuation item must point to its block model")
+    continuation_loot_path = data / MOD_ID / "loot_table/blocks/christmas_garland_continuation.json"
+    expected_continuation_loot = christmas_garland_loot_table()
+    expected_continuation_loot["pools"][0]["entries"][0]["name"] = f"{MOD_ID}:christmas_garland_continuation"
+    require(json_file(continuation_loot_path) == expected_continuation_loot,
+            "Garland continuation must drop its own item when broken")
+    continuation_java = (java / "ChristmasGarlandContinuationBlock.java").read_text(encoding="utf-8")
+    mod_garland_java = (java / "ModGarland.java").read_text(encoding="utf-8")
+    creative_tab_java = (java / "ModCreativeTab.java").read_text(encoding="utf-8")
+    require("supportsContinuation" in continuation_java and "pos.above()" in continuation_java
+            and "setValue(FACING, parent.getValue(FACING))" in continuation_java
+            and "canSurvive" in continuation_java,
+            "Garland continuation must survive only below a compatible parent and inherit its facing")
+    require("new ChristmasGarlandContinuationBlock" in mod_garland_java
+            and "christmas_garland_continuation" in mod_garland_java
+            and "ModGarland.CONTINUATION_ITEM" in creative_tab_java,
+            "Garland continuation block/item must be registered and visible in the Christmas creative tab")
     snow_models = {int(entry["when"]["snow_layers"]): entry["apply"]["model"]
                    for entry in garland_blockstate.get("multipart", []) if "snow_layers" in entry.get("when", {})}
     require(snow_models == {
@@ -1280,7 +1365,6 @@ def validate(args):
             "Corner detection must compare the exact facing-side endpoints and elect only one owner per join")
     require("OUTER_CORNER_DUAL = PAIR_UP;" in endpoint_java_source
             and "OUTER_CORNER_DUAL_REVERSED = PAIR_REVERSED;" in endpoint_java_source
-            and "if (structuralState.getValue(MODE) != MODE_DUAL) return updated;" in endpoint_java_source
             and "builder.add(FACING, OUTER_CORNER, OUTER_CORNER_REVERSED, STAIR_SIDE, STAIR_REVERSED," in endpoint_java_source
             and "Direction dualFacing = facing.getClockWise();" in endpoint_java_source
             and "hasOuterCorner(level, pos, structuralState," in endpoint_java_source
@@ -1291,6 +1375,12 @@ def validate(args):
             and "getSupportPos(pos, mountFacing)" in endpoint_java_source
             and "isStartEndpoint(neighborFacing, mountFacing)" in endpoint_java_source,
             "Dual-mount garland must calculate secondary-arm corners from its own support and endpoint direction")
+    require("if (structuralState.getValue(MODE) != MODE_DUAL) {" in endpoint_java_source
+            and "supportsContinuation(structuralState)" in endpoint_java_source
+            and "level.getBlockState(pos.below()).is(ModGarland.CONTINUATION_BLOCK)" in endpoint_java_source
+            and "updated = updated.setValue(PAIR_UP, true);" in endpoint_java_source
+            and "return updated;" in endpoint_java_source,
+            "A continuation below a compatible normal garland must set the existing PAIR_UP visual flag without entering dual-mount mode")
     require("private BlockState updateStructuralState(" in endpoint_java_source
             and "BlockState structuralState = updateStructuralState(level, pos, state);" in endpoint_java_source
             and "BlockState neighborProfile = updateStructuralState(level, neighborPos, neighborState);" in endpoint_java_source
@@ -2296,8 +2386,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.54.jar",
-                "Built JAR does not use the christmas-collection 2.0.54 release artifact name")
+        require(jar.name == "christmas-collection-2.0.55.jar",
+                "Built JAR does not use the christmas-collection 2.0.55 release artifact name")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")
@@ -2453,6 +2543,45 @@ def check_jar(args):
         garland_blockstate = json.loads(archive.read(f"assets/{MOD_ID}/blockstates/christmas_garland.json"))
         require(garland_blockstate == garland_generator["make_garland_blockstate"](),
                 "Built JAR garland blockstate does not contain the correct stair-side and outer-corner conditions")
+
+        short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
+        continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
+        garland_generator["validate_continuation_parent_source"](blockbench_project, short_garland_project)
+        expected_short_garland = garland_generator["convert_model"](
+            short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
+        )[0]
+        expected_continuation = garland_generator["convert_auxiliary_model"](
+            continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
+            (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland"
+        )[0]
+        for model_name, expected_model in (
+            ("christmas_garland_with_continuation", expected_short_garland),
+            ("christmas_garland_with_continuation_offset_8",
+             garland_generator["offset_model_y"](expected_short_garland, 8, "continuation parent above a bottom slab")),
+            ("christmas_garland_with_continuation_offset_13",
+             garland_generator["offset_model_y"](expected_short_garland, 13, "continuation parent above a closed bottom trapdoor")),
+            ("christmas_garland_continuation", expected_continuation),
+            ("christmas_garland_continuation_offset_8",
+             garland_generator["offset_model_y"](expected_continuation, 8, "continuation above a bottom slab")),
+            ("christmas_garland_continuation_offset_13",
+             garland_generator["offset_model_y"](expected_continuation, 13, "continuation above a closed bottom trapdoor")),
+        ):
+            member = f"assets/{MOD_ID}/models/block/{model_name}.json"
+            require(json.loads(archive.read(member)) == expected_model,
+                    f"Built JAR continuation model differs from its verified source: {model_name}")
+        continuation_blockstate_member = f"assets/{MOD_ID}/blockstates/christmas_garland_continuation.json"
+        require(json.loads(archive.read(continuation_blockstate_member))
+                == garland_generator["make_continuation_blockstate"](),
+                "Built JAR garland continuation blockstate is missing its facing/offset variants")
+        continuation_item_member = f"assets/{MOD_ID}/items/christmas_garland_continuation.json"
+        require(json.loads(archive.read(continuation_item_member)) == {
+                    "model": {"type": "minecraft:model", "model": f"{MOD_ID}:block/christmas_garland_continuation"}
+                }, "Built JAR garland continuation item definition is incorrect")
+        continuation_loot_member = f"data/{MOD_ID}/loot_table/blocks/christmas_garland_continuation.json"
+        expected_continuation_loot = christmas_garland_loot_table()
+        expected_continuation_loot["pools"][0]["entries"][0]["name"] = f"{MOD_ID}:christmas_garland_continuation"
+        require(json.loads(archive.read(continuation_loot_member)) == expected_continuation_loot,
+                "Built JAR garland continuation loot table is incorrect")
         dual_mount_project = json_file(ROOT / "assets-source/blockbench/stikblockov.bbmodel")
         main_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqf.bbmodel")
         expected_dual_model = garland_generator["convert_dual_mount_model"](dual_mount_project, main_garland_project)

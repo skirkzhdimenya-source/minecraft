@@ -236,6 +236,9 @@ def main():
             else "Настенная рождественская гирлянда"
         )
         translations[f"block.{MOD_ID}.christmas_garland"] = custom_garland_name
+        translations[f"block.{MOD_ID}.christmas_garland_continuation"] = (
+            "Garland Continuation" if language == "en_us" else "Продолжение гирлянды"
+        )
 
         path.write_text(
             json.dumps(translations, ensure_ascii=False, indent=2) + "\n",

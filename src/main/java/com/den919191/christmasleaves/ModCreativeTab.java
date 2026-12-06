@@ -23,6 +23,7 @@ public final class ModCreativeTab {
         .displayItems((params, output) -> {
             ModBlocks.allBlockItems().values().forEach(output::accept);
             output.accept(ModGarland.ITEM);
+            output.accept(ModGarland.CONTINUATION_ITEM);
             ModItems.allItems().values().forEach(output::accept);
         })
         .build();

@@ -6,6 +6,13 @@ from pathlib import Path
 
 MOD_ID = "christmas_leaves"
 BLOCK_ID = "christmas_garland"
+CONTINUATION_BLOCK_ID = f"{BLOCK_ID}_continuation"
+CONTINUATION_SHORT_MODEL_ID = f"{BLOCK_ID}_with_continuation"
+CONTINUATION_SHORT_OFFSET_8_MODEL_ID = f"{CONTINUATION_SHORT_MODEL_ID}_offset_8"
+CONTINUATION_SHORT_OFFSET_13_MODEL_ID = f"{CONTINUATION_SHORT_MODEL_ID}_offset_13"
+CONTINUATION_MODEL_ID = CONTINUATION_BLOCK_ID
+CONTINUATION_OFFSET_8_MODEL_ID = f"{CONTINUATION_BLOCK_ID}_offset_8"
+CONTINUATION_OFFSET_13_MODEL_ID = f"{CONTINUATION_BLOCK_ID}_offset_13"
 DUAL_MODEL_ID = f"{BLOCK_ID}_dual"
 TWO_VODNOI_MODEL_ID = f"{BLOCK_ID}_2vodnoi"
 TWO_VODNOI_FOR_STAIRS_MODEL_ID = f"{BLOCK_ID}_2vodnoiforstairs"
@@ -81,7 +88,34 @@ def texture_bytes(texture, label, expected_size=None):
     raise SystemExit(f"The Blockbench project does not contain an embedded {label} PNG")
 
 
-def convert_model(source):
+REMOVED_CONTINUATION_LIGHT_UUIDS = {
+    "cd4cd8e5-d7bf-0813-73f4-80fe578099e9",
+    "eea96ff3-831e-3fdb-36d4-3d5e9aef22d0",
+    "a992c591-511d-62ba-7c29-37926e6890d9",
+    "6c0b912d-495a-37d0-7598-e9f4404213c8",
+    "c1ba5330-4f6f-1931-3093-9734e45bf071",
+}
+
+
+def validate_continuation_parent_source(main_source, short_source):
+    main_elements = main_source.get("elements", [])
+    short_elements = short_source.get("elements", [])
+    main_by_uuid = {element.get("uuid"): element for element in main_elements}
+    if None in main_by_uuid or len(main_by_uuid) != len(main_elements):
+        raise SystemExit("The original garland source has missing or duplicate element UUIDs")
+    removed = {uuid: main_by_uuid.get(uuid) for uuid in REMOVED_CONTINUATION_LIGHT_UUIDS}
+    if any(element is None or element.get("name") != "light" for element in removed.values()):
+        raise SystemExit("The continuation parent source does not match the five approved removed light elements")
+    expected = [element for element in main_elements if element.get("uuid") not in REMOVED_CONTINUATION_LIGHT_UUIDS]
+    if short_elements != expected:
+        raise SystemExit("The continuation parent must be an exact copy of oeoqf.bbmodel with only the five approved light elements removed")
+    main_textures = {texture.get("name"): texture for texture in main_source.get("textures", [])}
+    short_textures = {texture.get("name"): texture for texture in short_source.get("textures", [])}
+    if main_textures != short_textures:
+        raise SystemExit("The continuation parent must reuse both original garland textures and UV metadata byte-for-byte")
+
+
+def convert_model(source, expected_elements=59, expected_lights=35, expected_y_bounds=(2.75, 16)):
     if source.get("java_block_version") != "26.3":
         raise SystemExit("The garland Blockbench project must target Minecraft Java 26.3")
     if source.get("meta", {}).get("model_format") != "java_block":
@@ -172,10 +206,14 @@ def convert_model(source):
             raise SystemExit(f"Exported element has no visible faces: {element.get('name')}")
         elements.append(output)
 
-    if len(elements) != 59:
-        raise SystemExit(f"Expected 59 exported cubes, found {len(elements)}")
-    if sum(1 for element in source["elements"] if element.get("name") == "light" and element.get("export", True)) != 35:
-        raise SystemExit("Expected 35 exported elements named light")
+    if len(elements) != expected_elements:
+        raise SystemExit(f"Expected {expected_elements} exported cubes, found {len(elements)}")
+    exported_lights = sum(
+        1 for element in source["elements"]
+        if element.get("name") == "light" and element.get("export", True)
+    )
+    if exported_lights != expected_lights:
+        raise SystemExit(f"Expected {expected_lights} exported elements named light, found {exported_lights}")
 
     min_x = min(element["from"][0] for element in elements)
     max_x = max(element["to"][0] for element in elements)
@@ -187,11 +225,15 @@ def convert_model(source):
         raise SystemExit(
             "Garland attachment side changed: expected the model to occupy X=0..2 and Z=0..16"
         )
-    if min_y != 2.75 or max_y != 16:
-        raise SystemExit("Garland vertical bounds changed unexpectedly")
+    if (min_y, max_y) != expected_y_bounds:
+        raise SystemExit(
+            "Garland vertical bounds changed unexpectedly: "
+            f"expected Y={expected_y_bounds[0]}..{expected_y_bounds[1]}, "
+            f"found Y={min_y}..{max_y}"
+        )
 
     model = {
-        "credit": "Generated from the Blockbench project oeoqf.bbmodel",
+        "credit": f"Generated from the Blockbench project {source.get('name', 'oeoqf')}.bbmodel",
         "ambientocclusion": bool(source.get("ambientocclusion", True)),
         "textures": {"0": TEXTURE_ID, "particle": "#0"},
         "elements": elements,
@@ -421,12 +463,31 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
         output = {"from": element["from"], "to": element["to"],
                   "light_emission": 15 if element.get("name") == "light" else 0, "faces": {}}
         rotation = element.get("rotation")
-        if rotation not in (None, 0, 0.0):
-            axis = element.get("rotation_axis")
-            if axis not in ("x", "y", "z"):
-                raise SystemExit(f"{label} element has an unsupported rotation axis: {element.get('name')}")
-            output["rotation"] = {"origin": element.get("origin", [8, 8, 8]), "axis": axis,
-                                  "angle": rotation, "rescale": bool(element.get("rescale", False))}
+        if rotation not in (None, 0, 0.0, [0, 0, 0]):
+            origin = element.get("origin", [8, 8, 8])
+            rescale = bool(element.get("rescale", False))
+            if isinstance(rotation, list):
+                if len(rotation) != 3 or any(not isinstance(angle, (int, float)) for angle in rotation):
+                    raise SystemExit(f"{label} element has an invalid three-axis rotation: {element.get('name')}")
+                output["rotation"] = {
+                    "origin": origin,
+                    "x": rotation[0],
+                    "y": rotation[1],
+                    "z": rotation[2],
+                    "rescale": rescale,
+                }
+            elif isinstance(rotation, (int, float)):
+                axis = element.get("rotation_axis")
+                if axis not in ("x", "y", "z"):
+                    raise SystemExit(f"{label} element has a scalar rotation but no valid x/y/z axis: {element.get('name')}")
+                output["rotation"] = {
+                    "origin": origin,
+                    "axis": axis,
+                    "angle": rotation,
+                    "rescale": rescale,
+                }
+            else:
+                raise SystemExit(f"{label} element has an unsupported rotation value: {element.get('name')}")
         for face_name, face in element.get("faces", {}).items():
             if face.get("texture") is None:
                 continue
@@ -641,15 +702,18 @@ def make_garland_blockstate():
         entries = [
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "true"}, OFFSET_8_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "true"}, OFFSET_13_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "true", "pair_up": "false"}, OFFSET_8_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "true", "pair_up": "false"}, OFFSET_13_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "false"}, STAIR_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "true"}, STAIR_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "false", "air_support": "true"}, AIR_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "false", "air_support": "false"}, BLOCK_ID),
-            ({"mode": "1"}, BLOCK_ID),
-            ({"mode": "2"}, OFFSET_8_MODEL_ID),
-            ({"mode": "3"}, OFFSET_13_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "false", "air_support": "false", "pair_up": "false"}, BLOCK_ID),
+            ({"mode": "1", "pair_up": "false"}, BLOCK_ID),
+            ({"mode": "1", "diagonal_pair": "true", "pair_up": "true"}, BLOCK_ID),
+            ({"mode": "2", "pair_up": "false"}, OFFSET_8_MODEL_ID),
+            ({"mode": "2", "diagonal_pair": "true", "pair_up": "true"}, OFFSET_8_MODEL_ID),
+            ({"mode": "3", "pair_up": "false"}, OFFSET_13_MODEL_ID),
+            ({"mode": "3", "diagonal_pair": "true", "pair_up": "true"}, OFFSET_13_MODEL_ID),
             ({"mode": "4"}, AIR_MODEL_ID),
             ({"mode": "5"}, STAIR_MODEL_ID),
             ({"mode": "6"}, STAIR_REVERSED_MODEL_ID),
@@ -657,6 +721,19 @@ def make_garland_blockstate():
             ({"mode": "8"}, STYPENKA2_REVERSED_MODEL_ID),
         ]
         for when, model in entries:
+            multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
+        continuation_parent_variants = [
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false",
+              "stair_side": "false", "air_support": "false", "pair_up": "true"}, CONTINUATION_SHORT_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "true", "pair_up": "true"},
+             CONTINUATION_SHORT_OFFSET_8_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "true",
+              "pair_up": "true"}, CONTINUATION_SHORT_OFFSET_13_MODEL_ID),
+            ({"mode": "1", "diagonal_pair": "false", "pair_up": "true"}, CONTINUATION_SHORT_MODEL_ID),
+            ({"mode": "2", "diagonal_pair": "false", "pair_up": "true"}, CONTINUATION_SHORT_OFFSET_8_MODEL_ID),
+            ({"mode": "3", "diagonal_pair": "false", "pair_up": "true"}, CONTINUATION_SHORT_OFFSET_13_MODEL_ID),
+        ]
+        for when, model in continuation_parent_variants:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
         corner_variants = [
             ({"mode": "0", "diagonal_pair": "true", "slab_support": "false",
@@ -729,9 +806,22 @@ def make_garland_blockstate():
 
 
 
+def make_continuation_blockstate():
+    variants = {}
+    for facing, rotation in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+        for offset, model in ((0, CONTINUATION_MODEL_ID), (1, CONTINUATION_OFFSET_8_MODEL_ID), (2, CONTINUATION_OFFSET_13_MODEL_ID)):
+            entry = {"model": f"{MOD_ID}:block/{model}"}
+            if rotation:
+                entry["y"] = rotation
+            variants[f"facing={facing},offset={offset}"] = entry
+    return {"variants": variants}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="assets-source/blockbench/oeoqf.bbmodel")
+    parser.add_argument("--continuation-parent-model", default="assets-source/blockbench/oeoqfforp.bbmodel")
+    parser.add_argument("--continuation-model", default="assets-source/blockbench/prodolzhenie.bbmodel")
     parser.add_argument("--corner-model", default="assets-source/blockbench/garland_outer_corner.bbmodel")
     parser.add_argument("--stair-model", default="assets-source/blockbench/stypenka.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
@@ -750,6 +840,31 @@ def main():
         raise SystemExit(f"Could not read Blockbench project {source_path}: {error}") from error
 
     model, base_texture, labpbr_texture = convert_model(source)
+    short_parent_path = Path(args.continuation_parent_model)
+    continuation_path = Path(args.continuation_model)
+    try:
+        short_parent_source = json.loads(short_parent_path.read_text(encoding="utf-8"))
+        continuation_source = json.loads(continuation_path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Could not read a garland continuation Blockbench project: {error}") from error
+    validate_continuation_parent_source(source, short_parent_source)
+    short_parent_model, short_base_texture, short_labpbr_texture = convert_model(
+        short_parent_source, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
+    )
+    if short_base_texture != base_texture or short_labpbr_texture != labpbr_texture:
+        raise SystemExit("The continuation parent must reuse the original garland textures")
+    continuation_model, continuation_base_texture, continuation_labpbr_texture = convert_auxiliary_model(
+        continuation_source, "garland continuation", ["texture", "texture_s.png"], 92, 58,
+        (0, 2, 2.75, 23.25, 0, 16), TEXTURE_ID
+    )
+    if texture_bytes(continuation_base_texture, "continuation base", (128, 128)) != texture_bytes(base_texture, "base", (128, 128)):
+        raise SystemExit("The continuation Blockbench project must reuse the original base texture bytes")
+    if texture_bytes(continuation_labpbr_texture, "continuation LabPBR", (128, 128)) != texture_bytes(labpbr_texture, "LabPBR", (128, 128)):
+        raise SystemExit("The continuation Blockbench project must reuse the original LabPBR texture bytes")
+    short_parent_offset_8 = offset_model_y(short_parent_model, 8, "continuation parent above a bottom slab")
+    short_parent_offset_13 = offset_model_y(short_parent_model, 13, "continuation parent above a closed bottom trapdoor")
+    continuation_offset_8 = offset_model_y(continuation_model, 8, "continuation above a bottom slab")
+    continuation_offset_13 = offset_model_y(continuation_model, 13, "continuation above a closed bottom trapdoor")
     dual_source_path = Path(args.dual_model)
     try:
         dual_source = json.loads(dual_source_path.read_text(encoding="utf-8"))
@@ -830,6 +945,13 @@ def main():
     write_json(assets / "models" / "block" / f"{TWO_VODNOI_FOR_STAIRS_MODEL_ID}.json", two_vodnoi_for_stairs_model)
     write_json(assets / "models" / "block" / f"{TWO_VODNOI_FOR_STAIRS_REVERSED_MODEL_ID}.json", two_vodnoi_for_stairs_reversed_model)
     write_json(assets / "models" / "block" / f"{BLOCK_ID}.json", model)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_SHORT_MODEL_ID}.json", short_parent_model)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_SHORT_OFFSET_8_MODEL_ID}.json", short_parent_offset_8)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_SHORT_OFFSET_13_MODEL_ID}.json", short_parent_offset_13)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_MODEL_ID}.json", continuation_model)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_OFFSET_8_MODEL_ID}.json", continuation_offset_8)
+    write_json(assets / "models" / "block" / f"{CONTINUATION_OFFSET_13_MODEL_ID}.json", continuation_offset_13)
+    write_json(assets / "blockstates" / f"{CONTINUATION_BLOCK_ID}.json", make_continuation_blockstate())
     write_json(assets / "models" / "block" / f"{STAIR_MODEL_ID}.json", stair_model)
     write_json(assets / "models" / "block" / f"{STAIR_REVERSED_MODEL_ID}.json", stair_reversed_model)
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
@@ -854,6 +976,13 @@ def main():
         }
     }
     write_json(assets / "items" / f"{BLOCK_ID}.json", item_definition)
+    continuation_item_definition = {
+        "model": {
+            "type": "minecraft:model",
+            "model": f"{MOD_ID}:block/{CONTINUATION_MODEL_ID}",
+        }
+    }
+    write_json(assets / "items" / f"{CONTINUATION_BLOCK_ID}.json", continuation_item_definition)
 
     loot_table = {
         "type": "minecraft:block",
@@ -869,6 +998,9 @@ def main():
         ],
     }
     write_json(data / "loot_table" / "blocks" / f"{BLOCK_ID}.json", loot_table)
+    continuation_loot_table = copy.deepcopy(loot_table)
+    continuation_loot_table["pools"][0]["entries"][0]["name"] = f"{MOD_ID}:{CONTINUATION_BLOCK_ID}"
+    write_json(data / "loot_table" / "blocks" / f"{CONTINUATION_BLOCK_ID}.json", continuation_loot_table)
 
     recipe = {
         "type": "minecraft:crafting_shaped",

@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class ModGarland {
     public static Block BLOCK;
     public static Item ITEM;
+    public static Block CONTINUATION_BLOCK;
+    public static Item CONTINUATION_ITEM;
 
     public static void initialize() {
         ModGarlandParticles.initialize();
@@ -41,6 +43,29 @@ public final class ModGarland {
             BuiltInRegistries.ITEM,
             pair.item(),
             new BlockItem(BLOCK, itemProperties)
+        );
+
+        Identifier continuationId = ChristmasLeaves.id("christmas_garland_continuation");
+        BlockItemId continuationPair = BlockItemId.create(continuationId, continuationId);
+        BlockBehaviour.Properties continuationProperties = BlockBehaviour.Properties.of()
+            .setId(continuationPair.block())
+            .strength(0.2F)
+            .noCollision()
+            .noOcclusion()
+            .sound(SoundType.VINE)
+            .lightLevel(state -> 15);
+        CONTINUATION_BLOCK = Registry.register(
+            BuiltInRegistries.BLOCK,
+            continuationPair.block(),
+            new ChristmasGarlandContinuationBlock(continuationProperties)
+        );
+        Item.Properties continuationItemProperties = new Item.Properties()
+            .setId(continuationPair.item())
+            .useBlockDescriptionPrefix();
+        CONTINUATION_ITEM = Registry.register(
+            BuiltInRegistries.ITEM,
+            continuationPair.item(),
+            new BlockItem(CONTINUATION_BLOCK, continuationItemProperties)
         );
     }
 

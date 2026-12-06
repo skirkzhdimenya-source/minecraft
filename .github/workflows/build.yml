@@ -204,7 +204,7 @@ jobs:
         run: gradle --no-daemon build
 
       - name: Validate packaged JAR
-        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.56.jar
+        run: python3 tools/preflight.py jar --jar build/libs/christmas-collection-2.0.57.jar
 
       - name: Smoke-test dedicated server and datapack loading
         run: python3 tools/preflight.py server
@@ -213,7 +213,7 @@ jobs:
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: |
           mkdir -p archive
-          built_jar="$(basename build/libs/christmas-collection-2.0.56.jar)"
+          built_jar="$(basename build/libs/christmas-collection-2.0.57.jar)"
           for existing_jar in christmas-collection-*.jar; do
             [ -f "$existing_jar" ] || continue
             [ "$existing_jar" = "$built_jar" ] && continue
@@ -222,13 +222,13 @@ jobs:
 
       - name: Copy JAR to repository root
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-        run: cp build/libs/christmas-collection-2.0.56.jar ./christmas-collection-2.0.56.jar
+        run: cp build/libs/christmas-collection-2.0.57.jar ./christmas-collection-2.0.57.jar
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: christmas-collection-2.0.56
-          path: build/libs/christmas-collection-2.0.56.jar
+          name: christmas-collection-2.0.57
+          path: build/libs/christmas-collection-2.0.57.jar
           if-no-files-found: error
 
       - name: Commit JAR to repository
@@ -238,7 +238,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- ':(glob)christmas-collection-*.jar' ':(glob)archive/*.jar'
           if ! git diff --cached --quiet; then
-            git commit -m "Add compiled Christmas Collection 2.0.56 jar"
+            git commit -m "Add compiled Christmas Collection 2.0.57 jar"
           else
             echo "No JAR changes to commit"
           fi
@@ -251,18 +251,18 @@ jobs:
         env:
           PR_HEAD_REF: ${{ github.head_ref }}
         run: |
-          cp build/libs/christmas-collection-2.0.56.jar "$RUNNER_TEMP/christmas-collection-2.0.56.jar"
+          cp build/libs/christmas-collection-2.0.57.jar "$RUNNER_TEMP/christmas-collection-2.0.57.jar"
           git fetch origin "$PR_HEAD_REF"
           git checkout -B "$PR_HEAD_REF" FETCH_HEAD
           mkdir -p archive
           for existing_jar in christmas-collection-*.jar; do
             [ -f "$existing_jar" ] || continue
-            [ "$existing_jar" = "christmas-collection-2.0.56.jar" ] && continue
+            [ "$existing_jar" = "christmas-collection-2.0.57.jar" ] && continue
             mv "$existing_jar" "archive/$existing_jar"
           done
-          cp "$RUNNER_TEMP/christmas-collection-2.0.56.jar" ./christmas-collection-2.0.56.jar
+          cp "$RUNNER_TEMP/christmas-collection-2.0.57.jar" ./christmas-collection-2.0.57.jar
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- ':(glob)christmas-collection-*.jar' ':(glob)archive/*.jar'
-          git commit -m "Commit Christmas Collection 2.0.56 JAR"
+          git commit -m "Commit Christmas Collection 2.0.57 JAR"
           git push origin "HEAD:$PR_HEAD_REF"

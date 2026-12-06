@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -15,9 +16,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ChristmasGarlandContinuationBlock extends HorizontalDirectionalBlock {
-    public static final IntegerProperty OFFSET = IntegerProperty.create("offset", 0, 2);
+    public static final IntegerProperty OFFSET = IntegerProperty.create("offset", 0, 4);
 
     public ChristmasGarlandContinuationBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -38,6 +41,11 @@ public final class ChristmasGarlandContinuationBlock extends HorizontalDirection
         return this.defaultBlockState()
             .setValue(FACING, parent.getValue(FACING))
             .setValue(OFFSET, ChristmasGarlandBlock.continuationOffset(parent));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ChristmasGarlandBlock.getGarlandShape(state.getValue(FACING), state.getValue(OFFSET) >= 3);
     }
 
     @Override

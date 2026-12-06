@@ -255,14 +255,23 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
     }
 
     static boolean supportsContinuation(BlockState state) {
-        if (!(state.getBlock() instanceof ChristmasGarlandBlock)) return false;
+        if (!(state.getBlock() instanceof ChristmasGarlandBlock) || state.getValue(DIAGONAL_PAIR)) return false;
         int mode = state.getValue(MODE);
-        if (mode < MODE_AUTO || mode > MODE_OFFSET_13 || state.getValue(DIAGONAL_PAIR)) return false;
-        return mode != MODE_AUTO || (!state.getValue(STAIR_SIDE) && !state.getValue(AIR_SUPPORT));
+        if (mode == MODE_STAIR || mode == MODE_STAIR_REVERSED) return true;
+        if (mode < MODE_AUTO || mode > MODE_OFFSET_13) return false;
+        if (mode != MODE_AUTO) return true;
+        return !state.getValue(AIR_SUPPORT)
+            && (!state.getValue(STAIR_SIDE) || (!state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT)));
     }
 
     static int continuationOffset(BlockState state) {
         int mode = state.getValue(MODE);
+        if (mode == MODE_STAIR) return 3;
+        if (mode == MODE_STAIR_REVERSED) return 4;
+        if (mode == MODE_AUTO && state.getValue(STAIR_SIDE)
+            && !state.getValue(SLAB_SUPPORT) && !state.getValue(TRAPDOOR_SUPPORT)) {
+            return state.getValue(STAIR_REVERSED) ? 4 : 3;
+        }
         if (mode == MODE_OFFSET_8 || (mode == MODE_AUTO && state.getValue(SLAB_SUPPORT))) return 1;
         if (mode == MODE_OFFSET_13 || (mode == MODE_AUTO && state.getValue(TRAPDOOR_SUPPORT))) return 2;
         return 0;
@@ -734,7 +743,7 @@ public final class ChristmasGarlandBlock extends HorizontalDirectionalBlock {
         }
     }
 
-    private static VoxelShape getGarlandShape(Direction facing, boolean stairSide) {
+    static VoxelShape getGarlandShape(Direction facing, boolean stairSide) {
         return switch (facing) {
             case EAST -> stairSide ? EAST_STAIR_SHAPE : EAST_SHAPE;
             case SOUTH -> stairSide ? SOUTH_STAIR_SHAPE : SOUTH_SHAPE;

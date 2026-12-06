@@ -39,6 +39,16 @@ AIR_TEXTURE_ID = f"{MOD_ID}:block/{AIR_MODEL_ID}"
 STYPENKA2_MODEL_ID = f"{BLOCK_ID}_stypenka2"
 STYPENKA2_TEXTURE_ID = f"{MOD_ID}:block/{STYPENKA2_MODEL_ID}"
 STYPENKA2_REVERSED_MODEL_ID = f"{STYPENKA2_MODEL_ID}_reversed"
+STYPENKA2_FORP_MODEL_ID = f"{STYPENKA2_MODEL_ID}_forp"
+STYPENKA2_FORP_REVERSED_MODEL_ID = f"{STYPENKA2_FORP_MODEL_ID}_reversed"
+STYPENKA2_CONTINUATION_MODEL_ID = f"{BLOCK_ID}_stypenka2_continuation"
+STYPENKA2_CONTINUATION_REVERSED_MODEL_ID = f"{STYPENKA2_CONTINUATION_MODEL_ID}_reversed"
+REMOVED_STYPENKA2_FORP_LIGHT_UUIDS = {
+    "28ddd719-1f74-aaff-bef2-5791288068d7",
+    "e6874160-31a4-21aa-4c61-57df032e28ba",
+    "5e3d55be-4d75-78c7-4a8f-c2ad0f33230d",
+    "ca88c936-011a-2380-cdf7-936e0c67c1d6",
+}
 OFFSET_8_MODEL_ID = f"{BLOCK_ID}_offset_8"
 OFFSET_13_MODEL_ID = f"{BLOCK_ID}_offset_13"
 CORNER_OFFSET_8_MODEL_ID = f"{CORNER_BLOCK_ID}_offset_8"
@@ -139,6 +149,22 @@ def validate_stypenka_forp_source(main_source, short_source):
         raise SystemExit("stypenkaforp.bbmodel must be an exact copy of stypenka.bbmodel with only the four approved lower light elements removed")
     if main_source.get("textures", []) != short_source.get("textures", []):
         raise SystemExit("stypenkaforp must reuse both original stypenka texture maps and UV metadata byte-for-byte")
+
+
+def validate_stypenka2_forp_source(main_source, short_source):
+    main_elements = main_source.get("elements", [])
+    short_elements = short_source.get("elements", [])
+    main_by_uuid = {element.get("uuid"): element for element in main_elements}
+    if None in main_by_uuid or len(main_by_uuid) != len(main_elements):
+        raise SystemExit("The original stypenka2 source has missing or duplicate element UUIDs")
+    removed = {uuid: main_by_uuid.get(uuid) for uuid in REMOVED_STYPENKA2_FORP_LIGHT_UUIDS}
+    if any(element is None or element.get("name") != "light" for element in removed.values()):
+        raise SystemExit("The stypenka2forp source does not match the four approved removed lower light elements")
+    expected = [element for element in main_elements if element.get("uuid") not in REMOVED_STYPENKA2_FORP_LIGHT_UUIDS]
+    if short_elements != expected:
+        raise SystemExit("stypenka2forp.bbmodel must be an exact copy of stypenka2.bbmodel with only the four approved lower light elements removed")
+    if main_source.get("textures", []) != short_source.get("textures", []):
+        raise SystemExit("stypenka2forp must reuse both original stypenka2 texture maps and UV metadata byte-for-byte")
 
 
 def make_garland_item_display(source_display=None, gui_translation=None):
@@ -752,8 +778,10 @@ def make_garland_blockstate():
             multipart.append({"when": {"facing": facing, "mode": two_vodnoi_stairs_mode},
                               "apply": apply(stairs_model)})
         entries = [
-            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false"}, STYPENKA2_MODEL_ID),
-            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false", "pair_up": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true", "pair_up": "false"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "false", "pair_up": "true"}, STYPENKA2_FORP_MODEL_ID),
+            ({"mode": "0", "diagonal_pair": "true", "slab_support": "false", "trapdoor_support": "false", "pair_reversed": "true", "pair_up": "true"}, STYPENKA2_FORP_REVERSED_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "true", "pair_up": "false"}, OFFSET_8_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "true", "pair_up": "false"}, OFFSET_13_MODEL_ID),
             ({"mode": "0", "diagonal_pair": "false", "slab_support": "false", "trapdoor_support": "false", "stair_side": "true", "stair_reversed": "false", "pair_up": "false"}, STAIR_MODEL_ID),
@@ -773,8 +801,10 @@ def make_garland_blockstate():
             ({"mode": "6", "pair_up": "false"}, STAIR_REVERSED_MODEL_ID),
             ({"mode": "5", "pair_up": "true"}, STAIR_FORP_MODEL_ID),
             ({"mode": "6", "pair_up": "true"}, STAIR_FORP_REVERSED_MODEL_ID),
-            ({"mode": "7"}, STYPENKA2_MODEL_ID),
-            ({"mode": "8"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "7", "pair_up": "false"}, STYPENKA2_MODEL_ID),
+            ({"mode": "8", "pair_up": "false"}, STYPENKA2_REVERSED_MODEL_ID),
+            ({"mode": "7", "pair_up": "true"}, STYPENKA2_FORP_MODEL_ID),
+            ({"mode": "8", "pair_up": "true"}, STYPENKA2_FORP_REVERSED_MODEL_ID),
         ]
         for when, model in entries:
             multipart.append({"when": {"facing": facing, **when}, "apply": apply(model)})
@@ -871,6 +901,8 @@ def make_continuation_blockstate():
             (2, CONTINUATION_OFFSET_13_MODEL_ID),
             (3, STYPENKA_CONTINUATION_MODEL_ID),
             (4, STYPENKA_CONTINUATION_REVERSED_MODEL_ID),
+            (5, STYPENKA2_CONTINUATION_MODEL_ID),
+            (6, STYPENKA2_CONTINUATION_REVERSED_MODEL_ID),
         ):
             entry = {"model": f"{MOD_ID}:block/{model}"}
             if rotation:
@@ -889,6 +921,8 @@ def main():
     parser.add_argument("--stair-forp-model", default="assets-source/blockbench/stypenkaforp.bbmodel")
     parser.add_argument("--stair-continuation-model", default="assets-source/blockbench/stypenkaprodolzhenie.bbmodel")
     parser.add_argument("--stair2-model", default="assets-source/blockbench/stypenka2.bbmodel")
+    parser.add_argument("--stair2-forp-model", default="assets-source/blockbench/stypenka2forp.bbmodel")
+    parser.add_argument("--stair2-continuation-model", default="assets-source/blockbench/stypenka2prodolzhenie.bbmodel")
     parser.add_argument("--air-model", default="assets-source/blockbench/garlandinair.bbmodel")
     parser.add_argument("--dual-model", default="assets-source/blockbench/stikblockov.bbmodel")
     parser.add_argument("--two-vodnoi-model", default="assets-source/blockbench/2vodnoi.bbmodel")
@@ -983,15 +1017,35 @@ def main():
         stair2_source, "stypenka2", ["texture", "texture"], 85, 37,
         (0, 2, -10, 16, 0, 16), STYPENKA2_TEXTURE_ID
     )
+    stair2_forp_source = json.loads(Path(args.stair2_forp_model).read_text(encoding="utf-8"))
+    validate_stypenka2_forp_source(stair2_source, stair2_forp_source)
+    stair2_forp_model, stair2_forp_base_texture, stair2_forp_labpbr_texture = convert_auxiliary_model(
+        stair2_forp_source, "stypenka2forp", ["texture", "texture"], 81, 33,
+        (0, 2, -9, 16, 0, 16), STYPENKA2_TEXTURE_ID
+    )
+    stair2_forp_reversed_model = reverse_stair_model(stair2_forp_model)
+    stair2_forp_reversed_model["credit"] = "Generated from stypenka2forp.bbmodel with the downhill direction mirrored"
+    stair2_base_png = texture_bytes(stair2_base_texture, "stypenka2 base", (128, 128))
+    stair2_labpbr_png = texture_bytes(stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128))
+    if (texture_bytes(stair2_forp_base_texture, "stypenka2forp base", (128, 128)) != stair2_base_png
+        or texture_bytes(stair2_forp_labpbr_texture, "stypenka2forp LabPBR", (128, 128)) != stair2_labpbr_png):
+        raise SystemExit("The shortened stypenka2 parent must reuse both full stypenka2 texture maps byte-for-byte")
+    stair2_continuation_source = json.loads(Path(args.stair2_continuation_model).read_text(encoding="utf-8"))
+    stair2_continuation_model, stair2_continuation_base_texture, stair2_continuation_labpbr_texture = convert_auxiliary_model(
+        stair2_continuation_source, "stypenka2 continuation", ["texture", "texture"], 119, 73,
+        (-0.5, 2, -10, 17.5, 0.25, 16), STYPENKA2_TEXTURE_ID
+    )
+    stair2_continuation_reversed_model = reverse_stair_model(stair2_continuation_model)
+    stair2_continuation_reversed_model["credit"] = "Generated from stypenka2prodolzhenie.bbmodel with the downhill direction mirrored"
+    if (texture_bytes(stair2_continuation_base_texture, "stypenka2 continuation base", (128, 128)) != stair2_base_png
+        or texture_bytes(stair2_continuation_labpbr_texture, "stypenka2 continuation LabPBR", (128, 128)) != stair2_labpbr_png):
+        raise SystemExit("The stypenka2 continuation model must reuse both full stypenka2 texture maps byte-for-byte")
     two_vodnoi_source = json.loads(Path(args.two_vodnoi_model).read_text(encoding="utf-8"))
     two_vodnoi_model, _, _ = convert_two_vodnoi_model(two_vodnoi_source, stair2_source)
     two_vodnoi_for_stairs_source = json.loads(Path(args.two_vodnoi_for_stairs_model).read_text(encoding="utf-8"))
     two_vodnoi_for_stairs_model, _, _ = convert_two_vodnoi_for_stairs_model(two_vodnoi_for_stairs_source, stair2_source)
     two_vodnoi_for_stairs_reversed_model = reverse_stair_model(two_vodnoi_for_stairs_model)
     stair2_reversed_model = reverse_stair_model(stair2_model)
-    stair2_base_png = texture_bytes(stair2_base_texture, "stypenka2 base", (128, 128))
-    stair2_labpbr_png = texture_bytes(stair2_labpbr_texture, "stypenka2 LabPBR", (128, 128))
-
     air_source = json.loads(Path(args.air_model).read_text(encoding="utf-8"))
     air_model, air_base_texture, air_labpbr_texture = convert_auxiliary_model(
         air_source, "garlandinair", ["texture", "texture_s.png"], 70, 46,
@@ -1054,6 +1108,10 @@ def main():
     write_json(assets / "models" / "block" / f"{AIR_MODEL_ID}.json", air_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_MODEL_ID}.json", stair2_model)
     write_json(assets / "models" / "block" / f"{STYPENKA2_REVERSED_MODEL_ID}.json", stair2_reversed_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_FORP_MODEL_ID}.json", stair2_forp_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_FORP_REVERSED_MODEL_ID}.json", stair2_forp_reversed_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_MODEL_ID}.json", stair2_continuation_model)
+    write_json(assets / "models" / "block" / f"{STYPENKA2_CONTINUATION_REVERSED_MODEL_ID}.json", stair2_continuation_reversed_model)
     write_json(assets / "models" / "block" / f"{CORNER_BLOCK_ID}.json", corner_model)
     write_json(assets / "models" / "block" / f"{CORNER_REVERSED_MODEL_ID}.json", corner_reversed_model)
     write_json(assets / "models" / "block" / f"{OFFSET_8_MODEL_ID}.json", offset_8_model)

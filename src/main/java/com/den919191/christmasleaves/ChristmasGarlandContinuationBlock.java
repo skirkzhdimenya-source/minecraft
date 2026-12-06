@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ChristmasGarlandContinuationBlock extends HorizontalDirectionalBlock {
-    public static final IntegerProperty OFFSET = IntegerProperty.create("offset", 0, 4);
+    public static final IntegerProperty OFFSET = IntegerProperty.create("offset", 0, 6);
 
     public ChristmasGarlandContinuationBlock(BlockBehaviour.Properties properties) {
         super(properties);

@@ -971,6 +971,25 @@ def validate(args):
         "convert_auxiliary_model"
     ](continuation_project, "garland continuation", ["texture", "texture_s.png"], 92, 58,
       (0, 2, 2.75, 23.25, 0, 16), f"{MOD_ID}:block/christmas_garland")
+    continuation_rotated_source = [
+        element for element in continuation_project["elements"]
+        if element.get("rotation") not in (None, 0, 0.0, [0, 0, 0])
+    ]
+    require(len(continuation_rotated_source) == 6
+            and all(element.get("rotation") == [0, -180, 0] for element in continuation_rotated_source),
+            "Garland continuation source must retain its six 180-degree Y-rotated cubes")
+    continuation_rotated_ids = {element["uuid"] for element in continuation_rotated_source}
+    continuation_exported_pairs = zip(
+        (element for element in continuation_project["elements"] if element.get("export", True)),
+        expected_continuation["elements"],
+    )
+    for source_element, generated_element in continuation_exported_pairs:
+        if source_element.get("uuid") in continuation_rotated_ids:
+            require(generated_element.get("rotation") == {
+                        "origin": source_element.get("origin", [8, 8, 8]),
+                        "x": 0, "y": -180, "z": 0, "rescale": bool(source_element.get("rescale", False))
+                    },
+                    f"Garland continuation cube rotation was not preserved: {source_element['uuid']}")
     original_base_texture = next(texture for texture in original_garland_project["textures"] if texture["name"] == "texture")
     original_labpbr_texture = next(texture for texture in original_garland_project["textures"] if texture["name"] == "texture_s.png")
     require(garland_generator["texture_bytes"](continuation_base_texture, "continuation base", (128, 128))

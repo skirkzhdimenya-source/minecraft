@@ -463,12 +463,31 @@ def convert_auxiliary_model(source, label, texture_names, expected_elements, exp
         output = {"from": element["from"], "to": element["to"],
                   "light_emission": 15 if element.get("name") == "light" else 0, "faces": {}}
         rotation = element.get("rotation")
-        if rotation not in (None, 0, 0.0):
-            axis = element.get("rotation_axis")
-            if axis not in ("x", "y", "z"):
-                raise SystemExit(f"{label} element has an unsupported rotation axis: {element.get('name')}")
-            output["rotation"] = {"origin": element.get("origin", [8, 8, 8]), "axis": axis,
-                                  "angle": rotation, "rescale": bool(element.get("rescale", False))}
+        if rotation not in (None, 0, 0.0, [0, 0, 0]):
+            origin = element.get("origin", [8, 8, 8])
+            rescale = bool(element.get("rescale", False))
+            if isinstance(rotation, list):
+                if len(rotation) != 3 or any(not isinstance(angle, (int, float)) for angle in rotation):
+                    raise SystemExit(f"{label} element has an invalid three-axis rotation: {element.get('name')}")
+                output["rotation"] = {
+                    "origin": origin,
+                    "x": rotation[0],
+                    "y": rotation[1],
+                    "z": rotation[2],
+                    "rescale": rescale,
+                }
+            elif isinstance(rotation, (int, float)):
+                axis = element.get("rotation_axis")
+                if axis not in ("x", "y", "z"):
+                    raise SystemExit(f"{label} element has a scalar rotation but no valid x/y/z axis: {element.get('name')}")
+                output["rotation"] = {
+                    "origin": origin,
+                    "axis": axis,
+                    "angle": rotation,
+                    "rescale": rescale,
+                }
+            else:
+                raise SystemExit(f"{label} element has an unsupported rotation value: {element.get('name')}")
         for face_name, face in element.get("faces", {}).items():
             if face.get("texture") is None:
                 continue

@@ -2546,7 +2546,7 @@ def check_jar(args):
 
         short_garland_project = json_file(ROOT / "assets-source/blockbench/oeoqfforp.bbmodel")
         continuation_project = json_file(ROOT / "assets-source/blockbench/prodolzhenie.bbmodel")
-        garland_generator["validate_continuation_parent_source"](main_garland_project, short_garland_project)
+        garland_generator["validate_continuation_parent_source"](blockbench_project, short_garland_project)
         expected_short_garland = garland_generator["convert_model"](
             short_garland_project, expected_elements=54, expected_lights=30, expected_y_bounds=(3.75, 16)
         )[0]

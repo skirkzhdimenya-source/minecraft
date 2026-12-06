@@ -21,7 +21,7 @@ CHEST_RAFT_TEXTURE = "bamboo"
 CEM_PART_REMAPS = {
     "bee.jem": {"body": "bone", "torso": "body"},
 }
-FRESH_ANIMATIONS_PACK = ROOT / "FreshAnimations_v1.11.2_26.1+.zip"
+FRESH_ANIMATIONS_PACK = ROOT / "assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip"
 EGG_IDS = (
     "christmas_witch_spawn_egg", "christmas_iron_golem_spawn_egg",
     "christmas_pig_spawn_egg", "christmas_enderman_spawn_egg",

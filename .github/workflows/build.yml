@@ -29,6 +29,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: write
   contents: write
 
 jobs:
@@ -37,6 +38,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Validate Actions artifact cleanup utility
+        run: python3 -m py_compile tools/cleanup_actions_artifacts.py
+
+      - name: Remove previously stored Actions artifacts
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 tools/cleanup_actions_artifacts.py
 
       - name: Set up Java 25
         uses: actions/setup-java@v5
@@ -80,13 +91,6 @@ jobs:
                   raise SystemExit("Wrong resource pack archive; missing: " + ", ".join(missing))
           print(f"Using committed assets-source/packs/ChristmasPack_26.3_v3.3.zip (SHA-256: {digest})")
           PY
-
-      - name: Upload exact source resource pack for diagnostics
-        uses: actions/upload-artifact@v7
-        with:
-          name: christmas-resource-pack-26.3
-          path: assets-source/packs/ChristmasPack_26.3_v3.3.zip
-          if-no-files-found: error
 
       - name: Unpack the resource generator
         run: gzip --decompress --keep tools/generate_pack_resources.py.gz
@@ -223,13 +227,6 @@ jobs:
       - name: Copy JAR to repository root
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         run: cp build/libs/christmas-collection-2.0.62.jar ./christmas-collection-2.0.62.jar
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: christmas-collection-2.0.62
-          path: build/libs/christmas-collection-2.0.62.jar
-          if-no-files-found: error
 
       - name: Commit JAR to repository
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'

@@ -2,6 +2,8 @@ import importlib.util
 import shutil
 import tempfile
 import unittest
+import zipfile
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -102,6 +104,27 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn("GameEvent.ENTITY_INTERACT", mixin)
         self.assertIn("player.setItemInHand(hand, ItemStack.EMPTY)", mixin)
         self.assertIn("ChristmasHatPlayerInteractionMixin", mixins["mixins"])
+
+
+    def test_inspect_committed_fresh_animations_cat_model(self):
+        pack = ROOT / "assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip"
+        self.assertTrue(pack.is_file())
+        with zipfile.ZipFile(pack) as archive:
+            cat_paths = [
+                name for name in archive.namelist()
+                if name.endswith("/cat.jem") or name.endswith("/cat.jpm")
+            ]
+            self.assertTrue(cat_paths, "Fresh Animations cat CEM files are missing")
+            print("FRESH ANIMATIONS CAT FILES:", cat_paths)
+            for path in cat_paths:
+                raw = archive.read(path)
+                try:
+                    value = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    print("NON-JSON CEM FILE:", path, raw[:200])
+                    continue
+                print("FRESH ANIMATIONS CAT CEM:", path)
+                print(json.dumps(value, ensure_ascii=False))
 
 
 if __name__ == "__main__":

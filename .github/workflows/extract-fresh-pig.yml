@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'FreshAnimations_v1.11.2_26.1+.zip'
+      - 'assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip'
       - '.github/workflows/extract-fresh-pig.yml'
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
           from zipfile import ZipFile
           import re
 
-          archive = Path("FreshAnimations_v1.11.2_26.1+.zip")
+          archive = Path("assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip")
           output = Path("fresh-pig-source")
           output.mkdir(exist_ok=True)
           pattern = re.compile(r"(^|/)pig([._/]|[0-9])", re.IGNORECASE)
@@ -37,7 +37,7 @@ jobs:
                   and not name.endswith("/")
               )
               (output / "archive-pig-files.txt").write_text(
-                  "\\n".join(names) + "\\n", encoding="utf-8"
+                  "\n".join(names) + "\n", encoding="utf-8"
               )
               for name in names:
                   target = output / "source" / name
@@ -47,7 +47,7 @@ jobs:
           print(f"Found and extracted {len(names)} pig-related assets:")
           for name in names:
               print(name)
-          if not any(name.endswith("/pig.jem") or name.endswith("/pig.jem") for name in names):
+          if "assets/minecraft/optifine/cem/pig.jem" not in names:
               raise SystemExit("No pig.jem found in Fresh Animations archive")
           PY
 

@@ -95,7 +95,7 @@ class CatHatAssetTests(unittest.TestCase):
             )
         )
         self.assertIn('@Mixin(Player.class)', mixin)
-        self.assertIn('method = "interactOn"', mixin)
+        self.assertIn('method = "interactOn(Lnet/minecraft/world/entity/Entity;', mixin)
         self.assertIn("entity instanceof Cat", mixin)
         self.assertIn("player.isShiftKeyDown()", mixin)
         self.assertIn("heldStack.copy()", mixin)

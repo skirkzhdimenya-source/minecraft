@@ -1,5 +1,9 @@
 package com.den919191.christmasleaves;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.animal.feline.AbstractFelineModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -37,16 +41,17 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
         ModelPart root = getParentModel().root();
         root.translateAndRotate(poseStack);
 
-        boolean freshAnimationsHead = false;
-        try {
-            ModelPart body = root.getChild("body");
-            ModelPart head2 = body.getChild("head2");
-            body.translateAndRotate(poseStack);
-            head2.translateAndRotate(poseStack);
-            freshAnimationsHead = true;
-        } catch (RuntimeException missingFreshAnimationsHead) {
-            ModelPart head = root.getChild("head");
-            head.translateAndRotate(poseStack);
+        ModelPart body = root.getChild("body");
+        body.translateAndRotate(poseStack);
+
+        List<ModelPart> headPath = new ArrayList<>();
+        boolean freshAnimationsHead = findChildPath(body, "head2", headPath);
+        if (freshAnimationsHead) {
+            for (ModelPart part : headPath) {
+                part.translateAndRotate(poseStack);
+            }
+        } else {
+            root.getChild("head").translateAndRotate(poseStack);
         }
 
         this.hatModel.setFreshAnimationsHead(freshAnimationsHead);
@@ -65,5 +70,17 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
             0
         );
         poseStack.popPose();
+    }
+
+    private static boolean findChildPath(ModelPart parent, String target, List<ModelPart> path) {
+        for (Map.Entry<String, ModelPart> entry : parent.children.entrySet()) {
+            ModelPart child = entry.getValue();
+            path.add(child);
+            if (entry.getKey().equals(target) || findChildPath(child, target, path)) {
+                return true;
+            }
+            path.remove(path.size() - 1);
+        }
+        return false;
     }
 }

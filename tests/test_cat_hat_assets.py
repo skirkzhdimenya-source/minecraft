@@ -107,3 +107,41 @@ class CatHatAssetTests(unittest.TestCase):
 
 
 
+
+    def test_fresh_animations_cat_hat_uses_the_animated_head_hierarchy(self):
+        pack = ROOT / "assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip"
+        with zipfile.ZipFile(pack) as archive:
+            cat_model = json.loads(
+                archive.read("assets/minecraft/optifine/cem/cat.jem").decode("utf-8")
+            )
+            cat_animations = json.loads(
+                archive.read("assets/minecraft/optifine/cem/cat_animations.jpm").decode("utf-8")
+            )
+
+        top_level_head = next(entry for entry in cat_model["models"] if entry.get("part") == "head")
+        body = next(entry for entry in cat_model["models"] if entry.get("part") == "body")
+        head2 = next(entry for entry in body["submodels"] if entry.get("id") == "head2")
+        self.assertNotIn("boxes", top_level_head)
+        self.assertIn("boxes", head2)
+        self.assertEqual(body["translate"], [0, -6, -1])
+        self.assertEqual(head2["translate"], [0, 9, -8])
+
+        animation_keys = set().union(*(entry.keys() for entry in cat_animations["animations"]))
+        for key in ("body.rx", "body.ty", "body.tz", "head2.rx", "head2.ry", "head2.rz", "head2.ty", "head2.tz", "head2.sx"):
+            self.assertIn(key, animation_keys)
+
+        render_layer = (
+            ROOT
+            / "src/main/java/com/den919191/christmasleaves/ChristmasCatHatRenderLayer.java"
+        ).read_text(encoding="utf-8")
+        hat_model = (
+            ROOT
+            / "src/main/java/com/den919191/christmasleaves/ChristmasCatHatModel.java"
+        ).read_text(encoding="utf-8")
+        self.assertIn('root.getChild("body")', render_layer)
+        self.assertIn('findChildPath(body, "head2", headPath)', render_layer)
+        self.assertIn("parent.children.entrySet()", render_layer)
+        self.assertIn("part.translateAndRotate(poseStack)", render_layer)
+        self.assertIn('root.getChild("head")', render_layer)
+        self.assertIn("hat.setPos(0.0F, 9.0F, 9.0F)", hat_model)
+

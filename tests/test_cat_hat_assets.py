@@ -145,5 +145,7 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn("freshBody.translateAndRotate(poseStack)", render_layer)
         self.assertIn("freshHead.translateAndRotate(poseStack)", render_layer)
         self.assertIn('root.getChild("head")', render_layer)
+        self.assertIn("root.translateAndRotate(poseStack)", render_layer)
+        self.assertNotIn("poseStack.scale(0.8F, 0.8F, 0.8F)", render_layer)
         self.assertIn("hat.setPos(0.0F, 9.0F, 8.0F)", hat_model)
 

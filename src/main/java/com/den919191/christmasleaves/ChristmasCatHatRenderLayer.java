@@ -54,9 +54,6 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
         }
 
         this.hatModel.setFreshAnimationsHead(freshAnimationsHead);
-        if (!state.isBaby) {
-            poseStack.scale(0.8F, 0.8F, 0.8F);
-        }
 
         renderColoredCutoutModel(
             this.hatModel,

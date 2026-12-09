@@ -261,5 +261,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- ':(glob)christmas-collection-*.jar' ':(glob)archive/*.jar'
-          git commit -m "Commit Christmas Collection 2.0.62 JAR"
+          if ! git diff --cached --quiet; then
+            git commit -m "Commit Christmas Collection 2.0.62 JAR"
+          else
+            echo "No JAR changes on pull request branch"
+          fi
           git push origin "HEAD:$PR_HEAD_REF"

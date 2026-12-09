@@ -45,6 +45,7 @@ These rules are mandatory for every repository task. The goal is one coherent ch
 4. Do not poll GitHub Actions in rapid loops. Batch run/job/step status reads; normally wait at least 45–60 seconds between status checks unless a known transition is expected. Check again at meaningful stage changes, not every few seconds.
 5. Treat PR CI and production CI separately. Verify production run completion, root JAR path and checksum before reporting a release. Automated server success still does not prove client rendering.
 6. Do not upload source archives already committed in `assets-source/` or JARs already committed to the repository root as GitHub Actions artifacts. Keep artifact uploads only for genuinely temporary outputs that are not otherwise preserved, with the shortest practical retention. The main build removes existing repository Actions artifacts before building; keep its `actions: write` permission and cleanup utility in sync. Do not confuse artifact storage with the separate GitHub Actions cache quota; preserve useful Gradle caches unless there is a specific reason to clear them.
+7. In the pull-request JAR publication step, check `git diff --cached --quiet` before creating a commit. An unchanged JAR is a valid no-op; do not fail the build by attempting an empty commit, and do not stage generated untracked workspace files.
 
 ### Pull requests and branch hygiene
 1. Keep one PR per task. Include implementation, tests, docs and workflow changes in that PR before merging; avoid follow-up documentation commits after publication.

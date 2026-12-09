@@ -738,3 +738,5 @@
 - Added `tools/cleanup_actions_artifacts.py`, which paginates through the repository's existing Actions artifacts and deletes them using the workflow token. It is run only on a push or manual dispatch to `main`, before generation/build. The workflow requires `actions: write` for this deletion and validates the cleanup utility's Python syntax before running it.
 - Gradle's separate Actions cache is intentionally preserved. Do not delete it as part of artifact cleanup.
 - Deletion of the existing artifacts is pending the first successful main-branch workflow run after this change is merged; do not report the cleanup complete until the API confirms the artifact count is zero.
+
+- PR CI also exposed a no-op publication bug: the pull-request JAR step attempted an empty commit when the built JAR was identical to the already-committed JAR. The step now checks the staged diff and pushes the branch without creating an empty commit. The full build, packaged-JAR validation and dedicated-server smoke-test all passed before this final publication-step failure.

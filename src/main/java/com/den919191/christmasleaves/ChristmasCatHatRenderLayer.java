@@ -16,7 +16,8 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
         "textures/entity/accessories/christmas_hat.png"
     );
 
-    private final ChristmasCatHatModel hatModel = new ChristmasCatHatModel();
+    private final ChristmasCatHatModel adultHatModel = new ChristmasCatHatModel(false);
+    private final ChristmasCatHatModel babyHatModel = new ChristmasCatHatModel(true);
 
     public ChristmasCatHatRenderLayer(CatRenderer renderer) {
         super(renderer);
@@ -53,10 +54,11 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
             root.getChild("head").translateAndRotate(poseStack);
         }
 
-        this.hatModel.setFreshAnimationsHead(freshAnimationsHead);
+        ChristmasCatHatModel hatModel = state.isBaby ? this.babyHatModel : this.adultHatModel;
+        hatModel.setFreshAnimationsHead(freshAnimationsHead);
 
         renderColoredCutoutModel(
-            this.hatModel,
+            hatModel,
             TEXTURE,
             poseStack,
             submitNodeCollector,

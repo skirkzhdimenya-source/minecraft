@@ -2594,6 +2594,22 @@ def check_jar(args):
 
         require(jar.name == "christmas-collection-2.0.64.jar",
                 "Built JAR does not use the christmas-collection 2.0.64 release artifact name")
+        hat_definition_member = f"assets/{MOD_ID}/punchy/model_parts_items/definitions/christmas_hat.json"
+        hat_geometry_member = f"assets/{MOD_ID}/punchy/model_parts_items/geo/christmas_hat.geo.json"
+        require(hat_definition_member in names, "Built JAR is missing the static Punchy Christmas hat definition")
+        require(hat_geometry_member in names, "Built JAR is missing the static Punchy Christmas hat geometry")
+        hat_definition = json.loads(archive.read(hat_definition_member).decode("utf-8"))
+        require(hat_definition == {
+            "items": [f"{MOD_ID}:christmas_hat"],
+            "geo": f"{MOD_ID}:punchy/model_parts_items/geo/christmas_hat.geo.json",
+            "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat.png",
+        }, "Packaged Punchy hat definition must match the static no-physics model contract")
+        hat_geometry = json.loads(archive.read(hat_geometry_member).decode("utf-8"))
+        geometry_entries = hat_geometry.get("minecraft:geometry", [])
+        require(len(geometry_entries) == 1, "Packaged Punchy hat geometry must contain exactly one geometry")
+        hat_bones = geometry_entries[0].get("bones", [])
+        require(sum(len(bone.get("cubes", [])) for bone in hat_bones) == 7,
+                "Packaged Punchy hat geometry must preserve all seven Blockbench cubes")
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

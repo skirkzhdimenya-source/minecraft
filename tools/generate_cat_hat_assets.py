@@ -69,7 +69,7 @@ def map_children(entries):
     return "children(" + ", ".join(args) + ")"
 
 
-def build_java_source(model):
+def build_java_source(model, baby_model=None):
     groups = {entry["uuid"]: entry for entry in model.get("groups", [])}
     elements = {entry["uuid"]: entry for entry in model.get("elements", [])}
 
@@ -201,6 +201,68 @@ def build_java_source(model):
     if cube_count != 7:
         fail(f"Expected 7 hat cubes in the uploaded Blockbench model, found {cube_count}")
 
+    baby_hat_expression = hat_expression
+    if baby_model is not None:
+        baby_model_copy = json.loads(json.dumps(baby_model))
+        baby_groups = {entry["uuid"]: entry for entry in baby_model_copy.get("groups", [])}
+
+        def baby_group_name(node):
+            try:
+                return baby_groups[node["uuid"]]["name"]
+            except (KeyError, TypeError):
+                return None
+
+        def find_baby_group(nodes, wanted):
+            for entry in nodes:
+                if isinstance(entry, dict):
+                    if baby_group_name(entry) == wanted:
+                        return entry
+                    found = find_baby_group(entry.get("children", []), wanted)
+                    if found is not None:
+                        return found
+            return None
+
+        baby_head_node = find_baby_group(baby_model_copy.get("outliner", []), "head")
+        if baby_head_node is None:
+            fail("Kitten Blockbench model has no outliner group named 'head'")
+        baby_hat_node = find_baby_group(baby_head_node.get("children", []), "hat")
+        if baby_hat_node is None:
+            fail("Kitten Blockbench model has no 'hat' group nested under 'head'")
+        baby_head_origin = baby_groups[baby_head_node["uuid"]].get("origin", [0.0, 0.0, 0.0])
+        baby_groups[baby_hat_node["uuid"]]["origin"] = list(baby_head_origin)
+
+        baby_texture = next(
+            (entry for entry in baby_model_copy.get("textures", []) if entry.get("name") == "ChristmasHat"),
+            None,
+        )
+        if baby_texture is None:
+            fail("Kitten Blockbench model has no embedded texture named 'ChristmasHat'")
+        if (
+            float(baby_texture.get("uv_width", 0)) != uv_width
+            or float(baby_texture.get("uv_height", 0)) != uv_height
+        ):
+            fail("Adult and kitten hat models must use the same logical UV canvas")
+
+        baby_source = build_java_source(baby_model_copy)
+        marker = 'return new ModelPart(List.of(), children("hat", '
+        marker_index = baby_source.find(marker)
+        if marker_index < 0:
+            fail("Could not extract the generated kitten hat model expression")
+        expression_start = marker_index + len(marker)
+        depth = 1
+        expression_end = expression_start
+        while expression_end < len(baby_source) and depth:
+            character = baby_source[expression_end]
+            if character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+            expression_end += 1
+        if depth:
+            fail("Generated kitten hat model expression has unbalanced parentheses")
+        baby_hat_expression = baby_source[expression_start:expression_end - 1]
+
+
     template = r'''package com.den919191.christmasleaves;
 
 import java.util.ArrayList;
@@ -223,6 +285,10 @@ public final class ChristmasCatHatModelData {
 
     public static ModelPart createRoot() {
         return new ModelPart(List.of(), children("hat", __HAT_EXPRESSION__));
+    }
+
+    public static ModelPart createBabyRoot() {
+        return new ModelPart(List.of(), children("hat", __BABY_HAT_EXPRESSION__));
     }
 
     private static ModelPart part(
@@ -402,7 +468,197 @@ public final class ChristmasCatHatModelData {
         .replace("__UV_WIDTH__", java_float(uv_width))
         .replace("__UV_HEIGHT__", java_float(uv_height))
         .replace("__HAT_EXPRESSION__", hat_expression)
+        .replace("__BABY_HAT_EXPRESSION__", baby_hat_expression)
     )
+
+
+def blockbench_rotation_values(value, label):
+    if value is None:
+        return (0.0, 0.0, 0.0)
+    if isinstance(value, list) and len(value) == 3:
+        return tuple(float(part) for part in value)
+    if isinstance(value, dict):
+        angle = float(value.get("angle", 0.0))
+        axis = value.get("axis")
+        if axis not in ("x", "y", "z"):
+            fail(f"{label} has an unsupported Blockbench rotation axis: {axis}")
+        values = {"x": 0.0, "y": 0.0, "z": 0.0}
+        values[axis] = angle
+        return (values["x"], values["y"], values["z"])
+    fail(f"{label} has an unsupported Blockbench rotation value")
+
+
+def build_punchy_geometry(model):
+    groups = {entry["uuid"]: entry for entry in model.get("groups", [])}
+    elements = {entry["uuid"]: entry for entry in model.get("elements", [])}
+
+    def group_name(node):
+        try:
+            return groups[node["uuid"]]["name"]
+        except (KeyError, TypeError):
+            return None
+
+    def find_group(nodes, wanted):
+        for node in nodes:
+            if isinstance(node, dict):
+                if group_name(node) == wanted:
+                    return node
+                found = find_group(node.get("children", []), wanted)
+                if found is not None:
+                    return found
+        return None
+
+    head_node = find_group(model.get("outliner", []), "head")
+    if head_node is None:
+        fail("Blockbench model has no outliner group named 'head'")
+    hat_node = find_group(head_node.get("children", []), "hat")
+    if hat_node is None:
+        fail("Blockbench model has no 'hat' group nested under 'head'")
+
+    texture_entries = model.get("textures", [])
+    texture_index = next(
+        (index for index, entry in enumerate(texture_entries) if entry.get("name") == "ChristmasHat"),
+        None,
+    )
+    if texture_index is None:
+        fail("Blockbench model has no embedded texture named 'ChristmasHat'")
+    texture = texture_entries[texture_index]
+    uv_width = float(texture.get("uv_width", 0))
+    uv_height = float(texture.get("uv_height", 0))
+    if uv_width <= 0 or uv_height <= 0:
+        fail("Blockbench ChristmasHat texture has invalid logical UV dimensions")
+
+    hat_elements = []
+
+    def collect_elements(node):
+        for child in node.get("children", []):
+            if isinstance(child, str):
+                element = elements.get(child)
+                if element is None or element.get("type") != "cube":
+                    fail(f"Hat outliner references a missing or unsupported cube: {child}")
+                hat_elements.append(element)
+            else:
+                collect_elements(child)
+
+    collect_elements(hat_node)
+    if len(hat_elements) != 7:
+        fail(f"Expected 7 hat cubes for Punchy geometry, found {len(hat_elements)}")
+
+    minima = [float("inf"), float("inf"), float("inf")]
+    maxima = [float("-inf"), float("-inf"), float("-inf")]
+    for element in hat_elements:
+        for axis in range(3):
+            start_value = float(element["from"][axis])
+            end_value = float(element["to"][axis])
+            minima[axis] = min(minima[axis], start_value, end_value)
+            maxima[axis] = max(maxima[axis], start_value, end_value)
+    center = [(minima[axis] + maxima[axis]) / 2.0 for axis in range(3)]
+
+    def shifted(point):
+        return [round(float(point[axis]) - center[axis], 6) for axis in range(3)]
+
+    bones = []
+    cube_count = 0
+
+    def build_bone(node, parent_name=None):
+        nonlocal cube_count
+        group = groups[node["uuid"]]
+        name = group["name"]
+        bone = {
+            "name": name,
+            "pivot": shifted(group.get("origin", [0.0, 0.0, 0.0])),
+        }
+        if parent_name is not None:
+            bone["parent"] = parent_name
+        rotation = blockbench_rotation_values(group.get("rotation"), f"Blockbench group {name}")
+        if any(abs(value) > 0.0000005 for value in rotation):
+            bone["rotation"] = [round(value, 6) for value in rotation]
+
+        cubes = []
+        child_groups = []
+        child_names = set()
+        for child in node.get("children", []):
+            if isinstance(child, str):
+                element = elements[child]
+                start = element.get("from")
+                end = element.get("to")
+                origin = element.get("origin", group.get("origin", [0.0, 0.0, 0.0]))
+                if not (
+                    isinstance(start, list) and len(start) == 3
+                    and isinstance(end, list) and len(end) == 3
+                    and isinstance(origin, list) and len(origin) == 3
+                ):
+                    fail(f"Hat cube {child} has invalid geometry or pivot")
+                face_map = element.get("faces", {})
+                if set(face_map) != set(FACES):
+                    fail(f"Hat cube {child} must define all six faces")
+                uv_faces = {}
+                for face in FACES:
+                    info = face_map[face]
+                    if info.get("texture") != texture_index:
+                        fail(f"Hat cube {child} face {face} does not use the ChristmasHat texture")
+                    if int(info.get("rotation", 0) or 0) != 0:
+                        fail(f"Hat cube {child} face {face} uses unsupported UV rotation")
+                    uv = info.get("uv")
+                    if not isinstance(uv, list) or len(uv) != 4:
+                        fail(f"Hat cube {child} face {face} has invalid UV coordinates")
+                    u1, v1, u2, v2 = (float(part) for part in uv)
+                    if min(u1, u2) < 0 or max(u1, u2) > uv_width:
+                        fail(f"Hat cube {child} face {face} has U coordinates outside the texture UV canvas")
+                    if min(v1, v2) < 0 or max(v1, v2) > uv_height:
+                        fail(f"Hat cube {child} face {face} has V coordinates outside the texture UV canvas")
+                    uv_faces[face] = {
+                        "uv": [u1, v1],
+                        "uv_size": [u2 - u1, v2 - v1],
+                    }
+
+                cube = {
+                    "origin": shifted(start),
+                    "size": [round(float(end[axis]) - float(start[axis]), 6) for axis in range(3)],
+                    "uv": uv_faces,
+                }
+                cube_rotation = blockbench_rotation_values(element.get("rotation"), f"Hat cube {child}")
+                if any(abs(value) > 0.0000005 for value in cube_rotation):
+                    cube["pivot"] = shifted(origin)
+                    cube["rotation"] = [round(value, 6) for value in cube_rotation]
+                cubes.append(cube)
+                cube_count += 1
+            else:
+                child_group = groups.get(child.get("uuid"))
+                if child_group is None:
+                    fail(f"Hat outliner references a missing group: {child.get('uuid')}")
+                child_name = child_group["name"]
+                if child_name in child_names:
+                    fail(f"Blockbench group {name} has duplicate child names")
+                child_names.add(child_name)
+                child_groups.append(child)
+
+        if cubes:
+            bone["cubes"] = cubes
+        bones.append(bone)
+        for child_group_node in child_groups:
+            build_bone(child_group_node, name)
+
+    build_bone(hat_node)
+    if cube_count != 7:
+        fail(f"Expected 7 Punchy hat cubes, found {cube_count}")
+
+    width = int(uv_width) if uv_width.is_integer() else uv_width
+    height = int(uv_height) if uv_height.is_integer() else uv_height
+    return {
+        "format_version": "1.12.0",
+        "minecraft:geometry": [{
+            "description": {
+                "identifier": "geometry.christmas_hat",
+                "texture_width": width,
+                "texture_height": height,
+                "visible_bounds_width": 1.5,
+                "visible_bounds_height": 1.5,
+                "visible_bounds_offset": [0.0, 0.0, 0.0],
+            },
+            "bones": bones,
+        }],
+    }
 
 
 def extract_entity_texture(model):
@@ -419,19 +675,27 @@ def extract_entity_texture(model):
     fail("Blockbench model has no embedded texture named 'ChristmasHat'")
 
 
-def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_path):
+def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_path, baby_model_path):
     model_path = Path(model_path)
+    baby_model_path = Path(baby_model_path)
     entity_texture_path = Path(entity_texture_path)
     item_icon_path = Path(item_icon_path)
     assets_path = Path(assets_path)
     java_path = Path(java_path)
 
     model = json.loads(model_path.read_text(encoding="utf-8"))
+    baby_model = json.loads(baby_model_path.read_text(encoding="utf-8"))
     if model.get("meta", {}).get("model_format") != "optifine_entity":
         fail("ChristmasCat.bbmodel must remain an OptiFine Entity model project")
+    if baby_model.get("meta", {}).get("model_format") != "optifine_entity":
+        fail("cat_baby.bbmodel must remain an OptiFine Entity model project")
+
     embedded_texture = extract_entity_texture(model)
+    baby_embedded_texture = extract_entity_texture(baby_model)
     if png_dimensions(embedded_texture, "Embedded ChristmasHat texture") != (128, 128):
         fail("Expected the embedded entity hat texture to be 128x128")
+    if baby_embedded_texture != embedded_texture:
+        fail("Kitten Blockbench model must use the same ChristmasHat texture as the adult model")
     if not entity_texture_path.is_file():
         fail(f"Separate entity texture is missing: {entity_texture_path}")
     entity_texture = entity_texture_path.read_bytes()
@@ -446,15 +710,21 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
     if png_dimensions(item_icon, "Item hat icon") != (32, 32):
         fail("Expected the inventory/hand icon to be 32x32")
 
-    java_source = build_java_source(model)
+    java_source = build_java_source(model, baby_model)
+    punchy_geometry = build_punchy_geometry(model)
     namespace = assets_path / MOD_ID
     entity_target = namespace / "textures/entity/accessories/christmas_hat.png"
     icon_target = namespace / "textures/item/christmas_hat.png"
     model_target = namespace / "models/item/christmas_hat.json"
     definition_target = namespace / "items/christmas_hat.json"
+    punchy_definition_target = namespace / "punchy/model_parts_items/definitions/christmas_hat.json"
+    punchy_geometry_target = namespace / "punchy/model_parts_items/geo/christmas_hat.geo.json"
     java_target = java_path / Path(*JAVA_PACKAGE.split(".")) / "ChristmasCatHatModelData.java"
 
-    for target in (entity_target, icon_target, model_target, definition_target, java_target):
+    for target in (
+        entity_target, icon_target, model_target, definition_target,
+        punchy_definition_target, punchy_geometry_target, java_target
+    ):
         target.parent.mkdir(parents=True, exist_ok=True)
     entity_target.write_bytes(entity_texture)
     icon_target.write_bytes(item_icon)
@@ -468,19 +738,31 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
             "model": f"{MOD_ID}:item/christmas_hat",
         }
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    punchy_definition_target.write_text(json.dumps({
+        "items": [f"{MOD_ID}:christmas_hat"],
+        "geo": f"{MOD_ID}:punchy/model_parts_items/geo/christmas_hat.geo.json",
+        "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat.png",
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    punchy_geometry_target.write_text(
+        json.dumps(punchy_geometry, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     java_target.write_text(java_source, encoding="utf-8")
-    print("Generated cat hat item assets and model data (7 Blockbench cubes, 42 custom-UV faces)")
+    print("Generated adult and kitten cat hats plus a static Punchy first-person model (7 cubes each)")
+
+
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument("--baby-model", required=True, type=Path)
     parser.add_argument("--entity-texture", required=True, type=Path)
     parser.add_argument("--item-icon", required=True, type=Path)
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--java", required=True, type=Path)
     args = parser.parse_args()
-    generate(args.model, args.entity_texture, args.item_icon, args.assets, args.java)
+    generate(args.model, args.entity_texture, args.item_icon, args.assets, args.java, args.baby_model)
 
 
 if __name__ == "__main__":

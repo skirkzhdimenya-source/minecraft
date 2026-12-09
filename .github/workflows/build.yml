@@ -189,6 +189,7 @@ jobs:
         run: |
           python3 tools/generate_cat_hat_assets.py \
             --model assets-source/accessories/cat_hat/ChristmasCat.bbmodel \
+            --baby-model assets-source/accessories/cat_hat/cat_baby.bbmodel \
             --entity-texture assets-source/accessories/cat_hat/christmas_hat_texture.png \
             --item-icon assets-source/accessories/cat_hat/christmas_hat_icon.png \
             --assets src/generated/resources/assets \
@@ -238,6 +239,8 @@ jobs:
               "assets/christmas_leaves/textures/item/christmas_hat.png",
               "assets/christmas_leaves/textures/entity/accessories/christmas_hat.png",
               "com/den919191/christmasleaves/ChristmasCatHatModelData.class",
+              "assets/christmas_leaves/punchy/model_parts_items/definitions/christmas_hat.json",
+              "assets/christmas_leaves/punchy/model_parts_items/geo/christmas_hat.geo.json",
           }
           with zipfile.ZipFile(jar) as archive:
               missing = sorted(required - set(archive.namelist()))

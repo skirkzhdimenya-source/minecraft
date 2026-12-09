@@ -7,9 +7,18 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 public final class ChristmasCatHatModel extends Model<CatRenderState> {
     private boolean freshAnimationsHead;
+    private final boolean baby;
 
     public ChristmasCatHatModel() {
-        super(ChristmasCatHatModelData.createRoot(), RenderTypes::entityCutout);
+        this(false);
+    }
+
+    public ChristmasCatHatModel(boolean baby) {
+        super(
+            baby ? ChristmasCatHatModelData.createBabyRoot() : ChristmasCatHatModelData.createRoot(),
+            RenderTypes::entityCutout
+        );
+        this.baby = baby;
     }
 
     public void setFreshAnimationsHead(boolean value) {
@@ -20,10 +29,11 @@ public final class ChristmasCatHatModel extends Model<CatRenderState> {
     public void setupAnim(CatRenderState state) {
         super.setupAnim(state);
         ModelPart hat = this.root().getChild("hat");
+        if (this.baby) {
+            return;
+        }
         if (this.freshAnimationsHead) {
             hat.setPos(0.0F, 9.0F, 8.0F);
-        } else if (state.isBaby) {
-            hat.setPos(0.0F, 8.0F, 8.625F);
         } else {
             hat.setPos(0.0F, 9.0F, 9.0F);
         }

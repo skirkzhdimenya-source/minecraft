@@ -20,6 +20,7 @@ class CatHatAssetTests(unittest.TestCase):
         self.assets = self.root / "assets"
         self.java = self.root / "java"
         self.model = ROOT / "assets-source/accessories/cat_hat/ChristmasCat.bbmodel"
+        self.baby_model = ROOT / "assets-source/accessories/cat_hat/cat_baby.bbmodel"
         self.texture = ROOT / "assets-source/accessories/cat_hat/christmas_hat_texture.png"
         self.icon = ROOT / "assets-source/accessories/cat_hat/christmas_hat_icon.png"
 
@@ -33,6 +34,7 @@ class CatHatAssetTests(unittest.TestCase):
             self.icon,
             self.assets,
             self.java,
+            self.baby_model,
         )
 
     def test_generates_model_icon_and_exact_blockbench_hat_geometry(self):
@@ -78,6 +80,35 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn('"hat3"', generated)
         self.assertIn('"hat5"', generated)
         self.assertEqual(generated.count("part.setInitialPose(part.storePose());"), 2)
+        self.assertIn("public static ModelPart createBabyRoot()", generated)
+
+        punchy_definition = namespace / "punchy/model_parts_items/definitions/christmas_hat.json"
+        punchy_geometry = namespace / "punchy/model_parts_items/geo/christmas_hat.geo.json"
+        definition = __import__("json").loads(punchy_definition.read_text(encoding="utf-8"))
+        self.assertEqual(definition, {
+            "items": ["christmas_leaves:christmas_hat"],
+            "geo": "christmas_leaves:punchy/model_parts_items/geo/christmas_hat.geo.json",
+            "texture": "christmas_leaves:textures/entity/accessories/christmas_hat.png",
+        })
+        self.assertFalse({"physics", "bone_physics", "animations", "animation", "modelPartsAnimation"} & set(definition))
+        geometry = __import__("json").loads(punchy_geometry.read_text(encoding="utf-8"))
+        geometry_entry = geometry["minecraft:geometry"][0]
+        self.assertEqual(geometry_entry["description"]["texture_width"], 32)
+        self.assertEqual(geometry_entry["description"]["texture_height"], 32)
+        bones = geometry_entry["bones"]
+        self.assertEqual({bone["name"] for bone in bones}, {"hat", "bone", "hat1", "hat2", "hat3", "hat5", "hat4"})
+        self.assertEqual(sum(len(bone.get("cubes", [])) for bone in bones), 7)
+        self.assertTrue(all(set(cube["uv"]) == set(GENERATOR.FACES) for bone in bones for cube in bone.get("cubes", [])))
+
+
+    def test_kitten_source_uses_separate_hat_pivot_and_embedded_shared_texture(self):
+        baby = __import__("json").loads(self.baby_model.read_text(encoding="utf-8"))
+        groups = {entry["uuid"]: entry for entry in baby["groups"]}
+        head_node = next(node for node in baby["outliner"] if groups[node["uuid"]]["name"] == "head")
+        hat_node = next(node for node in head_node["children"] if isinstance(node, dict) and groups[node["uuid"]]["name"] == "hat")
+        self.assertEqual(groups[head_node["uuid"]]["origin"], [0, 4, -3.125])
+        self.assertEqual(groups[hat_node["uuid"]]["origin"], [0, 10.25, -3.25])
+        self.assertEqual(GENERATOR.extract_entity_texture(baby), GENERATOR.extract_entity_texture(__import__("json").loads(self.model.read_text(encoding="utf-8"))))
 
     def test_rejects_entity_texture_that_differs_from_embedded_blockbench_texture(self):
         wrong_texture = self.root / "wrong.png"
@@ -149,4 +180,7 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn("root.translateAndRotate(poseStack)", render_layer)
         self.assertNotIn("poseStack.scale(0.8F, 0.8F, 0.8F)", render_layer)
         self.assertIn("hat.setPos(0.0F, 9.0F, 8.0F)", hat_model)
+        self.assertIn("if (this.baby)", hat_model)
+        self.assertIn("state.isBaby ? this.babyHatModel : this.adultHatModel", render_layer)
+
 

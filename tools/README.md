@@ -63,4 +63,10 @@ python3 tools/set_christmas_names.py
 
 ## Production JAR archive retention
 
-`prune_jar_archive.py` keeps the newest 10 versioned production JARs in the repository: the current root JAR plus up to nine previous builds in `archive/`. It parses numeric version components, removes only older archived JARs and duplicate copies of the current root version, and is called by both the production and pull-request JAR-publication paths. Run `python3 tools/prune_jar_archive.py --root . --keep-total 10 --dry-run` to preview removals.
+`prune_jar_archive.py` keeps the 10 newest previous production JARs in `archive/`; the current JAR stays separately in the repository root. It parses numeric version components, removes only older archived JARs and duplicate copies of the current root version, and is called by both the production and pull-request JAR-publication paths. Run `python3 tools/prune_jar_archive.py --root . --keep-archived 10 --dry-run` to preview removals.
+
+  
+## Preflight maintenance invariants
+
+- When a feature changes a source-code branch guarded by exact source-text assertions in Preflight, update the assertions in the same change to verify the new behavior. Do not retain obsolete one-line expectations; preserve adjacent regression assertions.
+- Keep `validate()` and `check_jar()` variable scopes separate. Before adding a packaged-JAR assertion, use the canonical source object already loaded in that function or explicitly load it before first use; never rely on a variable assigned later.

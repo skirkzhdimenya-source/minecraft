@@ -37,7 +37,7 @@ jobs:
                   and not name.endswith("/")
               )
               (output / "archive-pig-files.txt").write_text(
-                  "\n".join(names) + "\\n", encoding="utf-8"
+                  "\n".join(names) + "\n", encoding="utf-8"
               )
               for name in names:
                   target = output / "source" / name

@@ -14,9 +14,9 @@ def version_key(path: Path) -> tuple[int, ...]:
     return tuple(int(part) for part in match.group(1).split("."))
 
 
-def prune_archive(root: Path, keep_total: int = 10, dry_run: bool = False) -> tuple[list[Path], list[Path]]:
-    if keep_total < 1:
-        raise ValueError("keep_total must be at least 1")
+def prune_archive(root: Path, keep_archived: int = 10, dry_run: bool = False) -> tuple[list[Path], list[Path]]:
+    if keep_archived < 0:
+        raise ValueError("keep_archived must be zero or greater")
 
     root = root.resolve()
     archive_dir = root / "archive"
@@ -25,8 +25,6 @@ def prune_archive(root: Path, keep_total: int = 10, dry_run: bool = False) -> tu
     root_jars = sorted(root.glob("christmas-collection-*.jar"), key=version_key)
     if len(root_jars) > 1:
         raise ValueError("Expected at most one current production JAR in the repository root")
-    if len(root_jars) > keep_total:
-        raise ValueError("The number of root JARs already exceeds keep_total")
 
     root_versions = {version_key(path) for path in root_jars}
     all_archive_jars = list(archive_dir.glob("christmas-collection-*.jar"))
@@ -37,10 +35,9 @@ def prune_archive(root: Path, keep_total: int = 10, dry_run: bool = False) -> tu
     archive_jars = [path for path in all_archive_jars if version_key(path) not in root_versions]
     archive_jars.sort(key=version_key)
 
-    archive_slots = keep_total - len(root_jars)
-    older_archives = archive_jars[:-archive_slots] if archive_slots else archive_jars[:]
+    older_archives = archive_jars[:-keep_archived] if keep_archived else archive_jars[:]
     to_remove = duplicate_archives + older_archives
-    to_keep = archive_jars[-archive_slots:] if archive_slots else []
+    to_keep = archive_jars[-keep_archived:] if keep_archived else []
 
     for path in to_remove:
         print(f"Removing old production JAR: {path.relative_to(root)}")
@@ -53,13 +50,13 @@ def prune_archive(root: Path, keep_total: int = 10, dry_run: bool = False) -> tu
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Keep only the newest production JARs in the repository.")
+    parser = argparse.ArgumentParser(description="Keep the newest previous production JARs in the archive.")
     parser.add_argument("--root", type=Path, default=Path("."))
-    parser.add_argument("--keep-total", type=int, default=10)
+    parser.add_argument("--keep-archived", type=int, default=10)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     try:
-        prune_archive(args.root, args.keep_total, args.dry_run)
+        prune_archive(args.root, args.keep_archived, args.dry_run)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     return 0

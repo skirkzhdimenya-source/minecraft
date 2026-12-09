@@ -23,7 +23,7 @@ This is the short entry point for repository work. Read it at the start of each 
 
 ## Build and release rules
 
-- Keep at most 10 versioned production JARs in the repository: the current JAR in the root plus up to 9 newest previous JARs in `archive/`. Compare numeric version components, not plain text. The same retention script must run in both production and PR JAR-publication paths.
+- Keep the current production JAR in the root plus up to 10 newest previous JARs in `archive/`. Compare numeric version components, not plain text. The same retention script must run in both production and PR JAR-publication paths.
 - Do not upload source archives already committed in `assets-source/` or final JARs already committed to the repository as Actions artifacts. Upload only genuinely temporary outputs, with short retention. Keep useful Gradle caches; artifact storage and cache storage are separate.
 - Keep the Actions artifact cleanup utility and its `actions: write` permission synchronized. Do not remove useful caches as a substitute for artifact cleanup.
 - JAR publication must stage only versioned root/archive JARs and skip an empty commit when the built JAR is unchanged.

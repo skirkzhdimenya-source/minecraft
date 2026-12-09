@@ -36,7 +36,7 @@ jobs:
                   and name.startswith("assets/minecraft/optifine/cem/")
                   and not name.endswith("/")
               )
-              (output / "source-files.txt").write_text("\n".join(names) + "\\n", encoding="utf-8")
+              (output / "source-files.txt").write_text("\n".join(names) + "\n", encoding="utf-8")
               for name in names:
                   target = output / "source" / name
                   target.parent.mkdir(parents=True, exist_ok=True)

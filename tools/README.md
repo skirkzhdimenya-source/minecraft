@@ -5,6 +5,8 @@ The source pack is committed in the repository and used directly by GitHub Actio
 - File ID: 9505866
 - File: `assets-source/packs/ChristmasPack_26.3_v3.3.zip`
 
+`cleanup_actions_artifacts.py` removes stored Actions artifacts from this repository at the start of a main-branch production build. It only deletes GitHub Actions artifact records; it does not touch committed files, Git LFS objects, GitHub Packages or the separate Actions cache.
+
 The ordinary generator is stored compressed as `generate_pack_resources.py.gz`. The build workflow expands it, then generates the standard block/item resources. `generate_piston_head_assets.py` adds the dedicated transient Christmas sticky-piston head blockstate and its sticky/short models, copying `piston_top_sticky.png` byte-for-byte from the committed pack.
 
 After ordinary resources are generated, `add_chest_mining_tags.py` merges the Christmas normal/trapped chests into Minecraft's axe mining tag and the Christmas ender chest into its pickaxe mining tag. It edits the generated tag files in place, preserving their vanilla entries and avoiding duplicate resource paths.

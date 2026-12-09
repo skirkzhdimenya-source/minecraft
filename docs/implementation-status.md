@@ -729,3 +729,14 @@
 - Распространение рождественской травы и мицелия по-прежнему допускает и обычную, и рождественскую землю; при недостаточном освещении рождественские копии превращаются в рождественскую землю.
 - Preflight проверяет, что миксин ограничен двумя рождественскими блоками, не перехватывает ванильные экземпляры и вызывает изменённый метод `canStayAlive`, а не содержит собственную проверку слоёв снега.
 - CI должен выполнить полный Preflight, сборку JAR и dedicated-server smoke-test. Проверка в клиенте Minecraft остаётся отдельной: после полного перезапуска игры нужно проверить два слоя снега над ванильной травой и рождественской травой/мицелием со включённым `sustainGrassIfLayerMoreThanOne`.
+
+
+## 2026-12-09 — GitHub Actions artifact storage cleanup
+
+- The GitHub Actions artifact API reported 538 stored artifacts in this repository. Most were repeated copies of the committed 26.3 resource-pack ZIP (325 artifacts) and generated JARs. The API-reported sum of their sizes was approximately 3.43 GiB; the GitHub Free billing overview showed Actions compute at $6.71 / $12.00 included and Actions artifact storage at 0.5 / 0.5 GB.
+- The main build no longer uploads the already-committed resource-pack ZIP or the generated JAR as Actions artifacts. The source ZIP remains in `assets-source/packs/`; the production JAR remains committed at the repository root and previous versions in `archive/`.
+- Added `tools/cleanup_actions_artifacts.py`, which paginates through the repository's existing Actions artifacts and deletes them using the workflow token. It is run only on a push or manual dispatch to `main`, before generation/build. The workflow requires `actions: write` for this deletion and validates the cleanup utility's Python syntax before running it.
+- Gradle's separate Actions cache is intentionally preserved. Do not delete it as part of artifact cleanup.
+- Deletion of the existing artifacts is pending the first successful main-branch workflow run after this change is merged; do not report the cleanup complete until the API confirms the artifact count is zero.
+
+- PR CI also exposed a no-op publication bug: the pull-request JAR step attempted an empty commit when the built JAR was identical to the already-committed JAR. The step now checks the staged diff and pushes the branch without creating an empty commit. The full build, packaged-JAR validation and dedicated-server smoke-test all passed before this final publication-step failure.

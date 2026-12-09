@@ -237,6 +237,7 @@ public final class ChristmasCatHatModelData {
             (float) Math.toRadians(yRotDegrees),
             (float) Math.toRadians(zRotDegrees)
         );
+        part.setInitialPose(part.storePose());
         return part;
     }
 
@@ -256,6 +257,7 @@ public final class ChristmasCatHatModelData {
             (float) Math.toRadians(yRotDegrees),
             (float) Math.toRadians(zRotDegrees)
         );
+        part.setInitialPose(part.storePose());
         return part;
     }
 

@@ -77,6 +77,7 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn('"hat2"', generated)
         self.assertIn('"hat3"', generated)
         self.assertIn('"hat5"', generated)
+        self.assertEqual(generated.count("part.setInitialPose(part.storePose());"), 2)
 
     def test_rejects_entity_texture_that_differs_from_embedded_blockbench_texture(self):
         wrong_texture = self.root / "wrong.png"

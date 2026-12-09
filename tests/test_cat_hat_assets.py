@@ -99,6 +99,8 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertIn("entity instanceof Cat", mixin)
         self.assertIn("player.isShiftKeyDown()", mixin)
         self.assertIn("heldStack.copy()", mixin)
+        self.assertIn("GameEvent.ENTITY_INTERACT", mixin)
+        self.assertIn("player.setItemInHand(hand, ItemStack.EMPTY)", mixin)
         self.assertIn("ChristmasHatPlayerInteractionMixin", mixins["mixins"])
 
 

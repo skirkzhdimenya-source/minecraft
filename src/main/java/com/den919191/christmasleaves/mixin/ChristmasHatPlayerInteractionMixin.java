@@ -7,6 +7,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,6 +40,10 @@ public abstract class ChristmasHatPlayerInteractionMixin {
         ItemStack interactionStack = player.hasInfiniteMaterials() ? heldStack.copy() : heldStack;
         InteractionResult result = interactionStack.interactLivingEntity(player, cat, hand);
         if (result.consumesAction()) {
+            player.level().gameEvent(GameEvent.ENTITY_INTERACT, entity.position(), GameEvent.Context.of(player));
+            if (interactionStack.isEmpty() && !player.hasInfiniteMaterials()) {
+                player.setItemInHand(hand, ItemStack.EMPTY);
+            }
             cir.setReturnValue(result);
         }
     }

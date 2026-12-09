@@ -10,7 +10,7 @@
 - Do not set an equipment asset ID for this item. Minecraft's humanoid armor renderer is not used for cats; a custom cat render layer draws the 3D model.
 - The item icon is the supplied 32×32 PNG. The entity texture is the 128×128 texture embedded in `ChristmasCat.bbmodel`; its logical Blockbench UV canvas is 32×32. The generator verifies the separate source PNG is byte-identical to the embedded image.
 - The renderer reads a dedicated flag in `CatRenderState`, populated from the actual HEAD item in `CatRenderer.extractRenderState`. This avoids drawing the Christmas hat for unrelated items that another mod may allow in a cat's head slot.
-- The render layer applies the active model root transform and then the current adult/baby head transform before drawing the separate Blockbench model. This preserves the vanilla head pitch/yaw and pose offsets; final visual alignment still requires in-game confirmation.
+- With Fresh Animations v1.11.2, the cat CEM file leaves the top-level `head` part empty and places the actual animated head at `body/head2`. The layer now follows that hierarchy and applies both `body` and `head2` transforms, including the head's animation and child scale. It falls back to the vanilla `head` path when that CEM hierarchy is absent. The FA anchor uses the source head-pivot offset adjusted for its `head2` pivot. The automated test reads the committed `cat.jem` and `cat_animations.jpm` and verifies the hierarchy, animated transforms and matching renderer path.
 
 ## Source and generation
 
@@ -24,4 +24,4 @@
 
 The first implementation supports vanilla cats only. It does not replace the cat model, register a second cat entity, add a crafting recipe, or modify other animals. Future accessories should extend the attachment/allowed-entity data without reusing the cat-specific geometry or render layer.
 
-Compilation, generated-resource validation and dedicated-server smoke tests do not establish client rendering. In-game checks are still required for adult cats, kittens, every vanilla cat texture/variant, sitting/crouching/sleeping/head movement, shears removal, save/reload, multiplayer synchronization, and coexistence with Punchy, EMF/ETF, Sodium and Iris.
+Compilation, the asset tests, and dedicated-server smoke tests do not establish client rendering. In-game checks must use the supplied `docs/client-test-profile.md` baseline, with Fresh Animations v1.11.2 enabled above the winter pack and EMF 3.3.12 / ETF 7.2.7 installed. Verify adult and tamed cats, kittens, all cat variants, walking, sitting, crouching, sleeping, head turns, shears removal, save/reload, multiplayer synchronization, Punchy! x Tiny Takeover, Sodium and Iris.

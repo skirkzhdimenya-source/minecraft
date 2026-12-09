@@ -21,7 +21,7 @@ public final class ChristmasCatHatModel extends Model<CatRenderState> {
         super.setupAnim(state);
         ModelPart hat = this.root().getChild("hat");
         if (this.freshAnimationsHead) {
-            hat.setPos(0.0F, 9.0F, 9.0F);
+            hat.setPos(0.0F, 9.0F, 8.0F);
         } else if (state.isBaby) {
             hat.setPos(0.0F, 8.0F, 8.625F);
         } else {

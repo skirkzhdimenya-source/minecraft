@@ -1,8 +1,6 @@
 package com.den919191.christmasleaves;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.NoSuchElementException;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.animal.feline.AbstractFelineModel;
@@ -41,16 +39,17 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
         ModelPart root = getParentModel().root();
         root.translateAndRotate(poseStack);
 
+        boolean freshAnimationsHead = false;
         ModelPart body = root.getChild("body");
-        body.translateAndRotate(poseStack);
+        try {
+            ModelPart freshBody = body.getChild("EMF_body");
+            ModelPart freshHead = freshBody.getChild("EMF_head2");
 
-        List<ModelPart> headPath = new ArrayList<>();
-        boolean freshAnimationsHead = findChildPath(body, "head2", headPath);
-        if (freshAnimationsHead) {
-            for (ModelPart part : headPath) {
-                part.translateAndRotate(poseStack);
-            }
-        } else {
+            body.translateAndRotate(poseStack);
+            freshBody.translateAndRotate(poseStack);
+            freshHead.translateAndRotate(poseStack);
+            freshAnimationsHead = true;
+        } catch (NoSuchElementException missingFreshAnimationsHead) {
             root.getChild("head").translateAndRotate(poseStack);
         }
 
@@ -70,17 +69,5 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
             0
         );
         poseStack.popPose();
-    }
-
-    private static boolean findChildPath(ModelPart parent, String target, List<ModelPart> path) {
-        for (Map.Entry<String, ModelPart> entry : parent.children.entrySet()) {
-            ModelPart child = entry.getValue();
-            path.add(child);
-            if (entry.getKey().equals(target) || findChildPath(child, target, path)) {
-                return true;
-            }
-            path.remove(path.size() - 1);
-        }
-        return false;
     }
 }

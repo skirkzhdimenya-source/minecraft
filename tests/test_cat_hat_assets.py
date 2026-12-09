@@ -139,9 +139,11 @@ class CatHatAssetTests(unittest.TestCase):
             / "src/main/java/com/den919191/christmasleaves/ChristmasCatHatModel.java"
         ).read_text(encoding="utf-8")
         self.assertIn('root.getChild("body")', render_layer)
-        self.assertIn('findChildPath(body, "head2", headPath)', render_layer)
-        self.assertIn("parent.children.entrySet()", render_layer)
-        self.assertIn("part.translateAndRotate(poseStack)", render_layer)
+        self.assertIn('body.getChild("EMF_body")', render_layer)
+        self.assertIn('freshBody.getChild("EMF_head2")', render_layer)
+        self.assertIn("body.translateAndRotate(poseStack)", render_layer)
+        self.assertIn("freshBody.translateAndRotate(poseStack)", render_layer)
+        self.assertIn("freshHead.translateAndRotate(poseStack)", render_layer)
         self.assertIn('root.getChild("head")', render_layer)
-        self.assertIn("hat.setPos(0.0F, 9.0F, 9.0F)", hat_model)
+        self.assertIn("hat.setPos(0.0F, 9.0F, 8.0F)", hat_model)
 

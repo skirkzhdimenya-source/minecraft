@@ -10,6 +10,9 @@ on:
       - 'AGENTS.md'
       - 'tools/README.md'
       - 'tools/audit_pack.py'
+      - '.github/workflows/**'
+      - 'tools/prune_jar_archive.py'
+      - 'tests/**'
       - 'christmas-collection-*.jar'
       - 'archive/**'
   pull_request:

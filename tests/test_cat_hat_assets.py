@@ -88,7 +88,7 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertEqual(definition, {
             "items": ["christmas_leaves:christmas_hat"],
             "geo": "christmas_leaves:punchy/model_parts_items/geo/christmas_hat.geo.json",
-            "texture": "christmas_leaves:textures/entity/accessories/christmas_hat.png",
+            "texture": "christmas_leaves:textures/entity/accessories/christmas_hat",
         })
         self.assertFalse({"physics", "bone_physics", "animations", "animation", "modelPartsAnimation"} & set(definition))
         geometry = __import__("json").loads(punchy_geometry.read_text(encoding="utf-8"))

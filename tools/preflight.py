@@ -2592,8 +2592,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.64.jar",
-                "Built JAR does not use the christmas-collection 2.0.64 release artifact name")
+        require(jar.name == "christmas-collection-2.0.65.jar",
+                "Built JAR does not use the christmas-collection 2.0.65 release artifact name")
         hat_definition_member = f"assets/{MOD_ID}/punchy/model_parts_items/definitions/christmas_hat.json"
         hat_geometry_member = f"assets/{MOD_ID}/punchy/model_parts_items/geo/christmas_hat.geo.json"
         require(hat_definition_member in names, "Built JAR is missing the static Punchy Christmas hat definition")
@@ -2602,7 +2602,7 @@ def check_jar(args):
         require(hat_definition == {
             "items": [f"{MOD_ID}:christmas_hat"],
             "geo": f"{MOD_ID}:punchy/model_parts_items/geo/christmas_hat.geo.json",
-            "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat.png",
+            "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat",
         }, "Packaged Punchy hat definition must match the static no-physics model contract")
         hat_geometry = json.loads(archive.read(hat_geometry_member).decode("utf-8"))
         geometry_entries = hat_geometry.get("minecraft:geometry", [])

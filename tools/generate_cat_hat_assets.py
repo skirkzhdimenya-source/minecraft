@@ -741,7 +741,7 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
     punchy_definition_target.write_text(json.dumps({
         "items": [f"{MOD_ID}:christmas_hat"],
         "geo": f"{MOD_ID}:punchy/model_parts_items/geo/christmas_hat.geo.json",
-        "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat.png",
+        "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat",
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     punchy_geometry_target.write_text(
         json.dumps(punchy_geometry, ensure_ascii=False, indent=2) + "\n",

@@ -28,7 +28,9 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 ## Download
 
-The current main build is [`christmas-collection-2.0.62.jar`](christmas-collection-2.0.62.jar). Only the newest JAR stays in the repository root; previous builds are stored in [`archive/`](archive/), including [`2.0.61`](archive/christmas-collection-2.0.61.jar), [`2.0.60`](archive/christmas-collection-2.0.60.jar), [`2.0.59`](archive/christmas-collection-2.0.59.jar), [`2.0.58`](archive/christmas-collection-2.0.58.jar), [`2.0.57`](archive/christmas-collection-2.0.57.jar), [`2.0.56`](archive/christmas-collection-2.0.56.jar), [`2.0.55`](archive/christmas-collection-2.0.55.jar), [`2.0.54`](archive/christmas-collection-2.0.54.jar), [`2.0.53`](archive/christmas-collection-2.0.53.jar), [`2.0.51`](archive/christmas-collection-2.0.51.jar), [`2.0.50`](archive/christmas-collection-2.0.50.jar), [`2.0.49`](archive/christmas-collection-2.0.49.jar), [`2.0.48`](archive/christmas-collection-2.0.48.jar), [`2.0.47`](archive/christmas-collection-2.0.47.jar), [`2.0.46`](archive/christmas-collection-2.0.46.jar), [`2.0.45`](archive/christmas-collection-2.0.45.jar), [`2.0.44`](archive/christmas-collection-2.0.44.jar), [`2.0.43`](archive/christmas-collection-2.0.43.jar), [`2.0.42`](archive/christmas-collection-2.0.42.jar), [`2.0.41`](archive/christmas-collection-2.0.41.jar), [`2.0.40`](archive/christmas-collection-2.0.40.jar), [`2.0.39`](archive/christmas-collection-2.0.39.jar), [`2.0.38`](archive/christmas-collection-2.0.38.jar), [`2.0.37`](archive/christmas-collection-2.0.37.jar), [`2.0.36`](archive/christmas-collection-2.0.36.jar), [`2.0.35`](archive/christmas-collection-2.0.35.jar), [`2.0.34`](archive/christmas-collection-2.0.34.jar), [`2.0.33`](archive/christmas-collection-2.0.33.jar), [`2.0.32`](archive/christmas-collection-2.0.32.jar), [`2.0.31`](archive/christmas-collection-2.0.31.jar), [`2.0.30`](archive/christmas-collection-2.0.30.jar), [`2.0.29`](archive/christmas-collection-2.0.29.jar), [`2.0.28`](archive/christmas-collection-2.0.28.jar), [`2.0.27`](archive/christmas-collection-2.0.27.jar), [`2.0.26`](archive/christmas-collection-2.0.26.jar), [`2.0.25`](archive/christmas-collection-2.0.25.jar), [`2.0.24`](archive/christmas-collection-2.0.24.jar), [`2.0.23`](archive/christmas-collection-2.0.23.jar), [`2.0.22`](archive/christmas-collection-2.0.22.jar), [`2.0.21`](archive/christmas-collection-2.0.21.jar), [`2.0.20`](archive/christmas-collection-2.0.20.jar), [`2.0.19`](archive/christmas-collection-2.0.19.jar), [`2.0.18`](archive/christmas-collection-2.0.18.jar), [`2.0.17`](archive/christmas-collection-2.0.17.jar), [`2.0.16`](archive/christmas-collection-2.0.16.jar), [`2.0.15`](archive/christmas-collection-2.0.15.jar), [`2.0.14`](archive/christmas-collection-2.0.14.jar), [`2.0.13`](archive/christmas-collection-2.0.13.jar), [`2.0.12`](archive/christmas-collection-2.0.12.jar), [`2.0.11`](archive/christmas-collection-2.0.11.jar), [`2.0.10`](archive/christmas-collection-2.0.10.jar), [`2.0.9`](archive/christmas-collection-2.0.9.jar), [`2.0.8`](archive/christmas-collection-2.0.8.jar), [`2.0.7`](archive/christmas-collection-2.0.7.jar), [`2.0.6`](archive/christmas-collection-2.0.6.jar), [`2.0.5`](archive/christmas-collection-2.0.5.jar), [`2.0.4`](archive/christmas-collection-2.0.4.jar), [`2.0.3`](archive/christmas-collection-2.0.3.jar), [`2.0.2`](archive/christmas-collection-2.0.2.jar), [`2.0.1`](archive/christmas-collection-2.0.1.jar) and [`2.0.0`](archive/christmas-collection-2.0.0.jar).
+The current main build is [`christmas-collection-2.0.62.jar`](christmas-collection-2.0.62.jar). The repository keeps at most 10 production builds in total: the current JAR in the root and the nine newest previous builds in [`archive/`](archive/). Older JARs are deleted automatically by the build workflow.
+
+Previous builds currently retained: [`2.0.61`](archive/christmas-collection-2.0.61.jar), [`2.0.60`](archive/christmas-collection-2.0.60.jar), [`2.0.59`](archive/christmas-collection-2.0.59.jar), [`2.0.58`](archive/christmas-collection-2.0.58.jar), [`2.0.57`](archive/christmas-collection-2.0.57.jar), [`2.0.56`](archive/christmas-collection-2.0.56.jar), [`2.0.55`](archive/christmas-collection-2.0.55.jar), [`2.0.54`](archive/christmas-collection-2.0.54.jar), [`2.0.53`](archive/christmas-collection-2.0.53.jar).
 
 ## Testing status
 
@@ -45,6 +47,7 @@ The source resource pack is committed in the repository as `assets-source/packs/
 To build locally, use the committed ZIP and run:
 
 ```bash
+gzip --decompress --keep tools/generate_pack_resources.py.gz
 python3 tools/generate_pack_resources.py --pack assets-source/packs/ChristmasPack_26.3_v3.3.zip --output src/generated/resources
 gradle build
 ```
@@ -55,5 +58,5 @@ The build also validates every generated JSON/PNG and resource reference, verifi
 
 - Minecraft Java Edition 26.3
 - Fabric Loader 0.20.1+
-- Fabric API 0.166.0+26.3
+- Fabric API 0.168.0+26.3
 - Java 25+

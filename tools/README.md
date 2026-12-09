@@ -59,3 +59,8 @@ python3 tools/set_christmas_names.py
 - The garland generator converts `assets-source/blockbench/2vodnoiforstairs.bbmodel` into a one-upper-strand variant. It preserves 66 normal + 37 mirrored elements and reuses stypenka2 base/LabPBR texture bytes. Normal and reversed generated models put the high branch on opposite sides. Automatic modes 12/13 require both lower diagonal endpoint matches and one high endpoint on the corresponding upper side; modes 14/15 keep both orientations manually selectable through right-click. The three joins receive separate overlays: one full-height upper corner and two lower `corner_offset_15_75` corners, with one canonical owner per physical join.
 
 - `generate_christmas_mob_assets.py` — copies eight mob texture sets, four actual mob CEM models, Bee/Shulker ETF random textures and spawn-egg item-model definitions into the isolated `christmas_leaves` namespace. Excludes block-entity CEM files and deferred `emissive.properties`.
+
+
+## Production JAR archive retention
+
+`prune_jar_archive.py` keeps the newest 10 versioned production JARs in the repository: the current root JAR plus up to nine previous builds in `archive/`. It parses numeric version components, removes only older archived JARs and duplicate copies of the current root version, and is called by both the production and pull-request JAR-publication paths. Run `python3 tools/prune_jar_archive.py --root . --keep-total 10 --dry-run` to preview removals.

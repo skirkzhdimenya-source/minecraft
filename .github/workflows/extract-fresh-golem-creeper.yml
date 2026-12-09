@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'FreshAnimations_v1.11.2_26.1+.zip'
+      - 'assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip'
       - '.github/workflows/extract-fresh-golem-creeper.yml'
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
           from zipfile import ZipFile
           import re
 
-          archive = Path("FreshAnimations_v1.11.2_26.1+.zip")
+          archive = Path("assets-source/packs/FreshAnimations_v1.11.2_26.1+.zip")
           output = Path("fresh-mob-source")
           output.mkdir(exist_ok=True)
           pattern = re.compile(r"(^|/)(creeper|iron_golem)(_[^/]+)?\.(jem|jpm|properties)$", re.IGNORECASE)
@@ -36,7 +36,7 @@ jobs:
                   and name.startswith("assets/minecraft/optifine/cem/")
                   and not name.endswith("/")
               )
-              (output / "source-files.txt").write_text("\\n".join(names) + "\\n", encoding="utf-8")
+              (output / "source-files.txt").write_text("\n".join(names) + "\\n", encoding="utf-8")
               for name in names:
                   target = output / "source" / name
                   target.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,45 @@
+package com.den919191.christmasleaves.mixin;
+
+import com.den919191.christmasleaves.ModItems;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Player.class)
+public abstract class ChristmasHatPlayerInteractionMixin {
+    @Inject(
+        method = "interactOn(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/InteractionResult;",
+        at = @At("HEAD"),
+        cancellable = true
+    )
+    private void christmas$equipHatBeforeCatInteraction(
+        Entity entity,
+        InteractionHand hand,
+        Vec3 location,
+        CallbackInfoReturnable<InteractionResult> cir
+    ) {
+        Player player = (Player) (Object) this;
+        if (player.isSpectator() || player.isShiftKeyDown() || !(entity instanceof Cat cat)) {
+            return;
+        }
+
+        ItemStack heldStack = player.getItemInHand(hand);
+        if (!heldStack.is(ModItems.CHRISTMAS_HAT)) {
+            return;
+        }
+
+        ItemStack interactionStack = player.hasInfiniteMaterials() ? heldStack.copy() : heldStack;
+        InteractionResult result = interactionStack.interactLivingEntity(player, cat, hand);
+        if (result.consumesAction()) {
+            cir.setReturnValue(result);
+        }
+    }
+}

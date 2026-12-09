@@ -83,5 +83,24 @@ class CatHatAssetTests(unittest.TestCase):
             self.generate(wrong_texture)
 
 
+    def test_tamed_cat_interaction_is_intercepted_before_vanilla_cat_interaction(self):
+        mixin_path = (
+            ROOT
+            / "src/main/java/com/den919191/christmasleaves/mixin/ChristmasHatPlayerInteractionMixin.java"
+        )
+        mixin = mixin_path.read_text(encoding="utf-8")
+        mixins = __import__("json").loads(
+            (ROOT / "src/main/resources/christmas-collection.mixins.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertIn('@Mixin(Player.class)', mixin)
+        self.assertIn('method = "interactOn"', mixin)
+        self.assertIn("entity instanceof Cat", mixin)
+        self.assertIn("player.isShiftKeyDown()", mixin)
+        self.assertIn("heldStack.copy()", mixin)
+        self.assertIn("ChristmasHatPlayerInteractionMixin", mixins["mixins"])
+
+
 if __name__ == "__main__":
     unittest.main()

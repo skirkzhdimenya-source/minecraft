@@ -18,7 +18,8 @@
     "SpawnPlacementsAccessor",
     "ChristmasNaturalSpawnerMixin",
     "ChristmasVillageGolemMixin",
-    "ChristmasPumpkinGolemMixin"
+    "ChristmasPumpkinGolemMixin",
+    "ChristmasHatPlayerInteractionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -34,7 +34,9 @@ public final class ChristmasCatHatRenderLayer extends RenderLayer<CatRenderState
         }
 
         poseStack.pushPose();
-        ModelPart head = getParentModel().root().getChild("head");
+        ModelPart root = getParentModel().root();
+        root.translateAndRotate(poseStack);
+        ModelPart head = root.getChild("head");
         head.translateAndRotate(poseStack);
         if (!state.isBaby) {
             poseStack.scale(0.8F, 0.8F, 0.8F);

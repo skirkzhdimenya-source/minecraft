@@ -31,6 +31,8 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 
 The current main build is [`christmas-collection-2.0.63.jar`](christmas-collection-2.0.63.jar). The repository keeps the current JAR in the root plus up to 10 newest previous builds in [`archive/`](archive/). Older JARs are deleted automatically by the build workflow.
 
+The next in-client test candidate is [`christmas-collection-2.0.64.jar`](christmas-collection-2.0.64.jar) in [PR #63](https://github.com/skirkzhdimenya-source/minecraft/pull/63). It is a test build on the PR branch, not the production JAR on `main`.
+
 Previous builds retained after release: [`2.0.62`](archive/christmas-collection-2.0.62.jar), [`2.0.61`](archive/christmas-collection-2.0.61.jar), [`2.0.60`](archive/christmas-collection-2.0.60.jar), [`2.0.59`](archive/christmas-collection-2.0.59.jar), [`2.0.58`](archive/christmas-collection-2.0.58.jar), [`2.0.57`](archive/christmas-collection-2.0.57.jar), [`2.0.56`](archive/christmas-collection-2.0.56.jar), [`2.0.55`](archive/christmas-collection-2.0.55.jar), [`2.0.54`](archive/christmas-collection-2.0.54.jar), [`2.0.53`](archive/christmas-collection-2.0.53.jar).
 
 ## Testing status

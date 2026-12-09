@@ -3,6 +3,7 @@
 Последнее обновление: 9 декабря 2026 года  
 Источник ресурсов: `assets-source/packs/ChristmasPack_26.3_v3.3.zip`. Это единственный источник текстур и остальных скопированных ресурсов мода.
 Текущая production-сборка: `christmas-collection-2.0.63.jar` в корне репозитория.
+Кандидат клиентской проверки: `christmas-collection-2.0.64.jar` в PR #63; он не заменяет production-сборку до слияния.
 В репозитории сохраняется текущий production JAR в корне и до 10 предыдущих версий в `archive/`. Более старые архивные JAR автоматически удаляются; исторические записи ниже могут описывать сборки, которые больше не хранятся для скачивания.
 
 ## Учёт версий основного JAR
@@ -752,3 +753,12 @@
 - Deletion of the existing artifacts is pending the first successful main-branch workflow run after this change is merged; do not report the cleanup complete until the API confirms the artifact count is zero.
 
 - PR CI also exposed a no-op publication bug: the pull-request JAR step attempted an empty commit when the built JAR was identical to the already-committed JAR. The step now checks the staged diff and pushes the branch without creating an empty commit. The full build, packaged-JAR validation and dedicated-server smoke-test all passed before this final publication-step failure.
+
+
+## Кандидат 2.0.64 — исправление сброса позы шапки кошки
+
+- Причина предыдущего дефекта: генератор задавал координаты и вращение вручную созданным `ModelPart`, но не сохранял эти параметры в начальную позу. Вызов `Model.setupAnim()` сбрасывает модель перед отрисовкой, поэтому все компоненты аксессуара теряли смещения и наклоны.
+- Генератор теперь вызывает `setInitialPose(storePose())` для каждой группы и каждого куба, сохраняя исходные трансформации при сбросе позы.
+- Добавлен регрессионный тест, проверяющий создание начальной позы в обоих построителях частей.
+- Эта версия предназначена для одной клиентской проверки с полным набором модов из `docs/client-test-profile.md`, включая EMF/ETF, Sodium, Iris, Fresh Animations и зимний ресурс-пак.
+- Компиляция, Preflight упакованного JAR и dedicated-server smoke-test проверяются GitHub Actions для кандидата; визуальный результат, позы взрослой кошки и котёнка, приседание/сон, снятие ножницами и мультиплеер клиентскими тестами здесь не подтверждаются.

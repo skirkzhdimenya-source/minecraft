@@ -16,6 +16,19 @@ FACE_ENUMS = {
 }
 JAVA_PACKAGE = "com.den919191.christmasleaves"
 
+PUNCHY_FIRST_PERSON_DISPLAY = {
+    "firstperson_righthand": {
+        "rotation": [0, -90, 25],
+        "translation": [18.08, 51.2, 18.08],
+        "scale": [1.0, 1.0, 1.0],
+    },
+    "firstperson_lefthand": {
+        "rotation": [0, -90, 25],
+        "translation": [18.08, 51.2, 18.08],
+        "scale": [1.0, 1.0, 1.0],
+    },
+}
+
 
 def fail(message):
     raise SystemExit(message)
@@ -742,6 +755,7 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
         "items": [f"{MOD_ID}:christmas_hat"],
         "geo": f"{MOD_ID}:punchy/model_parts_items/geo/christmas_hat.geo.json",
         "texture": f"{MOD_ID}:textures/entity/accessories/christmas_hat",
+        "display": PUNCHY_FIRST_PERSON_DISPLAY,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     punchy_geometry_target.write_text(
         json.dumps(punchy_geometry, ensure_ascii=False, indent=2) + "\n",

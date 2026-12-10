@@ -1,7 +1,10 @@
 package com.den919191.christmasleaves;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.entity.CatRenderer;
+import net.minecraft.client.renderer.entity.WolfRenderer;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -15,6 +18,16 @@ public final class ChristmasLeavesClient implements ClientModInitializer {
     @Override
     @SuppressWarnings("unchecked")
     public void onInitializeClient() {
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register(
+            (entityType, entityRenderer, registrationHelper, context) -> {
+                if (entityType == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "cat")) && entityRenderer instanceof CatRenderer catRenderer) {
+                    registrationHelper.register(new ChristmasCatHatRenderLayer(catRenderer));
+                }
+                if (entityType == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "wolf")) && entityRenderer instanceof WolfRenderer wolfRenderer) {
+                    registrationHelper.register(new ChristmasWolfHatRenderLayer(wolfRenderer));
+                }
+            }
+        );
         BlockEntityType<ShulkerBoxBlockEntity> type =
             (BlockEntityType<ShulkerBoxBlockEntity>) (Object) BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(
                 Identifier.fromNamespaceAndPath("minecraft", "shulker_box")

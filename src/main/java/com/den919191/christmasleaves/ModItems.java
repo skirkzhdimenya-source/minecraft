@@ -5,10 +5,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.MinecartItem;
@@ -21,6 +24,7 @@ import org.slf4j.LoggerFactory;
 public final class ModItems {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChristmasLeaves.MOD_ID);
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+    public static Item CHRISTMAS_HAT = Items.AIR;
 
     public static final String[] CLONED_ITEMS = {
         "bundle", "white_bundle", "orange_bundle", "magenta_bundle", "light_blue_bundle", "yellow_bundle",
@@ -33,6 +37,7 @@ public final class ModItems {
 
     public static void initialize() {
         for (String id : CLONED_ITEMS) registerVanillaItem(id);
+        registerChristmasHat();
     }
 
     public static Map<String, Item> allItems() {
@@ -89,6 +94,35 @@ public final class ModItems {
         } catch (RuntimeException exception) {
             LOGGER.error("Could not register Christmas copy of item {}; leaving it out instead of crashing the game", vanillaId, exception);
         }
+    }
+
+    private static void registerChristmasHat() {
+        Identifier id = ChristmasLeaves.id("christmas_hat");
+        ResourceKey<Item> itemKey = ResourceKey.create(BuiltInRegistries.ITEM.key(), id);
+        Item.Properties properties = new Item.Properties()
+            .setId(itemKey)
+            .stacksTo(1)
+            .component(
+                DataComponents.EQUIPPABLE,
+                Equippable.builder(EquipmentSlot.HEAD)
+                    .setAllowedEntities(
+                        BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "cat")),
+                        BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "wolf"))
+                    )
+                    .setDispensable(false)
+                    .setSwappable(false)
+                    .setDamageOnHurt(false)
+                    .setEquipOnInteract(false)
+                    .setCanBeSheared(true)
+                    .build()
+            );
+        CHRISTMAS_HAT = Registry.register(
+            BuiltInRegistries.ITEM,
+            itemKey,
+            new ChristmasHatItem(properties)
+        );
+        ITEMS.put("christmas_hat", CHRISTMAS_HAT);
+        LOGGER.info("Registered the wearable Christmas hat for cats and wolves");
     }
 
     private ModItems() {

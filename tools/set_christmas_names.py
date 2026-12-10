@@ -214,6 +214,9 @@ def main():
 
         apply_names(translations, "block", block_ids, BLOCK_NAMES, language)
         apply_names(translations, "item", item_ids, ITEM_NAMES, language)
+        translations[f"item.{MOD_ID}.christmas_hat"] = (
+            "Christmas Hat" if language == "en_us" else "Рождественская шапка"
+        )
         for entity_id, display_names in ENTITY_NAMES.items():
             key_id = entity_id if entity_id.startswith("christmas_") else f"christmas_{entity_id}"
             translations[f"entity.{MOD_ID}.{key_id}"] = display_names[0 if language == "en_us" else 1]

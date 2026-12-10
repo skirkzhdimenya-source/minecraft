@@ -27,6 +27,7 @@ This is the short entry point for repository work. Read it at the start of each 
 - Do not upload source archives already committed in `assets-source/` or final JARs already committed to the repository as Actions artifacts. Upload only genuinely temporary outputs, with short retention. Keep useful Gradle caches; artifact storage and cache storage are separate.
 - Keep the Actions artifact cleanup utility and its `actions: write` permission synchronized. Do not remove useful caches as a substitute for artifact cleanup.
 - JAR publication must stage only versioned root/archive JARs and skip an empty commit when the built JAR is unchanged.
+- Increment `release_jar_version` exactly once for each distinct JAR handed to the user for an in-client test. Finish source changes and all available automated checks first; then bump the version, publish the candidate to GitHub, and provide that exact JAR. Internal edits and CI rebuilds before handoff do not consume a version. If the user finds a client-side defect, fix it first and increment once for the next client-test candidate.
 
 ## Branch safety
 

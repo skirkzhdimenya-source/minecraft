@@ -18,7 +18,8 @@
     "SpawnPlacementsAccessor",
     "ChristmasNaturalSpawnerMixin",
     "ChristmasVillageGolemMixin",
-    "ChristmasPumpkinGolemMixin"
+    "ChristmasPumpkinGolemMixin",
+    "ChristmasHatPlayerInteractionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -27,6 +28,12 @@
   "client": [
     "SplashManagerMixin",
     "PigRendererAccessor",
-    "ChristmasPigEmfModelMappingMixin"
+    "ChristmasPigEmfModelMappingMixin",
+    "ChristmasCatRenderStateMixin",
+    "ChristmasCatRendererMixin",
+    "ChristmasModelPartAccessor",
+    "ChristmasWolfModelMixin",
+    "ChristmasWolfRenderStateMixin",
+    "ChristmasWolfRendererMixin"
   ]
 }

@@ -25,12 +25,15 @@ Fabric mod **Christmas Collection** for Minecraft Java Edition 26.3. It turns th
 - No new biome generation is added; planted Christmas saplings grow their corresponding vanilla tree shapes with Christmas foliage.
 - The Christmas chest minecart uses its own `MinecartChest` entity and item, preserves the vanilla 27-slot inventory and rail movement, and renders the Christmas chest model/texture. Boat and raft entity types have explicit English and Russian display names.
 - The block copies use the original block classes and copied vanilla block settings. Vanilla loot tables and tag membership are generated for the copied blocks. Flammability for leaves, saplings, flowers, tall flowers, vines, bookshelves and lecterns is registered to match the corresponding vanilla ignite/burn values. The copied elytra has the chest-slot equipable and glider components and uses the ChristmasPack worn-wing equipment texture. The copied beacon uses the pack's own animated beam texture while retaining vanilla beam geometry and animation. All nine Christmas chest-boat types and the bamboo chest raft spawn dedicated mod entities, keep their Christmas item on pickup/drop, and reuse vanilla chest-boat geometry. Eight boat variants and the bamboo raft use their source-pack entity textures; Pale Oak uses the vanilla texture because the pack contains no Pale Oak entity PNG.
+- The wearable Christmas Hat is a separate `christmas_leaves:christmas_hat` item that equips into the HEAD slot of vanilla cats and wolves. Right-click while standing equips it; shears remove it while standing. Sneaking right-click is left untouched for Punchy! x Tiny Takeover. Adult cats and kittens use their separate 7-cube Blockbench models; adult wolves and puppies use the two uploaded wolf models. On wolves, ears are hidden only while this hat is equipped and their original model parts/cubes are restored when it is removed. The uploaded 32×32 icon is used in inventory. With Punchy! 3.0+, a static first-person model part uses the same adult hat geometry and texture in the player's hand. The hand transform is explicit for both hands: scale 0.85, Y rotation +200° and Z rotation +10°. Only the Punchy display transform changes; the Blockbench cubes, texture and converted Bedrock geometry remain untouched. The Punchy geometry is converted from the OptiFine Entity .bbmodel convention to Bedrock conventions, including X/pivot and X/Y rotation conversion plus top/bottom UV orientation. It adds no physics or animations.
 
 ## Download
 
 The current main build is [`christmas-collection-2.0.62.jar`](christmas-collection-2.0.62.jar). The repository keeps the current JAR in the root plus up to 10 newest previous builds in [`archive/`](archive/). Older JARs are deleted automatically by the build workflow.
 
-Previous builds currently retained: [`2.0.61`](archive/christmas-collection-2.0.61.jar), [`2.0.60`](archive/christmas-collection-2.0.60.jar), [`2.0.59`](archive/christmas-collection-2.0.59.jar), [`2.0.58`](archive/christmas-collection-2.0.58.jar), [`2.0.57`](archive/christmas-collection-2.0.57.jar), [`2.0.56`](archive/christmas-collection-2.0.56.jar), [`2.0.55`](archive/christmas-collection-2.0.55.jar), [`2.0.54`](archive/christmas-collection-2.0.54.jar), [`2.0.53`](archive/christmas-collection-2.0.53.jar).
+The current in-client test candidate is [`christmas-collection-2.0.71.jar`](christmas-collection-2.0.71.jar) in [PR #63](https://github.com/skirkzhdimenya-source/minecraft/pull/63). It is a test build on the PR branch, not the production JAR on `main`.
+
+Previous builds retained after release: [`2.0.70`](archive/christmas-collection-2.0.70.jar), [`2.0.69`](archive/christmas-collection-2.0.69.jar), [`2.0.68`](archive/christmas-collection-2.0.68.jar), [`2.0.67`](archive/christmas-collection-2.0.67.jar), [`2.0.66`](archive/christmas-collection-2.0.66.jar), [`2.0.65`](archive/christmas-collection-2.0.65.jar), [`2.0.64`](archive/christmas-collection-2.0.64.jar), [`2.0.63`](archive/christmas-collection-2.0.63.jar), [`2.0.62`](archive/christmas-collection-2.0.62.jar), [`2.0.61`](archive/christmas-collection-2.0.61.jar).
 
 ## Testing status
 
@@ -60,3 +63,6 @@ The build also validates every generated JSON/PNG and resource reference, verifi
 - Fabric Loader 0.20.1+
 - Fabric API 0.168.0+26.3
 - Java 25+
+
+
+The `Refined_Buckets_3.0.zip` archive is retained as a development reference for Punchy! Model Parts. It is not bundled as a resource pack; only the generated static hat definition and geometry are included in the mod.

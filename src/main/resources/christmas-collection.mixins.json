@@ -30,6 +30,8 @@
     "PigRendererAccessor",
     "ChristmasPigEmfModelMappingMixin",
     "ChristmasCatRenderStateMixin",
-    "ChristmasCatRendererMixin"
+    "ChristmasCatRendererMixin",
+    "ChristmasModelPartAccessor",
+    "ChristmasWolfModelMixin"
   ]
 }

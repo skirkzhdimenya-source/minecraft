@@ -18,14 +18,14 @@ JAVA_PACKAGE = "com.den919191.christmasleaves"
 
 PUNCHY_FIRST_PERSON_DISPLAY = {
     "firstperson_righthand": {
-        "rotation": [0, 185, 10],
+        "rotation": [0, 200, 10],
         "translation": [18.08, 51.2, 18.08],
-        "scale": [0.75, 0.75, 0.75],
+        "scale": [0.85, 0.85, 0.85],
     },
     "firstperson_lefthand": {
-        "rotation": [0, 185, 10],
+        "rotation": [0, 200, 10],
         "translation": [18.08, 51.2, 18.08],
-        "scale": [0.75, 0.75, 0.75],
+        "scale": [0.85, 0.85, 0.85],
     },
 }
 
@@ -699,9 +699,48 @@ def extract_entity_texture(model):
     fail("Blockbench model has no embedded texture named 'ChristmasHat'")
 
 
-def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_path, baby_model_path):
+def align_hat_group_to_head(model):
+    """Align the adult wolf hat group to the source head pivot."""
+    aligned = json.loads(json.dumps(model))
+    groups = {entry["uuid"]: entry for entry in aligned.get("groups", [])}
+
+    def group_name(node):
+        try:
+            return groups[node["uuid"]]["name"]
+        except (KeyError, TypeError):
+            return None
+
+    def find_group(nodes, wanted):
+        for node in nodes:
+            if isinstance(node, dict):
+                if group_name(node) == wanted:
+                    return node
+                found = find_group(node.get("children", []), wanted)
+                if found is not None:
+                    return found
+        return None
+
+    head_node = find_group(aligned.get("outliner", []), "head")
+    if head_node is None:
+        fail("Wolf Blockbench model has no outliner group named 'head'")
+    hat_node = find_group(head_node.get("children", []), "hat")
+    if hat_node is None:
+        fail("Wolf Blockbench model has no 'hat' group nested under 'head'")
+    head_origin = groups[head_node["uuid"]].get("origin")
+    if not isinstance(head_origin, list) or len(head_origin) != 3:
+        fail("Wolf head group has an invalid pivot")
+    groups[hat_node["uuid"]]["origin"] = list(head_origin)
+    return aligned
+
+
+def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_path, baby_model_path, wolf_model_path=None, wolf_baby_model_path=None):
     model_path = Path(model_path)
     baby_model_path = Path(baby_model_path)
+    if (wolf_model_path is None) != (wolf_baby_model_path is None):
+        fail("Both wolf model paths must be supplied together")
+    if wolf_model_path is not None:
+        wolf_model_path = Path(wolf_model_path)
+        wolf_baby_model_path = Path(wolf_baby_model_path)
     entity_texture_path = Path(entity_texture_path)
     item_icon_path = Path(item_icon_path)
     assets_path = Path(assets_path)
@@ -709,10 +748,16 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
 
     model = json.loads(model_path.read_text(encoding="utf-8"))
     baby_model = json.loads(baby_model_path.read_text(encoding="utf-8"))
+    wolf_model = json.loads(wolf_model_path.read_text(encoding="utf-8")) if wolf_model_path else None
+    wolf_baby_model = json.loads(wolf_baby_model_path.read_text(encoding="utf-8")) if wolf_baby_model_path else None
     if model.get("meta", {}).get("model_format") != "optifine_entity":
         fail("ChristmasCat.bbmodel must remain an OptiFine Entity model project")
     if baby_model.get("meta", {}).get("model_format") != "optifine_entity":
         fail("cat_baby.bbmodel must remain an OptiFine Entity model project")
+    if wolf_model is not None and wolf_model.get("meta", {}).get("model_format") != "optifine_entity":
+        fail("wolf.bbmodel must remain an OptiFine Entity model project")
+    if wolf_baby_model is not None and wolf_baby_model.get("meta", {}).get("model_format") != "optifine_entity":
+        fail("wolf_baby.bbmodel must remain an OptiFine Entity model project")
 
     embedded_texture = extract_entity_texture(model)
     baby_embedded_texture = extract_entity_texture(baby_model)
@@ -720,6 +765,11 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
         fail("Expected the embedded entity hat texture to be 128x128")
     if baby_embedded_texture != embedded_texture:
         fail("Kitten Blockbench model must use the same ChristmasHat texture as the adult model")
+    if wolf_model is not None:
+        if extract_entity_texture(wolf_model) != embedded_texture:
+            fail("Adult wolf Blockbench model must use the same ChristmasHat texture as the cat model")
+        if extract_entity_texture(wolf_baby_model) != embedded_texture:
+            fail("Puppy Blockbench model must use the same ChristmasHat texture as the cat model")
     if not entity_texture_path.is_file():
         fail(f"Separate entity texture is missing: {entity_texture_path}")
     entity_texture = entity_texture_path.read_bytes()
@@ -735,6 +785,12 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
         fail("Expected the inventory/hand icon to be 32x32")
 
     java_source = build_java_source(model, baby_model)
+    wolf_java_source = None
+    if wolf_model is not None:
+        wolf_java_source = build_java_source(align_hat_group_to_head(wolf_model), wolf_baby_model)
+        wolf_java_source = wolf_java_source.replace(
+            "ChristmasCatHatModelData", "ChristmasWolfHatModelData"
+        )
     punchy_geometry = build_punchy_geometry(model)
     namespace = assets_path / MOD_ID
     entity_target = namespace / "textures/entity/accessories/christmas_hat.png"
@@ -744,11 +800,15 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
     punchy_definition_target = namespace / "punchy/model_parts_items/definitions/christmas_hat.json"
     punchy_geometry_target = namespace / "punchy/model_parts_items/geo/christmas_hat.geo.json"
     java_target = java_path / Path(*JAVA_PACKAGE.split(".")) / "ChristmasCatHatModelData.java"
-
-    for target in (
+    wolf_java_target = java_path / Path(*JAVA_PACKAGE.split(".")) / "ChristmasWolfHatModelData.java"
+    targets = [
         entity_target, icon_target, model_target, definition_target,
         punchy_definition_target, punchy_geometry_target, java_target
-    ):
+    ]
+    if wolf_java_source is not None:
+        targets.append(wolf_java_target)
+
+    for target in targets:
         target.parent.mkdir(parents=True, exist_ok=True)
     entity_target.write_bytes(entity_texture)
     icon_target.write_bytes(item_icon)
@@ -773,7 +833,9 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
         encoding="utf-8",
     )
     java_target.write_text(java_source, encoding="utf-8")
-    print("Generated adult and kitten cat hats plus a Blockbench-converted static Punchy model (7 cubes each)")
+    if wolf_java_source is not None:
+        wolf_java_target.write_text(wolf_java_source, encoding="utf-8")
+    print("Generated adult/kitten cat hats, adult/puppy wolf hats and a Blockbench-converted static Punchy model")
 
 
 
@@ -782,12 +844,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--baby-model", required=True, type=Path)
+    parser.add_argument("--wolf-model", required=True, type=Path)
+    parser.add_argument("--wolf-baby-model", required=True, type=Path)
     parser.add_argument("--entity-texture", required=True, type=Path)
     parser.add_argument("--item-icon", required=True, type=Path)
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--java", required=True, type=Path)
     args = parser.parse_args()
-    generate(args.model, args.entity_texture, args.item_icon, args.assets, args.java, args.baby_model)
+    generate(
+        args.model, args.entity_texture, args.item_icon, args.assets, args.java, args.baby_model,
+        args.wolf_model, args.wolf_baby_model
+    )
 
 
 if __name__ == "__main__":

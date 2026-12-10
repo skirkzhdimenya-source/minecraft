@@ -2592,17 +2592,25 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.70.jar",
-                "Built JAR does not use the christmas-collection 2.0.70 release artifact name")
+        require(jar.name == "christmas-collection-2.0.71.jar",
+                "Built JAR does not use the christmas-collection 2.0.71 release artifact name")
         hat_definition_member = f"assets/{MOD_ID}/punchy/model_parts_items/definitions/christmas_hat.json"
         hat_geometry_member = f"assets/{MOD_ID}/punchy/model_parts_items/geo/christmas_hat.geo.json"
         require(hat_definition_member in names, "Built JAR is missing the static Punchy Christmas hat definition")
         require(hat_geometry_member in names, "Built JAR is missing the static Punchy Christmas hat geometry")
+        require(
+            "com/den919191/christmasleaves/ChristmasWolfHatModelData.class" in names
+            and "com/den919191/christmasleaves/ChristmasWolfHatModel.class" in names
+            and "com/den919191/christmasleaves/ChristmasWolfHatRenderLayer.class" in names
+            and "com/den919191/christmasleaves/mixin/ChristmasModelPartAccessor.class" in names
+            and "com/den919191/christmasleaves/mixin/ChristmasWolfModelMixin.class" in names,
+            "Built JAR is missing the wolf hat model, render layer or ear visibility mixins",
+        )
         hat_definition = json.loads(archive.read(hat_definition_member).decode("utf-8"))
         expected_hand_transform = {
-            "rotation": [0, 185, 10],
+            "rotation": [0, 200, 10],
             "translation": [18.08, 51.2, 18.08],
-            "scale": [0.75, 0.75, 0.75],
+            "scale": [0.85, 0.85, 0.85],
         }
         require(hat_definition == {
             "items": [f"{MOD_ID}:christmas_hat"],

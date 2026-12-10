@@ -105,7 +105,10 @@ public final class ModItems {
             .component(
                 DataComponents.EQUIPPABLE,
                 Equippable.builder(EquipmentSlot.HEAD)
-                    .setAllowedEntities(BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "cat")))
+                    .setAllowedEntities(
+                        BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "cat")),
+                        BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("minecraft", "wolf"))
+                    )
                     .setDispensable(false)
                     .setSwappable(false)
                     .setDamageOnHurt(false)
@@ -119,7 +122,7 @@ public final class ModItems {
             new ChristmasHatItem(properties)
         );
         ITEMS.put("christmas_hat", CHRISTMAS_HAT);
-        LOGGER.info("Registered the wearable Christmas hat for cats");
+        LOGGER.info("Registered the wearable Christmas hat for cats and wolves");
     }
 
     private ModItems() {

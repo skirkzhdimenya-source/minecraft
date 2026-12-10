@@ -4,7 +4,9 @@ import com.den919191.christmasleaves.ModItems;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -21,14 +23,16 @@ public abstract class ChristmasHatPlayerInteractionMixin {
         at = @At("HEAD"),
         cancellable = true
     )
-    private void christmas$equipHatBeforeCatInteraction(
+    private void christmas$equipHatBeforeCatOrWolfInteraction(
         Entity entity,
         InteractionHand hand,
         Vec3 location,
         CallbackInfoReturnable<InteractionResult> cir
     ) {
         Player player = (Player) (Object) this;
-        if (player.isSpectator() || player.isShiftKeyDown() || !(entity instanceof Cat cat)) {
+        if (player.isSpectator() || player.isShiftKeyDown()
+            || !(entity instanceof LivingEntity target)
+            || (!(target instanceof Cat) && !(target instanceof Wolf))) {
             return;
         }
 
@@ -38,7 +42,7 @@ public abstract class ChristmasHatPlayerInteractionMixin {
         }
 
         ItemStack interactionStack = player.hasInfiniteMaterials() ? heldStack.copy() : heldStack;
-        InteractionResult result = interactionStack.interactLivingEntity(player, cat, hand);
+        InteractionResult result = interactionStack.interactLivingEntity(player, target, hand);
         if (result.consumesAction()) {
             player.level().gameEvent(GameEvent.ENTITY_INTERACT, entity.position(), GameEvent.Context.of(player));
             if (interactionStack.isEmpty() && !player.hasInfiniteMaterials()) {

@@ -21,6 +21,8 @@ class CatHatAssetTests(unittest.TestCase):
         self.java = self.root / "java"
         self.model = ROOT / "assets-source/accessories/cat_hat/ChristmasCat.bbmodel"
         self.baby_model = ROOT / "assets-source/accessories/cat_hat/cat_baby.bbmodel"
+        self.wolf_model = ROOT / "assets-source/accessories/cat_hat/wolf.bbmodel"
+        self.wolf_baby_model = ROOT / "assets-source/accessories/cat_hat/wolf_baby.bbmodel"
         self.texture = ROOT / "assets-source/accessories/cat_hat/christmas_hat_texture.png"
         self.icon = ROOT / "assets-source/accessories/cat_hat/christmas_hat_icon.png"
 
@@ -35,6 +37,8 @@ class CatHatAssetTests(unittest.TestCase):
             self.assets,
             self.java,
             self.baby_model,
+            self.wolf_model,
+            self.wolf_baby_model,
         )
 
     def test_generates_model_icon_and_exact_blockbench_hat_geometry(self):
@@ -91,14 +95,14 @@ class CatHatAssetTests(unittest.TestCase):
             "texture": "christmas_leaves:textures/entity/accessories/christmas_hat",
             "display": {
                 "firstperson_righthand": {
-                    "rotation": [0, 185, 10],
+                    "rotation": [0, 200, 10],
                     "translation": [18.08, 51.2, 18.08],
-                    "scale": [0.75, 0.75, 0.75],
+                    "scale": [0.85, 0.85, 0.85],
                 },
                 "firstperson_lefthand": {
-                    "rotation": [0, 185, 10],
+                    "rotation": [0, 200, 10],
                     "translation": [18.08, 51.2, 18.08],
-                    "scale": [0.75, 0.75, 0.75],
+                    "scale": [0.85, 0.85, 0.85],
                 },
             },
         })
@@ -132,6 +136,46 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertEqual(groups[hat_node["uuid"]]["origin"], [0, 10.25, -3.25])
         self.assertEqual(GENERATOR.extract_entity_texture(baby), GENERATOR.extract_entity_texture(__import__("json").loads(self.model.read_text(encoding="utf-8"))))
 
+
+    def test_wolf_and_puppy_sources_generate_separate_hat_models(self):
+        self.generate()
+        adult = json.loads(self.wolf_model.read_text(encoding="utf-8"))
+        puppy = json.loads(self.wolf_baby_model.read_text(encoding="utf-8"))
+        aligned = GENERATOR.align_hat_group_to_head(adult)
+        aligned_groups = {entry["uuid"]: entry for entry in aligned["groups"]}
+        head_node = next(node for node in aligned["outliner"] if aligned_groups[node["uuid"]]["name"] == "head")
+        hat_node = next(node for node in head_node["children"] if isinstance(node, dict) and aligned_groups[node["uuid"]]["name"] == "hat")
+        self.assertEqual(aligned_groups[hat_node["uuid"]]["origin"], aligned_groups[head_node["uuid"]]["origin"])
+        self.assertEqual(GENERATOR.extract_entity_texture(adult), GENERATOR.extract_entity_texture(puppy))
+        generated = (self.java / "com/den919191/christmasleaves/ChristmasWolfHatModelData.java").read_text(encoding="utf-8")
+        self.assertIn("public final class ChristmasWolfHatModelData", generated)
+        self.assertIn("public static ModelPart createRoot()", generated)
+        self.assertIn("public static ModelPart createBabyRoot()", generated)
+        self.assertEqual(generated.count("part.setInitialPose(part.storePose());"), 2)
+        for group in ('"hat"', '"bone"', '"hat1"', '"hat2"', '"hat3"', '"hat5"', '"hat4"'):
+            self.assertIn(group, generated)
+
+    def test_wolf_hat_hides_only_ears_and_restores_the_original_model(self):
+        mod_items = (ROOT / "src/main/java/com/den919191/christmasleaves/ModItems.java").read_text(encoding="utf-8")
+        hat_item = (ROOT / "src/main/java/com/den919191/christmasleaves/ChristmasHatItem.java").read_text(encoding="utf-8")
+        interaction = (ROOT / "src/main/java/com/den919191/christmasleaves/mixin/ChristmasHatPlayerInteractionMixin.java").read_text(encoding="utf-8")
+        ear_mixin = (ROOT / "src/main/java/com/den919191/christmasleaves/mixin/ChristmasWolfModelMixin.java").read_text(encoding="utf-8")
+        part_accessor = (ROOT / "src/main/java/com/den919191/christmasleaves/mixin/ChristmasModelPartAccessor.java").read_text(encoding="utf-8")
+        mixins = json.loads((ROOT / "src/main/resources/christmas-collection.mixins.json").read_text(encoding="utf-8"))
+        self.assertIn('"wolf"', mod_items)
+        self.assertIn("target instanceof Wolf", hat_item)
+        self.assertIn("target instanceof Wolf", interaction)
+        self.assertIn("state.headItem.is(ModItems.CHRISTMAS_HAT)", ear_mixin)
+        self.assertIn("left_ear", ear_mixin)
+        self.assertIn("right_ear", ear_mixin)
+        self.assertIn("christmas$originalEarVisibility.remove", ear_mixin)
+        self.assertIn("christmas$originalAdultHeadCubes.remove", ear_mixin)
+        self.assertIn("List.of(original.get(0), original.get(3))", ear_mixin)
+        self.assertIn('@Accessor("children")', part_accessor)
+        self.assertIn('@Accessor("cubes")', part_accessor)
+        self.assertIn("ChristmasModelPartAccessor", mixins["client"])
+        self.assertIn("ChristmasWolfModelMixin", mixins["client"])
+
     def test_rejects_entity_texture_that_differs_from_embedded_blockbench_texture(self):
         wrong_texture = self.root / "wrong.png"
         shutil.copyfile(self.icon, wrong_texture)
@@ -152,7 +196,8 @@ class CatHatAssetTests(unittest.TestCase):
         )
         self.assertIn('@Mixin(Player.class)', mixin)
         self.assertIn('method = "interactOn(Lnet/minecraft/world/entity/Entity;', mixin)
-        self.assertIn("entity instanceof Cat", mixin)
+        self.assertIn("target instanceof Cat", mixin)
+        self.assertIn("target instanceof Wolf", mixin)
         self.assertIn("player.isShiftKeyDown()", mixin)
         self.assertIn("heldStack.copy()", mixin)
         self.assertIn("GameEvent.ENTITY_INTERACT", mixin)

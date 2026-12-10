@@ -2592,8 +2592,8 @@ def check_jar(args):
                         and custom_model.get("textures", {}).get("layer0") == f"{MOD_ID}:item/slime_spawn_egg",
                         "Packaged Christmas slime spawn-egg model does not use its source-pack texture")
 
-        require(jar.name == "christmas-collection-2.0.66.jar",
-                "Built JAR does not use the christmas-collection 2.0.66 release artifact name")
+        require(jar.name == "christmas-collection-2.0.67.jar",
+                "Built JAR does not use the christmas-collection 2.0.67 release artifact name")
         hat_definition_member = f"assets/{MOD_ID}/punchy/model_parts_items/definitions/christmas_hat.json"
         hat_geometry_member = f"assets/{MOD_ID}/punchy/model_parts_items/geo/christmas_hat.geo.json"
         require(hat_definition_member in names, "Built JAR is missing the static Punchy Christmas hat definition")
@@ -2602,7 +2602,7 @@ def check_jar(args):
         expected_hand_transform = {
             "rotation": [0, -90, 25],
             "translation": [18.08, 51.2, 18.08],
-            "scale": [1.0, 1.0, 1.0],
+            "scale": [0.68, 0.68, 0.68],
         }
         require(hat_definition == {
             "items": [f"{MOD_ID}:christmas_hat"],
@@ -2619,6 +2619,20 @@ def check_jar(args):
         hat_bones = geometry_entries[0].get("bones", [])
         require(sum(len(bone.get("cubes", [])) for bone in hat_bones) == 7,
                 "Packaged Punchy hat geometry must preserve all seven Blockbench cubes")
+        hat_bones_by_name = {bone.get("name"): bone for bone in hat_bones}
+        hat_base_cubes = hat_bones_by_name.get("hat", {}).get("cubes", [])
+        hat_base_cube = hat_base_cubes[0] if hat_base_cubes else {}
+        require(
+            hat_base_cube.get("origin") == [-3.0, -3.30411, -4.375]
+            and hat_base_cube.get("size") == [6.0, 2.0, 6.0]
+            and hat_base_cube.get("uv", {}).get("up") == {
+                "uv": [17.0, 2.0], "uv_size": [-6.0, -2.0]
+            }
+            and hat_bones_by_name.get("bone", {}).get("pivot") == [-0.25, -1.80411, 2.125]
+            and hat_bones_by_name.get("bone", {}).get("rotation") == [10.0, -0.0, 0.0]
+            and hat_bones_by_name.get("hat1", {}).get("rotation") == [-22.5, -0.0, 0.0],
+            "Packaged Punchy hat geometry does not match the Blockbench OptiFine-to-Bedrock axis, pivot, rotation and UV conversion",
+        )
         require(f"assets/{MOD_ID}/equipment/christmas_elytra.json" in names
                 and f"assets/{MOD_ID}/textures/entity/equipment/wings/christmas_elytra.png" in names,
                 "Built JAR is missing the custom worn-elytra equipment asset or texture")

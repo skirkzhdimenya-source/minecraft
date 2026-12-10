@@ -93,12 +93,12 @@ class CatHatAssetTests(unittest.TestCase):
                 "firstperson_righthand": {
                     "rotation": [0, -90, 25],
                     "translation": [18.08, 51.2, 18.08],
-                    "scale": [1.0, 1.0, 1.0],
+                    "scale": [0.68, 0.68, 0.68],
                 },
                 "firstperson_lefthand": {
                     "rotation": [0, -90, 25],
                     "translation": [18.08, 51.2, 18.08],
-                    "scale": [1.0, 1.0, 1.0],
+                    "scale": [0.68, 0.68, 0.68],
                 },
             },
         })
@@ -111,6 +111,16 @@ class CatHatAssetTests(unittest.TestCase):
         self.assertEqual({bone["name"] for bone in bones}, {"hat", "bone", "hat1", "hat2", "hat3", "hat5", "hat4"})
         self.assertEqual(sum(len(bone.get("cubes", [])) for bone in bones), 7)
         self.assertTrue(all(set(cube["uv"]) == set(GENERATOR.FACES) for bone in bones for cube in bone.get("cubes", [])))
+        hat_root = next(bone for bone in bones if bone["name"] == "hat")
+        base_cube = hat_root["cubes"][0]
+        self.assertEqual(base_cube["origin"], [-3.0, -3.30411, -4.375])
+        self.assertEqual(base_cube["size"], [6.0, 2.0, 6.0])
+        self.assertEqual(base_cube["uv"]["up"], {"uv": [17.0, 2.0], "uv_size": [-6.0, -2.0]})
+        first_rotated_bone = next(bone for bone in bones if bone["name"] == "bone")
+        self.assertEqual(first_rotated_bone["pivot"], [-0.25, -1.80411, 2.125])
+        self.assertEqual(first_rotated_bone["rotation"], [10.0, -0.0, 0.0])
+        next_rotated_bone = next(bone for bone in bones if bone["name"] == "hat1")
+        self.assertEqual(next_rotated_bone["rotation"], [-22.5, -0.0, 0.0])
 
 
     def test_kitten_source_uses_separate_hat_pivot_and_embedded_shared_texture(self):

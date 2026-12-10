@@ -20,12 +20,12 @@ PUNCHY_FIRST_PERSON_DISPLAY = {
     "firstperson_righthand": {
         "rotation": [0, -90, 25],
         "translation": [18.08, 51.2, 18.08],
-        "scale": [1.0, 1.0, 1.0],
+        "scale": [0.68, 0.68, 0.68],
     },
     "firstperson_lefthand": {
         "rotation": [0, -90, 25],
         "translation": [18.08, 51.2, 18.08],
-        "scale": [1.0, 1.0, 1.0],
+        "scale": [0.68, 0.68, 0.68],
     },
 }
 
@@ -502,6 +502,9 @@ def blockbench_rotation_values(value, label):
 
 
 def build_punchy_geometry(model):
+    if model.get("meta", {}).get("model_format") != "optifine_entity":
+        fail("Punchy hat source must be a Blockbench OptiFine Entity model")
+
     groups = {entry["uuid"]: entry for entry in model.get("groups", [])}
     elements = {entry["uuid"]: entry for entry in model.get("elements", [])}
 
@@ -542,7 +545,6 @@ def build_punchy_geometry(model):
         fail("Blockbench ChristmasHat texture has invalid logical UV dimensions")
 
     hat_elements = []
-
     def collect_elements(node):
         for child in node.get("children", []):
             if isinstance(child, str):
@@ -560,15 +562,25 @@ def build_punchy_geometry(model):
     minima = [float("inf"), float("inf"), float("inf")]
     maxima = [float("-inf"), float("-inf"), float("-inf")]
     for element in hat_elements:
+        start = element.get("from")
+        finish = element.get("to")
+        if not (isinstance(start, list) and len(start) == 3 and isinstance(finish, list) and len(finish) == 3):
+            fail(f"Hat cube {element.get('uuid')} has invalid geometry")
         for axis in range(3):
-            start_value = float(element["from"][axis])
-            end_value = float(element["to"][axis])
-            minima[axis] = min(minima[axis], start_value, end_value)
-            maxima[axis] = max(maxima[axis], start_value, end_value)
+            minima[axis] = min(minima[axis], float(start[axis]), float(finish[axis]))
+            maxima[axis] = max(maxima[axis], float(start[axis]), float(finish[axis]))
     center = [(minima[axis] + maxima[axis]) / 2.0 for axis in range(3)]
 
-    def shifted(point):
-        return [round(float(point[axis]) - center[axis], 6) for axis in range(3)]
+    def bedrock_point(point):
+        return [
+            round(-float(point[0]) + center[0], 6),
+            round(float(point[1]) - center[1], 6),
+            round(float(point[2]) - center[2], 6),
+        ]
+
+    def bedrock_rotation(value, label):
+        x, y, z = blockbench_rotation_values(value, label)
+        return (-x, -y, z)
 
     bones = []
     cube_count = 0
@@ -577,13 +589,10 @@ def build_punchy_geometry(model):
         nonlocal cube_count
         group = groups[node["uuid"]]
         name = group["name"]
-        bone = {
-            "name": name,
-            "pivot": shifted(group.get("origin", [0.0, 0.0, 0.0])),
-        }
+        bone = {"name": name, "pivot": bedrock_point(group.get("origin", [0.0, 0.0, 0.0]))}
         if parent_name is not None:
             bone["parent"] = parent_name
-        rotation = blockbench_rotation_values(group.get("rotation"), f"Blockbench group {name}")
+        rotation = bedrock_rotation(group.get("rotation"), f"Blockbench group {name}")
         if any(abs(value) > 0.0000005 for value in rotation):
             bone["rotation"] = [round(value, 6) for value in rotation]
 
@@ -594,17 +603,18 @@ def build_punchy_geometry(model):
             if isinstance(child, str):
                 element = elements[child]
                 start = element.get("from")
-                end = element.get("to")
+                finish = element.get("to")
                 origin = element.get("origin", group.get("origin", [0.0, 0.0, 0.0]))
                 if not (
                     isinstance(start, list) and len(start) == 3
-                    and isinstance(end, list) and len(end) == 3
+                    and isinstance(finish, list) and len(finish) == 3
                     and isinstance(origin, list) and len(origin) == 3
                 ):
                     fail(f"Hat cube {child} has invalid geometry or pivot")
                 face_map = element.get("faces", {})
                 if set(face_map) != set(FACES):
                     fail(f"Hat cube {child} must define all six faces")
+
                 uv_faces = {}
                 for face in FACES:
                     info = face_map[face]
@@ -620,19 +630,21 @@ def build_punchy_geometry(model):
                         fail(f"Hat cube {child} face {face} has U coordinates outside the texture UV canvas")
                     if min(v1, v2) < 0 or max(v1, v2) > uv_height:
                         fail(f"Hat cube {child} face {face} has V coordinates outside the texture UV canvas")
-                    uv_faces[face] = {
-                        "uv": [u1, v1],
-                        "uv_size": [u2 - u1, v2 - v1],
-                    }
+                    uv_origin = [u1, v1]
+                    uv_size = [u2 - u1, v2 - v1]
+                    if face in ("up", "down"):
+                        uv_origin = [u1 + uv_size[0], v1 + uv_size[1]]
+                        uv_size = [-uv_size[0], -uv_size[1]]
+                    uv_faces[face] = {"uv": uv_origin, "uv_size": uv_size}
 
                 cube = {
-                    "origin": shifted(start),
-                    "size": [round(float(end[axis]) - float(start[axis]), 6) for axis in range(3)],
+                    "origin": bedrock_point([finish[0], start[1], start[2]]),
+                    "size": [round(float(finish[axis]) - float(start[axis]), 6) for axis in range(3)],
                     "uv": uv_faces,
                 }
-                cube_rotation = blockbench_rotation_values(element.get("rotation"), f"Hat cube {child}")
+                cube_rotation = bedrock_rotation(element.get("rotation"), f"Hat cube {child}")
                 if any(abs(value) > 0.0000005 for value in cube_rotation):
-                    cube["pivot"] = shifted(origin)
+                    cube["pivot"] = bedrock_point(origin)
                     cube["rotation"] = [round(value, 6) for value in cube_rotation]
                 cubes.append(cube)
                 cube_count += 1
@@ -672,7 +684,6 @@ def build_punchy_geometry(model):
             "bones": bones,
         }],
     }
-
 
 def extract_entity_texture(model):
     for texture in model.get("textures", []):
@@ -762,7 +773,7 @@ def generate(model_path, entity_texture_path, item_icon_path, assets_path, java_
         encoding="utf-8",
     )
     java_target.write_text(java_source, encoding="utf-8")
-    print("Generated adult and kitten cat hats plus a static Punchy first-person model (7 cubes each)")
+    print("Generated adult and kitten cat hats plus a Blockbench-converted static Punchy model (7 cubes each)")
 
 
 

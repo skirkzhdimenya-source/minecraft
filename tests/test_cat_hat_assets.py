@@ -91,12 +91,12 @@ class CatHatAssetTests(unittest.TestCase):
             "texture": "christmas_leaves:textures/entity/accessories/christmas_hat",
             "display": {
                 "firstperson_righthand": {
-                    "rotation": [0, 12, 25],
+                    "rotation": [0, 168, 25],
                     "translation": [18.08, 51.2, 18.08],
                     "scale": [0.72, 0.72, 0.72],
                 },
                 "firstperson_lefthand": {
-                    "rotation": [0, 12, 25],
+                    "rotation": [0, 168, 25],
                     "translation": [18.08, 51.2, 18.08],
                     "scale": [0.72, 0.72, 0.72],
                 },

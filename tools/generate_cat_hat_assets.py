@@ -18,12 +18,12 @@ JAVA_PACKAGE = "com.den919191.christmasleaves"
 
 PUNCHY_FIRST_PERSON_DISPLAY = {
     "firstperson_righthand": {
-        "rotation": [0, 12, 25],
+        "rotation": [0, 168, 25],
         "translation": [18.08, 51.2, 18.08],
         "scale": [0.72, 0.72, 0.72],
     },
     "firstperson_lefthand": {
-        "rotation": [0, 12, 25],
+        "rotation": [0, 168, 25],
         "translation": [18.08, 51.2, 18.08],
         "scale": [0.72, 0.72, 0.72],
     },

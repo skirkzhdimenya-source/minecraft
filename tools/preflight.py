@@ -2603,7 +2603,10 @@ def check_jar(args):
             and "com/den919191/christmasleaves/ChristmasWolfHatModel.class" in names
             and "com/den919191/christmasleaves/ChristmasWolfHatRenderLayer.class" in names
             and "com/den919191/christmasleaves/mixin/ChristmasModelPartAccessor.class" in names
-            and "com/den919191/christmasleaves/mixin/ChristmasWolfModelMixin.class" in names,
+            and "com/den919191/christmasleaves/mixin/ChristmasWolfModelMixin.class" in names
+            and "com/den919191/christmasleaves/mixin/ChristmasWolfRenderStateMixin.class" in names
+            and "com/den919191/christmasleaves/mixin/ChristmasWolfRendererMixin.class" in names
+            and "com/den919191/christmasleaves/ChristmasWolfRenderStateAccess.class" in names,
             "Built JAR is missing the wolf hat model, render layer or ear visibility mixins",
         )
         hat_definition = json.loads(archive.read(hat_definition_member).decode("utf-8"))

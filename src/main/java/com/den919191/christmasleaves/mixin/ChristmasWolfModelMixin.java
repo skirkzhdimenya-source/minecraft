@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import com.den919191.christmasleaves.ChristmasWolfRenderStateAccess;
 import com.den919191.christmasleaves.ModItems;
 import net.minecraft.client.model.animal.wolf.WolfModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -25,7 +26,7 @@ public abstract class ChristmasWolfModelMixin {
     @Inject(method = "setupAnim", at = @At("TAIL"))
     private void christmas$toggleHatEars(WolfRenderState state, CallbackInfo ci) {
         ModelPart root = ((WolfModel) (Object) this).root();
-        boolean hasHat = state.headItem.is(ModItems.CHRISTMAS_HAT);
+        boolean hasHat = ((ChristmasWolfRenderStateAccess) state).christmas$hasHat();
         christmas$updateNamedEarParts(root, hasHat);
         christmas$updateAdultWolfEarCubes(root, hasHat);
     }

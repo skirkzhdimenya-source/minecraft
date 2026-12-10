@@ -32,6 +32,8 @@
     "ChristmasCatRenderStateMixin",
     "ChristmasCatRendererMixin",
     "ChristmasModelPartAccessor",
-    "ChristmasWolfModelMixin"
+    "ChristmasWolfModelMixin",
+    "ChristmasWolfRenderStateMixin",
+    "ChristmasWolfRendererMixin"
   ]
 }

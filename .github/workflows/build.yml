@@ -246,6 +246,9 @@ jobs:
               "com/den919191/christmasleaves/ChristmasWolfHatRenderLayer.class",
               "com/den919191/christmasleaves/mixin/ChristmasModelPartAccessor.class",
               "com/den919191/christmasleaves/mixin/ChristmasWolfModelMixin.class",
+              "com/den919191/christmasleaves/mixin/ChristmasWolfRenderStateMixin.class",
+              "com/den919191/christmasleaves/mixin/ChristmasWolfRendererMixin.class",
+              "com/den919191/christmasleaves/ChristmasWolfRenderStateAccess.class",
               "assets/christmas_leaves/punchy/model_parts_items/definitions/christmas_hat.json",
               "assets/christmas_leaves/punchy/model_parts_items/geo/christmas_hat.geo.json",
           }

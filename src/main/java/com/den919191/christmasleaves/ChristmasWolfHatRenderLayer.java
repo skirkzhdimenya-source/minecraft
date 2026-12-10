@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.den919191.christmasleaves.ChristmasWolfRenderStateAccess;
 import com.den919191.christmasleaves.mixin.ChristmasModelPartAccessor;
 import net.minecraft.client.model.animal.wolf.WolfModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -35,7 +36,7 @@ public final class ChristmasWolfHatRenderLayer extends RenderLayer<WolfRenderSta
         float yRot,
         float xRot
     ) {
-        if (!state.headItem.is(ModItems.CHRISTMAS_HAT) || state.isInvisible) {
+        if (!((ChristmasWolfRenderStateAccess) state).christmas$hasHat() || state.isInvisible) {
             return;
         }
 
